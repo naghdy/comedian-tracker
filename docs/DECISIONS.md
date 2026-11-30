@@ -265,3 +265,7 @@ Layout rules kept: map at the top, trip checker at the bottom, dark default. Wha
 
 No seed data changed, so no seed-key bump.
 
+
+## 2026-11-30 — Weekly tour date refresh
+
+Nabil approved publishing the Monday check. Every change was re-read on an official or venue page before it went in: 20 new nights (Ricky Gervais 11, Mo Amer 6, Mark Gagnon 1, plus Schulz's Raleigh run moved from 4–5 Dec to 8–9 Jan 2027), start times for Jeff Arcuri, Chris D'Elia, Aaron Chen, Jimmy O. Yang and Zagreb, and per-night ticket links where the rows pointed at a hub. Budapest and Homestead (Pittsburgh Improv) got map pins. Times that could not be confirmed (Arcuri Victoria 31 Jan, Aaron Chen Darwin 5 Dec and Brisbane 11 Dec) are left blank. Seed key bumped `comedian-tracker:v20` → `comedian-tracker:v21`.

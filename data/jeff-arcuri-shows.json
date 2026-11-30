@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-05",
-  "sourceNotes": "Jeff Arcuri verified 2026-10-05. Primary source: official Seated widget on jeffarcuri.com/shows (artist ca51f2fa-2a2d-4864-ab5c-857e4d1536cc). Also Live Nation artist page K8vZ9179td0, Ticketmaster artist 2569710, and venue pages. 2026 clubs title \"Jeff Arcuri: Fresh Cut\". 2027 title \"Jeff Arcuri: The Road Trip Tour\". One row per calendar day. Excluded unverified: Oxnard Oct 2026, Mississauga Sep 2026. No 2026-01 dates.",
+  "generatedAt": "2026-11-30",
+  "sourceNotes": "Jeff Arcuri verified 2026-10-05. Primary source: official Seated widget on jeffarcuri.com/shows (artist ca51f2fa-2a2d-4864-ab5c-857e4d1536cc). Also Live Nation artist page K8vZ9179td0, Ticketmaster artist 2569710, and venue pages. 2026 clubs title \"Jeff Arcuri: Fresh Cut\". 2027 title \"Jeff Arcuri: The Road Trip Tour\". One row per calendar day. Excluded unverified: Oxnard Oct 2026, Mississauga Sep 2026. No 2026-01 dates. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md).",
   "shows": [
     {
       "id": "ja-2026-09-24-fort-wayne",
@@ -263,7 +263,8 @@
       "region": "AL",
       "country": "US",
       "date": "2026-12-03",
-      "ticketUrl": "https://levitylive.com/huntsville/event/jeff+arcuri%3a+fresh+cut/14829763/",
+      "time": "19:00",
+      "ticketUrl": "https://www.ticketweb.com/event/jeff-arcuri-fresh-cut-huntsville-levity-live-tickets/14829733",
       "source": "listed"
     },
     {
@@ -275,7 +276,8 @@
       "region": "AL",
       "country": "US",
       "date": "2026-12-04",
-      "ticketUrl": "https://levitylive.com/huntsville/event/jeff+arcuri%3a+fresh+cut/14829763/",
+      "time": "19:00",
+      "ticketUrl": "https://www.ticketweb.com/event/jeff-arcuri-fresh-cut-huntsville-levity-live-tickets/14829753",
       "source": "listed"
     },
     {
@@ -287,7 +289,8 @@
       "region": "AL",
       "country": "US",
       "date": "2026-12-05",
-      "ticketUrl": "https://www.ticketweb.com/event/jeff-arcuri-fresh-cut-huntsville-levity-live-tickets/14829763",
+      "time": "18:00",
+      "ticketUrl": "https://www.ticketweb.com/event/jeff-arcuri-fresh-cut-huntsville-levity-live-tickets/14829743",
       "source": "listed"
     },
     {
@@ -299,6 +302,7 @@
       "region": "CO",
       "country": "US",
       "date": "2026-12-17",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/16b79907-3f4c-4b16-ba6d-73b54394d36f",
       "source": "listed"
     },
@@ -311,6 +315,7 @@
       "region": "CO",
       "country": "US",
       "date": "2026-12-18",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/16b79907-3f4c-4b16-ba6d-73b54394d36f",
       "source": "listed"
     },
@@ -323,6 +328,7 @@
       "region": "CO",
       "country": "US",
       "date": "2026-12-19",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/16b79907-3f4c-4b16-ba6d-73b54394d36f",
       "source": "listed"
     },
@@ -335,6 +341,7 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-19",
+      "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/jeff-arcuri-the-road-trip-tour-el-cajon-california-01-19-2027/event/0B0064D1D8E64F13",
       "source": "listed"
     },
@@ -347,7 +354,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-20",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/7b502a10-eaef-449f-b30d-ce8d44d314d1",
       "source": "listed"
     },
     {
@@ -359,7 +367,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-21",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/b3fd3b36-d4e1-4ecd-83b9-dcc3af1c9af6",
       "source": "listed"
     },
     {
@@ -371,7 +380,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-22",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/afc17b8c-9846-438a-878e-37b991fe9cd1",
       "source": "listed"
     },
     {
@@ -383,7 +393,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-23",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "18:00",
+      "ticketUrl": "https://link.seated.com/7135c4bd-6764-416b-b2e8-0fc2b11b59d7",
       "source": "listed"
     },
     {
@@ -395,7 +406,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-24",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "18:00",
+      "ticketUrl": "https://link.seated.com/57ef9cec-025a-48c6-8c2e-49c33538b07c",
       "source": "listed"
     },
     {
@@ -407,6 +419,7 @@
       "region": "OR",
       "country": "US",
       "date": "2027-01-27",
+      "time": "19:00",
       "ticketUrl": "https://www.livenation.com/event/vvG1HZ_u5DS-3U/jeff-arcuri-the-road-trip-tour",
       "source": "listed"
     },
@@ -419,6 +432,7 @@
       "region": "OR",
       "country": "US",
       "date": "2027-01-28",
+      "time": "19:00",
       "ticketUrl": "https://www.livenation.com/event/vvG1HZ_uE9fe7Q/jeff-arcuri-the-road-trip-tour",
       "source": "listed"
     },
@@ -431,7 +445,8 @@
       "region": "WA",
       "country": "US",
       "date": "2027-01-29",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/fb42af8e-0744-49ed-beb1-80c55e9a64c4",
       "source": "listed"
     },
     {
@@ -443,7 +458,8 @@
       "region": "WA",
       "country": "US",
       "date": "2027-01-30",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/fcf2aa79-3dd5-4df7-b655-d968dc957894",
       "source": "listed"
     },
     {
@@ -467,6 +483,7 @@
       "region": "UT",
       "country": "US",
       "date": "2027-02-03",
+      "time": "19:30",
       "ticketUrl": "https://link.seated.com/dd1de5e9-6b29-4c13-b21e-8b44f0d3f5a2",
       "source": "listed"
     },
@@ -479,6 +496,7 @@
       "region": "UT",
       "country": "US",
       "date": "2027-02-04",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/bca75719-86f9-417d-a079-25388099321a",
       "source": "listed"
     },
@@ -491,7 +509,8 @@
       "region": "NV",
       "country": "US",
       "date": "2027-02-05",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "21:30",
+      "ticketUrl": "https://link.seated.com/b8988d8b-0b8a-4f28-af3a-2006cbebb565",
       "source": "listed"
     },
     {
@@ -503,7 +522,8 @@
       "region": "NV",
       "country": "US",
       "date": "2027-02-06",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/91388dc7-fe86-4212-a387-3c0564b7f18e",
       "source": "listed"
     },
     {
@@ -515,6 +535,7 @@
       "region": "OH",
       "country": "US",
       "date": "2027-02-23",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/a99835b3-c0d7-47e6-a03b-5377ffa9bd21",
       "source": "listed"
     },
@@ -527,6 +548,7 @@
       "region": "OH",
       "country": "US",
       "date": "2027-02-24",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/56b2f717-344c-44b9-b3ba-b0660a07efd3",
       "source": "listed"
     },
@@ -539,7 +561,8 @@
       "region": "OH",
       "country": "US",
       "date": "2027-02-25",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/cb586322-732c-4e00-9975-972cfb122622",
       "source": "listed"
     },
     {
@@ -551,7 +574,8 @@
       "region": "MI",
       "country": "US",
       "date": "2027-02-26",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/4d17bccd-6653-4232-a12b-890d4690e5b2",
       "source": "listed"
     },
     {
@@ -563,7 +587,8 @@
       "region": "IN",
       "country": "US",
       "date": "2027-02-27",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/3d9491a3-89ea-4924-abea-beff9ed8fce7",
       "source": "listed"
     },
     {
@@ -575,7 +600,8 @@
       "region": "MO",
       "country": "US",
       "date": "2027-03-03",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/72943c6b-2c0f-4e4e-b60e-26d299256f3a",
       "source": "listed"
     },
     {
@@ -587,6 +613,7 @@
       "region": "IA",
       "country": "US",
       "date": "2027-03-04",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/ca04f25c-5075-4ef2-a69b-077e992841a2",
       "source": "listed"
     },
@@ -599,7 +626,8 @@
       "region": "MN",
       "country": "US",
       "date": "2027-03-05",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/1d6e5658-cec8-4959-9c39-0dc3e94fc580",
       "source": "listed"
     },
     {
@@ -611,7 +639,8 @@
       "region": "MN",
       "country": "US",
       "date": "2027-03-06",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/79a2efc3-6d8d-40aa-935a-ac4ecac0d875",
       "source": "listed"
     },
     {
@@ -623,7 +652,8 @@
       "region": "WI",
       "country": "US",
       "date": "2027-03-07",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "17:00",
+      "ticketUrl": "https://link.seated.com/da814abd-6be6-49cd-b8e3-95caff7bcc74",
       "source": "listed"
     },
     {
@@ -635,7 +665,8 @@
       "region": "IA",
       "country": "US",
       "date": "2027-03-09",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/241c297d-e0b0-4aca-9db6-dc7081191572",
       "source": "listed"
     },
     {
@@ -647,7 +678,8 @@
       "region": "IA",
       "country": "US",
       "date": "2027-03-10",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:30",
+      "ticketUrl": "https://link.seated.com/3e37585a-0af8-46cb-99eb-805d7fa57d07",
       "source": "listed"
     },
     {
@@ -659,6 +691,7 @@
       "region": "MO",
       "country": "US",
       "date": "2027-03-11",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/c263b0c4-574b-491a-a4be-d2a179b5e57d",
       "source": "listed"
     },
@@ -671,7 +704,8 @@
       "region": "KS",
       "country": "US",
       "date": "2027-03-12",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/44a240ae-0113-4557-bd58-ad10af1b2ee6",
       "source": "listed"
     },
     {
@@ -683,6 +717,7 @@
       "region": "OK",
       "country": "US",
       "date": "2027-03-13",
+      "time": "20:00",
       "ticketUrl": "https://link.seated.com/e8bb4af4-fcad-4fdd-bbd2-ede0a19199a2",
       "source": "listed"
     },
@@ -695,6 +730,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-17",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/43ad644e-f846-4541-8d2b-41cc7895bde3",
       "source": "listed"
     },
@@ -707,6 +743,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-18",
+      "time": "19:00",
       "ticketUrl": "https://www.livenation.com/event/G5dIZ_uFbs1xR/jeff-arcuri-the-road-trip-tour",
       "source": "listed"
     },
@@ -719,7 +756,8 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-19",
-      "ticketUrl": "https://link.seated.com/c3852066-ae97-41b2-acda-5b4c3b172ca7",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/42c6c1e4-2c13-45d9-957f-ede0ec8b3d57",
       "source": "listed"
     },
     {
@@ -731,6 +769,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-20",
+      "time": "18:00",
       "ticketUrl": "https://link.seated.com/d922ba1e-0f63-42d0-9bce-118fcf7f94a3",
       "source": "listed"
     },
@@ -743,7 +782,8 @@
       "region": "LA",
       "country": "US",
       "date": "2027-03-21",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/fead6183-4cce-45de-b9a8-5d19fc72f595",
       "source": "listed"
     },
     {
@@ -755,6 +795,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-09",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/a2c0b184-daa9-417a-b1b2-a8ba2b2f9ccc",
       "source": "listed"
     },
@@ -767,6 +808,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-10",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/cbeff1e9-6aed-4e91-9a13-1e9c8718c932",
       "source": "listed"
     },
@@ -779,6 +821,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-11",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/a3de0f91-d523-4215-ad16-4076192aed39",
       "source": "listed"
     },
@@ -791,7 +834,8 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-14",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/9f5e66d9-a5ab-4848-b343-2a4c0c61e863",
       "source": "listed"
     },
     {
@@ -803,7 +847,8 @@
       "region": "AL",
       "country": "US",
       "date": "2027-04-15",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/c3d10228-0690-4652-b2af-305c00ea27fc",
       "source": "listed"
     },
     {
@@ -815,7 +860,8 @@
       "region": "GA",
       "country": "US",
       "date": "2027-04-16",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/93308322-787d-4710-a96e-b914a5848bfe",
       "source": "listed"
     },
     {
@@ -827,7 +873,8 @@
       "region": "TN",
       "country": "US",
       "date": "2027-04-17",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/1b9f5dbb-fb65-4a29-a8ac-ace1ab9984f5",
       "source": "listed"
     },
     {
@@ -839,6 +886,7 @@
       "region": "NC",
       "country": "US",
       "date": "2027-04-21",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/43061dcd-8ee8-4078-b2b9-ac6744c9a774",
       "source": "listed"
     },
@@ -851,6 +899,7 @@
       "region": "VA",
       "country": "US",
       "date": "2027-04-22",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/abb3779e-2333-4628-bc20-070854b5d371",
       "source": "listed"
     },
@@ -863,6 +912,7 @@
       "region": "NC",
       "country": "US",
       "date": "2027-04-23",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/c3fe2ecd-c281-4133-9d38-c5546bd9a709",
       "source": "listed"
     },
@@ -875,7 +925,8 @@
       "region": "NC",
       "country": "US",
       "date": "2027-04-24",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/898954e6-c84c-4d12-bf9a-4bd79b8291a9",
       "source": "listed"
     },
     {
@@ -887,6 +938,7 @@
       "region": "SC",
       "country": "US",
       "date": "2027-04-25",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/d584b189-af0a-4158-ab91-c1a7d116d57e",
       "source": "listed"
     },
@@ -899,7 +951,8 @@
       "region": "ME",
       "country": "US",
       "date": "2027-05-14",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/d84d3393-fb53-461d-919c-a5211335e2ec",
       "source": "listed"
     },
     {
@@ -911,7 +964,8 @@
       "region": "RI",
       "country": "US",
       "date": "2027-05-15",
-      "ticketUrl": "https://link.seated.com/24a3712d-2828-4213-b8f8-4dffed38edf7",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/561128fb-f65c-46f4-90e4-1eaefd75568b",
       "source": "listed"
     },
     {
@@ -923,7 +977,8 @@
       "region": "NY",
       "country": "US",
       "date": "2027-05-20",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/947a7a9c-6f5d-49d5-a158-fa855a9e2ffe",
       "source": "listed"
     },
     {
@@ -935,7 +990,8 @@
       "region": "DC",
       "country": "US",
       "date": "2027-05-21",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/f94acb49-6482-4cbf-9023-2828521f38a6",
       "source": "listed"
     },
     {
@@ -947,7 +1003,8 @@
       "region": "DC",
       "country": "US",
       "date": "2027-05-22",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/ba1a33c8-18fe-4bb3-bdc3-5387f18a408c",
       "source": "listed"
     },
     {
@@ -959,7 +1016,8 @@
       "region": "MD",
       "country": "US",
       "date": "2027-06-04",
-      "ticketUrl": "https://www.livenation.com/artist/K8vZ9179td0/jeff-arcuri-events",
+      "time": "19:00",
+      "ticketUrl": "https://link.seated.com/e31d43bf-67ea-4851-9bf3-65e997b3786c",
       "source": "listed"
     },
     {
@@ -971,6 +1029,7 @@
       "region": "NY",
       "country": "US",
       "date": "2027-06-05",
+      "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/jeff-arcuri-the-road-trip-tour-new-york-new-york-06-05-2027/event/3B0064D3C28F5CD3",
       "source": "listed"
     },
@@ -983,6 +1042,7 @@
       "region": "NY",
       "country": "US",
       "date": "2027-06-06",
+      "time": "19:00",
       "ticketUrl": "https://link.seated.com/243aa34d-a61b-4e2f-ac06-54799fea9bb5",
       "source": "listed"
     }

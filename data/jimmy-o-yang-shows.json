@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-23",
-  "sourceNotes": "Jimmy O. Yang seeded 2026-11-13 from his official tour page jimmycomedy.com/shows (jimmyoyang.com redirects there), 'Has No Friends Tour', 15 Jan–30 May 2027. The page prints month and day only; all listed nights are upcoming, so they are 2027, confirmed by Live Nation/Ticketmaster for Jersey City, Boston and the Beacon Theatre and by the Brea Improv, Irvine Improv, Eccles Theater and Celebrity Theatre pages. One row per calendar night with the earliest show time printed on the official page or the venue page. Tampa Funny Bone 15–16 Jan has no time (not yet on the club's own calendar). Irvine 26–27 Mar shows a wait list only. No Sample placeholders. Medford Chevalier Theatre 3 Apr 2027 at 7:00pm added 2026-11-23 from the official page ('2nd SHOW ADDED!'); year follows the page's date order between Medford 2 Apr and Chicago 9 Apr 2027.",
+  "generatedAt": "2026-11-30",
+  "sourceNotes": "Jimmy O. Yang seeded 2026-11-13 from his official tour page jimmycomedy.com/shows (jimmyoyang.com redirects there), 'Has No Friends Tour', 15 Jan–30 May 2027. The page prints month and day only; all listed nights are upcoming, so they are 2027, confirmed by Live Nation/Ticketmaster for Jersey City, Boston and the Beacon Theatre and by the Brea Improv, Irvine Improv, Eccles Theater and Celebrity Theatre pages. One row per calendar night with the earliest show time printed on the official page or the venue page. Tampa Funny Bone 15–16 Jan has no time (not yet on the club's own calendar). Irvine 26–27 Mar shows a wait list only. No Sample placeholders. Medford Chevalier Theatre 3 Apr 2027 at 7:00pm added 2026-11-23 from the official page ('2nd SHOW ADDED!'); year follows the page's date order between Medford 2 Apr and Chicago 9 Apr 2027. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md).",
   "shows": [
     {
       "id": "jy-2027-01-15-tampa",
@@ -11,6 +11,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-01-15",
+      "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061592/jimmy-oyang-has-no-friends-tour-tampa-funny-bone-comedy-club-tampa",
       "source": "listed"
     },
@@ -23,6 +24,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-01-16",
+      "time": "18:30",
       "ticketUrl": "https://www.etix.com/ticket/e/1061592/jimmy-oyang-has-no-friends-tour-tampa-funny-bone-comedy-club-tampa",
       "source": "listed"
     },

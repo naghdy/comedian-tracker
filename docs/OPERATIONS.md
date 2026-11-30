@@ -13,7 +13,7 @@ The curator names the person. The agent finds official dates, then:
 1. Add a roster row to `data/comedians.json` (`id`, `name`, `color`, `tourUrl`, `notes`, `aliases` when spellings differ). Sidebar order follows this array.
 2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg and Andrew Santino use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
-4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v20`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
+4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v21`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
 5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
 6. `npm test` and `npm run build`.
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
@@ -35,7 +35,7 @@ npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows
 
 `npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
 
-`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v20` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
+`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v21` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
 ## Deploy
 
@@ -84,7 +84,7 @@ After the workflow is green, confirm the new ids and the new seed key are in the
 
 1. Open [https://comediantracker.com/](https://comediantracker.com/).
 2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v20`, or the version you just bumped to).
+3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v21`, or the version you just bumped to).
 
 Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
 

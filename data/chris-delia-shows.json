@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-23",
-  "sourceNotes": "Chris D'Elia verified from official hub chrisdelia.com (seeded 2026-09-10; Stockholm 27 Oct added 2026-09-28; Uncasville Comix Roadhouse 29 Apr–1 May 2027 added 2026-10-05; St. Louis Helium 4–5 Dec, Hollywood Dolby 31 Dec, Timonium 11–13 Mar, Calgary 18–20 Mar, San Antonio Laugh Out Loud 8–10 Apr, Bloomington MN 6–9 May, Oklahoma City 10–11 Sep 2027 added and San Diego 28 Nov venue moved to The Legacy Performance Institute on 2026-11-12; New Cumberland PA HBG Comedy Zone 21–23 May 2027 added 2026-11-19, with a time only on 22 May (18:00) because the hub and the club's own page print different times for 21 and 23 May). One row per calendar night (multiple club showtimes collapsed; 1 May uses the earliest 18:00). Per-night ticket URLs from official Buy Tickets links. Hamburg time corroborated by Elbphilharmonie/Laeiszhalle. San Antonio Laugh Out Loud 8–10 Apr 2027 is on the hub. No invented Sample dates. New Cumberland Harrisburg Comedy Zone 21 May 7:00pm and 23 May 5:00pm added 2026-11-23 from the venue page (chrisdelia.com prints 6:30pm and 6:00pm; the venue is used).",
+  "generatedAt": "2026-11-30",
+  "sourceNotes": "Chris D'Elia verified from official hub chrisdelia.com (seeded 2026-09-10; Stockholm 27 Oct added 2026-09-28; Uncasville Comix Roadhouse 29 Apr–1 May 2027 added 2026-10-05; St. Louis Helium 4–5 Dec, Hollywood Dolby 31 Dec, Timonium 11–13 Mar, Calgary 18–20 Mar, San Antonio Laugh Out Loud 8–10 Apr, Bloomington MN 6–9 May, Oklahoma City 10–11 Sep 2027 added and San Diego 28 Nov venue moved to The Legacy Performance Institute on 2026-11-12; New Cumberland PA HBG Comedy Zone 21–23 May 2027 added 2026-11-19, with a time only on 22 May (18:00) because the hub and the club's own page print different times for 21 and 23 May). One row per calendar night (multiple club showtimes collapsed; 1 May uses the earliest 18:00). Per-night ticket URLs from official Buy Tickets links. Hamburg time corroborated by Elbphilharmonie/Laeiszhalle. San Antonio Laugh Out Loud 8–10 Apr 2027 is on the hub. No invented Sample dates. New Cumberland Harrisburg Comedy Zone 21 May 7:00pm and 23 May 5:00pm added 2026-11-23 from the venue page (chrisdelia.com prints 6:30pm and 6:00pm; the venue is used). 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md).",
   "shows": [
     {
       "id": "cd-2026-09-11-phoenix",
@@ -354,6 +354,7 @@
       "region": "MO",
       "country": "US",
       "date": "2026-12-04",
+      "time": "19:00",
       "ticketUrl": "https://st-louis.heliumcomedy.com/events/146660",
       "source": "listed"
     },
@@ -366,6 +367,7 @@
       "region": "MO",
       "country": "US",
       "date": "2026-12-05",
+      "time": "19:00",
       "ticketUrl": "https://st-louis.heliumcomedy.com/events/146660",
       "source": "listed"
     },
@@ -378,6 +380,7 @@
       "region": "WI",
       "country": "US",
       "date": "2026-12-11",
+      "time": "19:00",
       "ticketUrl": "https://www.skylinecomedy.com/events/136903",
       "source": "listed"
     },
@@ -390,6 +393,7 @@
       "region": "WI",
       "country": "US",
       "date": "2026-12-12",
+      "time": "18:00",
       "ticketUrl": "https://www.skylinecomedy.com/events/136903",
       "source": "listed"
     },
@@ -415,6 +419,7 @@
       "region": "IN",
       "country": "US",
       "date": "2026-12-17",
+      "time": "19:30",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
       "source": "listed"
     },
@@ -427,6 +432,7 @@
       "region": "IN",
       "country": "US",
       "date": "2026-12-18",
+      "time": "19:00",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
       "source": "listed"
     },
@@ -439,6 +445,7 @@
       "region": "IN",
       "country": "US",
       "date": "2026-12-19",
+      "time": "19:00",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
       "source": "listed"
     },
@@ -463,6 +470,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-01-08",
+      "time": "19:30",
       "ticketUrl": "https://improvtx.com/houston/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -475,6 +483,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-01-09",
+      "time": "19:00",
       "ticketUrl": "https://improvtx.com/houston/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -500,6 +509,7 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-22",
+      "time": "19:30",
       "ticketUrl": "https://improv.com/irvine/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -512,6 +522,7 @@
       "region": "CA",
       "country": "US",
       "date": "2027-01-23",
+      "time": "19:00",
       "ticketUrl": "https://improv.com/irvine/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -537,6 +548,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-01-29",
+      "time": "19:30",
       "ticketUrl": "https://sidesplitterscomedytampa.punchup.live/shows/chris-delia-special-event",
       "source": "listed"
     },
@@ -549,6 +561,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-01-30",
+      "time": "19:00",
       "ticketUrl": "https://sidesplitterscomedytampa.punchup.live/shows/chris-delia-special-event",
       "source": "listed"
     },
@@ -561,6 +574,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-02-05",
+      "time": "18:30",
       "ticketUrl": "https://www.offthehookcomedy.com/events/133178",
       "source": "listed"
     },
@@ -573,6 +587,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-02-06",
+      "time": "18:00",
       "ticketUrl": "https://www.offthehookcomedy.com/events/133178",
       "source": "listed"
     },
@@ -598,6 +613,7 @@
       "region": "IL",
       "country": "US",
       "date": "2027-02-19",
+      "time": "19:00",
       "ticketUrl": "https://www.comedyvaultbatavia.com/events/143356",
       "source": "listed"
     },
@@ -610,6 +626,7 @@
       "region": "IL",
       "country": "US",
       "date": "2027-02-20",
+      "time": "19:00",
       "ticketUrl": "https://www.comedyvaultbatavia.com/events/143356",
       "source": "listed"
     },
@@ -622,6 +639,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-02-26",
+      "time": "19:30",
       "ticketUrl": "https://improvtx.com/addison/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -634,6 +652,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-02-27",
+      "time": "19:00",
       "ticketUrl": "https://improvtx.com/addison/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -672,6 +691,7 @@
       "region": "MD",
       "country": "US",
       "date": "2027-03-12",
+      "time": "19:00",
       "ticketUrl": "https://www.magoobysjokehouse.com/events/143383",
       "source": "listed"
     },
@@ -684,6 +704,7 @@
       "region": "MD",
       "country": "US",
       "date": "2027-03-13",
+      "time": "19:00",
       "ticketUrl": "https://www.magoobysjokehouse.com/events/143383",
       "source": "listed"
     },
@@ -709,6 +730,7 @@
       "region": "AB",
       "country": "Canada",
       "date": "2027-03-19",
+      "time": "19:00",
       "ticketUrl": "https://www.yukyuks.com/calgary/show/chris-delia-44753",
       "source": "listed"
     },
@@ -721,6 +743,7 @@
       "region": "AB",
       "country": "Canada",
       "date": "2027-03-20",
+      "time": "19:00",
       "ticketUrl": "https://www.yukyuks.com/calgary/show/chris-delia-44753",
       "source": "listed"
     },
@@ -746,6 +769,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-26",
+      "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/events/142262",
       "source": "listed"
     },
@@ -758,6 +782,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-03-27",
+      "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/events/142262",
       "source": "listed"
     },
@@ -783,6 +808,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-04-09",
+      "time": "19:00",
       "ticketUrl": "https://improvtx.com/sanantonio/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -795,6 +821,7 @@
       "region": "TX",
       "country": "US",
       "date": "2027-04-10",
+      "time": "19:00",
       "ticketUrl": "https://improvtx.com/sanantonio/comic/chris+d%27elia/",
       "source": "listed"
     },
@@ -820,6 +847,7 @@
       "region": "NC",
       "country": "US",
       "date": "2027-04-16",
+      "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/events/142299",
       "source": "listed"
     },
@@ -832,6 +860,7 @@
       "region": "NC",
       "country": "US",
       "date": "2027-04-17",
+      "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/events/142299",
       "source": "listed"
     },
@@ -857,6 +886,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-23",
+      "time": "19:15",
       "ticketUrl": "https://www.comedyzone.com/events/142381",
       "source": "listed"
     },
@@ -869,6 +899,7 @@
       "region": "FL",
       "country": "US",
       "date": "2027-04-24",
+      "time": "19:00",
       "ticketUrl": "https://www.comedyzone.com/events/142381",
       "source": "listed"
     },
@@ -933,6 +964,7 @@
       "region": "MN",
       "country": "US",
       "date": "2027-05-07",
+      "time": "19:30",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206127",
       "source": "listed"
     },
@@ -945,6 +977,7 @@
       "region": "MN",
       "country": "US",
       "date": "2027-05-08",
+      "time": "19:00",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206129",
       "source": "listed"
     },
@@ -983,6 +1016,7 @@
       "region": "NJ",
       "country": "US",
       "date": "2027-05-14",
+      "time": "19:00",
       "ticketUrl": "https://www.bananascomedyclub.com/events/142261",
       "source": "listed"
     },
@@ -995,6 +1029,7 @@
       "region": "NJ",
       "country": "US",
       "date": "2027-05-15",
+      "time": "19:00",
       "ticketUrl": "https://www.bananascomedyclub.com/events/142261",
       "source": "listed"
     },
@@ -1046,6 +1081,7 @@
       "region": "OK",
       "country": "US",
       "date": "2027-09-10",
+      "time": "19:00",
       "ticketUrl": "https://www.bricktowncomedy.com/events/145806",
       "source": "listed"
     },
@@ -1058,6 +1094,7 @@
       "region": "OK",
       "country": "US",
       "date": "2027-09-11",
+      "time": "18:00",
       "ticketUrl": "https://www.bricktowncomedy.com/events/145806",
       "source": "listed"
     }

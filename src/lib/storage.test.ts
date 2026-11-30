@@ -539,8 +539,9 @@ describe("2026-11-12 refresh", () => {
       (show) => show.comedianId === "ricky-gervais" && show.country === "UK",
     );
     const gervais2027 = gervaisUk.filter((show) => show.date.startsWith("2027-"));
-    assert.equal(gervais2027.length, 16);
-    assert.equal(gervaisUk.length, 38);
+    // 16 from this refresh; 9 more UK nights (Manchester 10 May, Palladium, Wembley) added 2026-11-30.
+    assert.equal(gervais2027.length, 25);
+    assert.equal(gervaisUk.length, 47);
     const newDelia = chrisDeliaShows.shows.filter((show) =>
       ["St. Louis", "Hollywood", "Timonium", "Calgary", "San Antonio", "Bloomington, MN", "Oklahoma City"].includes(show.city),
     );
@@ -561,8 +562,9 @@ describe("2026-11-13 Mo Amer", () => {
   it("adds Mo Amer to the roster with 18 listed nights, one per date, all pinned", () => {
     const roster = comedians.comedians.map((comedian) => comedian.id);
     assert.ok(roster.includes("mo-amer"));
-    assert.equal(moAmerShows.shows.length, 18);
-    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 18);
+    // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30.
+    assert.equal(moAmerShows.shows.length, 24);
+    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 24);
     for (const show of moAmerShows.shows) {
       assert.equal(show.comedianId, "mo-amer");
       assert.equal(show.source, "listed");
@@ -572,7 +574,7 @@ describe("2026-11-13 Mo Amer", () => {
     assert.equal(findCity("San Jose")?.city, "San Jose");
     assert.equal(findCity("Honolulu")?.city, "Honolulu");
     assert.equal(moAmerShows.shows[0]?.date, "2026-11-13");
-    assert.equal(moAmerShows.shows.at(-1)?.date, "2027-02-13");
+    assert.equal(moAmerShows.shows.at(-1)?.date, "2027-04-24");
   });
 
   it("adds Mo Amer and his nights to a stored roster that lacks him", () => {
@@ -580,7 +582,7 @@ describe("2026-11-13 Mo Amer", () => {
     assert.ok(next.comedians.some((comedian) => comedian.id === "mo-amer"));
     assert.equal(
       next.shows.filter((show) => show.comedianId === "mo-amer").length,
-      18,
+      24,
     );
   });
 });
@@ -803,8 +805,9 @@ describe("2026-11-19 weekly refresh", () => {
 
   it("adds 10 Gervais 2027 nights, 51 in all, in date order", () => {
     const gervais = comedianShows.shows.filter((show) => show.comedianId === "ricky-gervais");
-    assert.equal(gervais.length, 51);
-    assert.equal(gervais.filter((show) => show.country === "UK").length, 38);
+    // 51 on 2026-11-19; 11 more added 2026-11-30.
+    assert.equal(gervais.length, 62);
+    assert.equal(gervais.filter((show) => show.country === "UK").length, 47);
     const added = [
       ["rg-2027-01-23-antwerp", "Lotto Arena", "Belgium", "19:30"],
       ["rg-2027-02-27-badalona", "Olímpic Arena Badalona", "Spain", "19:30"],
@@ -813,7 +816,7 @@ describe("2026-11-19 weekly refresh", () => {
       ["rg-2027-04-10-new-york", "Radio City Music Hall", "US", "19:30"],
       ["rg-2027-04-12-chicago", "United Center", "US", "19:30"],
       ["rg-2027-04-24-vienna", "Wiener Stadthalle - Halle D", "Austria", "19:30"],
-      ["rg-2027-06-19-zagreb", "Arena Zagreb", "Croatia", null],
+      ["rg-2027-06-19-zagreb", "Arena Zagreb", "Croatia", "19:30"],
       ["rg-2027-07-17-zurich", "Hallenstadion", "Switzerland", "19:30"],
       ["rg-2027-08-14-toronto", "Scotiabank Arena", "Canada", "19:30"],
     ] as const;
@@ -881,8 +884,9 @@ describe("2026-11-19 weekly refresh", () => {
     assert.ok(at("ma-2026-12-12-honolulu").ticketUrl?.includes("/14301374"));
     assert.equal(timeOf("sa-2027-03-12-columbus"), "19:00");
     assert.equal(timeOf("sa-2027-03-13-columbus"), "18:30");
-    assert.equal(timeOf("as-2026-12-04-raleigh"), "19:00");
-    assert.equal(timeOf("as-2026-12-05-raleigh"), "19:00");
+    // Schulz's Raleigh nights moved to 8–9 Jan 2027 (2026-11-30).
+    assert.equal(timeOf("as-2027-01-08-raleigh"), "19:00");
+    assert.equal(timeOf("as-2027-01-09-raleigh"), "19:00");
     assert.equal(timeOf("as-2026-12-11-columbus"), "19:00");
     assert.equal(timeOf("as-2026-12-12-columbus"), "18:30");
   });
@@ -894,5 +898,62 @@ describe("2026-11-23 weekly refresh", () => {
     assert.equal(row?.venue, "Chevalier Theatre");
     assert.equal((row as { time?: string } | undefined)?.time, "19:00");
     assert.ok(findCity("Medford"));
+  });
+});
+
+describe("2026-11-30 weekly refresh", () => {
+  const all = [
+    ...comedianShows.shows,
+    ...moAmerShows.shows,
+    ...jeffArcuriShows.shows,
+    ...chrisDeliaShows.shows,
+    ...aaronChenShows.shows,
+    ...jimmyOYangShows.shows,
+  ];
+  const at = (id: string) => {
+    const show = all.find((row) => row.id === id);
+    assert.ok(show, `missing ${id}`);
+    return show;
+  };
+  const timeOf = (id: string) => (at(id) as { time?: string }).time ?? null;
+
+  it("adds 11 Gervais nights, including Budapest with its own pin", () => {
+    for (const id of [
+      "rg-2027-03-11-budapest",
+      "rg-2027-05-10-manchester",
+      "rg-2027-10-07-london",
+      "rg-2027-10-16-london",
+      "rg-2027-11-19-london",
+      "rg-2027-12-03-amsterdam",
+    ]) {
+      assert.equal(timeOf(id), "19:30");
+      assert.ok(coordsForShow(at(id)), `no pin for ${id}`);
+    }
+    assert.equal(at("rg-2027-11-19-london").venue, "OVO Arena Wembley");
+    assert.equal(findCity("Budapest")?.city, "Budapest");
+  });
+
+  it("moves Schulz's Raleigh nights to January and adds Gagnon's", () => {
+    assert.ok(!all.some((show) => show.id === "as-2026-12-04-raleigh"));
+    assert.equal(at("as-2027-01-08-raleigh").venue, "Goodnights Comedy Club");
+    assert.equal(timeOf("mg-2026-12-05-raleigh"), "19:00");
+  });
+
+  it("adds Mo Amer at the Irvine and Pittsburgh Improvs", () => {
+    assert.equal(timeOf("ma-2027-04-01-irvine"), "20:00");
+    assert.equal(timeOf("ma-2027-04-24-homestead"), "18:30");
+    assert.equal(at("ma-2027-04-23-homestead").venue, "Pittsburgh Improv");
+    assert.equal(findCity("Pittsburgh, PA")?.city, "Homestead");
+  });
+
+  it("fills in start times", () => {
+    assert.equal(timeOf("ja-2027-01-23-san-francisco"), "18:00");
+    assert.equal(timeOf("ja-2027-03-07-madison"), "17:00");
+    assert.equal(timeOf("ja-2027-01-31-victoria"), null);
+    assert.equal(timeOf("cd-2026-12-17-indianapolis"), "19:30");
+    assert.equal(timeOf("ac-2027-04-16-calgary"), "20:00");
+    assert.equal(timeOf("jy-2027-01-16-tampa"), "18:30");
+    const upcoming = jeffArcuriShows.shows.filter((show) => show.date >= "2026-11-30");
+    assert.ok(!upcoming.some((show) => show.ticketUrl.includes("K8vZ9179td0")));
   });
 });

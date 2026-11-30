@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-23",
-  "sourceNotes": "Verified public listings only. No Sample placeholders. Gervais: Live Nation UK Legend tour (2026-09-09; 16 nights 5 Jan–27 Jul 2027 added 2026-11-12; 3 European 2027 nights added 2026-11-17 from official pages: Paris Accor Arena 30 Apr (Live Nation France), Amsterdam AFAS Live 2 Jul (afaslive.nl, no time published yet), Stockholm Avicii Arena 28 Aug (aviciiarena.se); 10 more 2027 nights added 2026-11-19 from the Live Nation US artist page and each night's Live Nation event page: Antwerp Lotto Arena 23 Jan, Badalona Olímpic Arena 27 Feb, Lisbon MEO Arena 19 Mar, New York Radio City 9–10 Apr, Chicago United Center 12 Apr, Vienna Wiener Stadthalle 24 Apr, Zagreb Arena Zagreb 19 Jun (no time: the Live Nation Adria page did not load), Zurich Hallenstadion 17 Jul, Toronto Scotiabank Arena 14 Aug; Amsterdam 2 Jul start time 19:30 from Live Nation NL (2026-11-19); Manchester 12–13 Oct and Brighton 16–17 Nov start times corrected to 19:30 on 2026-10-05, doors were 18:30). Chappelle: Duke Ellington School benefit DAR Constitution Hall 25 Sep; Fastball Festival Mesa 18 Oct; Karmageddon arenas from Live Nation including Austin Moody Center 26–27 Oct, Atlanta State Farm Arena 4 Nov, and NY Comedy Festival MSG 6–7 Nov. Past MSG 10 Sep benefit removed. Schulz: official Laylo embed on theandrewschulz.com (15 club nights; Stardome Birmingham 6 Nov dropped from the drop as of 2026-11-12, which now lists 7 Nov only; Raleigh Goodnights 4–5 Dec and Columbus Funny Bone 11–12 Dec start times from the venue pages, 2026-11-19). Gagnon: markgagnonlive.com. Gagnon Detroit 17-18 Dec and Salt Lake City 8-9 Jan ticket links moved 2026-11-23 to the venue pages markgagnonlive.com links.",
+  "generatedAt": "2026-11-30",
+  "sourceNotes": "Verified public listings only. No Sample placeholders. Gervais: Live Nation UK Legend tour (2026-09-09; 16 nights 5 Jan–27 Jul 2027 added 2026-11-12; 3 European 2027 nights added 2026-11-17 from official pages: Paris Accor Arena 30 Apr (Live Nation France), Amsterdam AFAS Live 2 Jul (afaslive.nl, no time published yet), Stockholm Avicii Arena 28 Aug (aviciiarena.se); 10 more 2027 nights added 2026-11-19 from the Live Nation US artist page and each night's Live Nation event page: Antwerp Lotto Arena 23 Jan, Badalona Olímpic Arena 27 Feb, Lisbon MEO Arena 19 Mar, New York Radio City 9–10 Apr, Chicago United Center 12 Apr, Vienna Wiener Stadthalle 24 Apr, Zagreb Arena Zagreb 19 Jun (no time: the Live Nation Adria page did not load), Zurich Hallenstadion 17 Jul, Toronto Scotiabank Arena 14 Aug; Amsterdam 2 Jul start time 19:30 from Live Nation NL (2026-11-19); Manchester 12–13 Oct and Brighton 16–17 Nov start times corrected to 19:30 on 2026-10-05, doors were 18:30). Chappelle: Duke Ellington School benefit DAR Constitution Hall 25 Sep; Fastball Festival Mesa 18 Oct; Karmageddon arenas from Live Nation including Austin Moody Center 26–27 Oct, Atlanta State Farm Arena 4 Nov, and NY Comedy Festival MSG 6–7 Nov. Past MSG 10 Sep benefit removed. Schulz: official Laylo embed on theandrewschulz.com (15 club nights; Stardome Birmingham 6 Nov dropped from the drop as of 2026-11-12, which now lists 7 Nov only; Raleigh Goodnights 4–5 Dec and Columbus Funny Bone 11–12 Dec start times from the venue pages, 2026-11-19). Gagnon: markgagnonlive.com. Gagnon Detroit 17-18 Dec and Salt Lake City 8-9 Jan ticket links moved 2026-11-23 to the venue pages markgagnonlive.com links. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md).",
   "shows": [
     {
       "id": "rg-2026-09-09-cambridge",
@@ -272,7 +272,7 @@
       "country": "UK",
       "date": "2026-12-03",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-sheffield-tickets-edp1683015",
       "source": "listed"
     },
     {
@@ -285,7 +285,7 @@
       "country": "UK",
       "date": "2026-12-10",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-newcastle-upon-tyne-tickets-edp1683018",
       "source": "listed"
     },
     {
@@ -298,7 +298,7 @@
       "country": "UK",
       "date": "2027-01-05",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-guildford-tickets-edp1707888",
       "source": "listed"
     },
     {
@@ -311,7 +311,7 @@
       "country": "UK",
       "date": "2027-01-06",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-guildford-tickets-edp1709896",
       "source": "listed"
     },
     {
@@ -324,7 +324,7 @@
       "country": "UK",
       "date": "2027-01-11",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-bournemouth-tickets-edp1707891",
       "source": "listed"
     },
     {
@@ -337,7 +337,7 @@
       "country": "UK",
       "date": "2027-01-12",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-bournemouth-tickets-edp1709878",
       "source": "listed"
     },
     {
@@ -362,7 +362,7 @@
       "country": "UK",
       "date": "2027-02-02",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-cardiff-tickets-edp1707894",
       "source": "listed"
     },
     {
@@ -375,7 +375,7 @@
       "country": "UK",
       "date": "2027-02-03",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-cardiff-tickets-edp1709990",
       "source": "listed"
     },
     {
@@ -388,7 +388,7 @@
       "country": "UK",
       "date": "2027-02-08",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-manchester-tickets-edp1703573",
       "source": "listed"
     },
     {
@@ -401,7 +401,7 @@
       "country": "UK",
       "date": "2027-02-09",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-manchester-tickets-edp1709899",
       "source": "listed"
     },
     {
@@ -414,7 +414,7 @@
       "country": "UK",
       "date": "2027-02-15",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-york-tickets-edp1709903",
       "source": "listed"
     },
     {
@@ -427,7 +427,7 @@
       "country": "UK",
       "date": "2027-02-16",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-york-tickets-edp1707934",
       "source": "listed"
     },
     {
@@ -452,7 +452,19 @@
       "country": "UK",
       "date": "2027-03-04",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-nottingham-tickets-edp1707937",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-03-11-budapest",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "Papp László Budapest Sportaréna",
+      "city": "Budapest",
+      "country": "Hungary",
+      "date": "2027-03-11",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.hu/event/ricky-gervais-budapest-tickets-edp1714730",
       "source": "listed"
     },
     {
@@ -531,6 +543,19 @@
       "source": "listed"
     },
     {
+      "id": "rg-2027-05-10-manchester",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "O2 Apollo Manchester",
+      "city": "Manchester",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-05-10",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-manchester-tickets-edp1714417",
+      "source": "listed"
+    },
+    {
       "id": "rg-2027-05-17-glasgow",
       "comedianId": "ricky-gervais",
       "title": "Ricky Gervais: Legend",
@@ -540,7 +565,7 @@
       "country": "UK",
       "date": "2027-05-17",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-glasgow-tickets-edp1707940",
       "source": "listed"
     },
     {
@@ -553,7 +578,7 @@
       "country": "UK",
       "date": "2027-05-18",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-glasgow-tickets-edp1709906",
       "source": "listed"
     },
     {
@@ -565,7 +590,8 @@
       "country": "Croatia",
       "date": "2027-06-19",
       "ticketUrl": "https://www.livenationadria.com/show/1706405/ricky-gervais-legend/zagreb/2027-06-19/en",
-      "source": "listed"
+      "source": "listed",
+      "time": "19:30"
     },
     {
       "id": "rg-2027-06-24-leeds",
@@ -577,7 +603,7 @@
       "country": "UK",
       "date": "2027-06-24",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-leeds-tickets-edp1707943",
       "source": "listed"
     },
     {
@@ -614,7 +640,7 @@
       "country": "UK",
       "date": "2027-07-26",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-oxford-tickets-edp1707946",
       "source": "listed"
     },
     {
@@ -627,7 +653,7 @@
       "country": "UK",
       "date": "2027-07-27",
       "time": "19:30",
-      "ticketUrl": "https://www.livenation.co.uk/ricky-gervais-tickets-adp2051",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-oxford-tickets-edp1709910",
       "source": "listed"
     },
     {
@@ -653,6 +679,122 @@
       "date": "2027-08-28",
       "time": "19:30",
       "ticketUrl": "https://www.axs.com/se/events/1646455/ricky-gervais-tickets",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-07-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-07",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1715363",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-08-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-08",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1715367",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-09-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-09",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1715370",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-13-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-13",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1717228",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-14-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-14",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1717232",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-15-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-15",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1717235",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-16-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-16",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1717238",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-11-19-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "OVO Arena Wembley",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-11-19",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1715373",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-12-03-amsterdam",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "Netherlands",
+      "date": "2027-12-03",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.nl/event/ricky-gervais-legend-amsterdam-tickets-edp1717741",
       "source": "listed"
     },
     {
@@ -948,32 +1090,6 @@
       "source": "listed"
     },
     {
-      "id": "as-2026-12-04-raleigh",
-      "comedianId": "andrew-schulz",
-      "title": "Andrew Schulz",
-      "venue": "Goodnights Comedy Club",
-      "city": "Raleigh",
-      "region": "NC",
-      "country": "US",
-      "date": "2026-12-04",
-      "time": "19:00",
-      "ticketUrl": "https://www.goodnightscomedy.com/events/142206",
-      "source": "listed"
-    },
-    {
-      "id": "as-2026-12-05-raleigh",
-      "comedianId": "andrew-schulz",
-      "title": "Andrew Schulz",
-      "venue": "Goodnights Comedy Club",
-      "city": "Raleigh",
-      "region": "NC",
-      "country": "US",
-      "date": "2026-12-05",
-      "time": "19:00",
-      "ticketUrl": "https://www.goodnightscomedy.com/events/142206",
-      "source": "listed"
-    },
-    {
       "id": "as-2026-12-11-columbus",
       "comedianId": "andrew-schulz",
       "title": "Andrew Schulz",
@@ -997,6 +1113,32 @@
       "date": "2026-12-12",
       "time": "18:30",
       "ticketUrl": "https://www.etix.com/ticket/e/1060481/andrew-schulz-columbus-funny-bone-comedy-club-columbus",
+      "source": "listed"
+    },
+    {
+      "id": "as-2027-01-08-raleigh",
+      "comedianId": "andrew-schulz",
+      "title": "Andrew Schulz",
+      "venue": "Goodnights Comedy Club",
+      "city": "Raleigh",
+      "region": "NC",
+      "country": "US",
+      "date": "2027-01-08",
+      "time": "19:00",
+      "ticketUrl": "https://www.goodnightscomedy.com/events/142206",
+      "source": "listed"
+    },
+    {
+      "id": "as-2027-01-09-raleigh",
+      "comedianId": "andrew-schulz",
+      "title": "Andrew Schulz",
+      "venue": "Goodnights Comedy Club",
+      "city": "Raleigh",
+      "region": "NC",
+      "country": "US",
+      "date": "2027-01-09",
+      "time": "19:00",
+      "ticketUrl": "https://www.goodnightscomedy.com/events/142206",
       "source": "listed"
     },
     {
@@ -1088,6 +1230,19 @@
       "date": "2026-11-08",
       "time": "18:00",
       "ticketUrl": "https://markgagnonlive.com/",
+      "source": "listed"
+    },
+    {
+      "id": "mg-2026-12-05-raleigh",
+      "comedianId": "mark-gagnon",
+      "title": "Mark Gagnon",
+      "venue": "Goodnights Comedy Club",
+      "city": "Raleigh",
+      "region": "NC",
+      "country": "US",
+      "date": "2026-12-05",
+      "time": "19:00",
+      "ticketUrl": "https://www.goodnightscomedy.com/events/147925",
       "source": "listed"
     },
     {

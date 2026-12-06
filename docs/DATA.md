@@ -27,7 +27,7 @@ From `Show.source` in `src/types.ts`:
 
 Seed ids are `{prefix}-{YYYY-MM-DD}-{city-token}`, for example `dc-2026-09-25-washington`.
 
-Chris, Jeff, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino, and `scripts/refresh-tours.ts` build the token with a slug: lowercase, non-alphanumerics collapsed to hyphens (`cd-2026-11-28-san-diego`, `ja-2026-09-24-fort-wayne`, `as-2026-11-06-birmingham-al`). `refresh-tours` would rename a Schulz id if it rebuilds the row (`westnyack` becomes `west-nyack`).
+Chris, Jeff, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino, Morgan Jay, and `scripts/refresh-tours.ts` build the token with a slug: lowercase, non-alphanumerics collapsed to hyphens (`cd-2026-11-28-san-diego`, `ja-2026-09-24-fort-wayne`, `as-2026-11-06-birmingham-al`). `refresh-tours` would rename a Schulz id if it rebuilds the row (`westnyack` becomes `west-nyack`).
 
 Hand-written rows in `data/shows.json` sometimes use a shorter token than that slug. Leave those ids alone:
 
@@ -53,6 +53,7 @@ Hand-written rows in `data/shows.json` sometimes use a shorter token than that s
 | `jy` | Jimmy O. Yang | `data/jimmy-o-yang-shows.json` | `jy-2027-01-15-tampa` |
 | `zg` | Zarna Garg | `data/zarna-garg-shows.json` | `zg-2026-11-21-sydney` |
 | `sa` | Andrew Santino | `data/andrew-santino-shows.json` | `sa-2027-02-05-milwaukee` |
+| `mj` | Morgan Jay | `data/morgan-jay-shows.json` | `mj-2027-01-15-calgary` |
 
 `refresh-tours` uses `as-` and `ja-` for those two. Any other scraped comedian gets `{comedianId}-{date}-{city-slug}`.
 
@@ -63,7 +64,7 @@ Ids created in the browser:
 
 ## Show files
 
-`data/shows.json`, `data/jeff-arcuri-shows.json`, `data/chris-delia-shows.json`, `data/mo-amer-shows.json`, `data/aaron-chen-shows.json`, `data/jimmy-o-yang-shows.json`, `data/zarna-garg-shows.json`, and `data/andrew-santino-shows.json` share one envelope:
+`data/shows.json`, `data/jeff-arcuri-shows.json`, `data/chris-delia-shows.json`, `data/mo-amer-shows.json`, `data/aaron-chen-shows.json`, `data/jimmy-o-yang-shows.json`, `data/zarna-garg-shows.json`, `data/andrew-santino-shows.json`, and `data/morgan-jay-shows.json` share one envelope:
 
 ```json
 {
@@ -104,8 +105,9 @@ Current counts (all `source: "listed"`, one night per date):
 | `data/jimmy-o-yang-shows.json` | 2026-11-30 | 40 |
 | `data/zarna-garg-shows.json` | 2026-11-19 | 30 |
 | `data/andrew-santino-shows.json` | 2026-11-19 | 15 |
+| `data/morgan-jay-shows.json` | 2026-12-05 | 47 |
 
-`src/lib/seedData.ts` concatenates those eight `shows` arrays into `SEED_SHOWS`. A new file is invisible until it is imported there.
+`src/lib/seedData.ts` concatenates those nine `shows` arrays into `SEED_SHOWS`. A new file is invisible until it is imported there.
 
 ## `data/comedians.json`
 
@@ -137,7 +139,7 @@ Roster order in the file is the sidebar order.
 
 ## `data/cities.json`
 
-Array of 151 cities. No envelope.
+Array of 171 cities. No envelope.
 
 ```json
 { "city": "Washington", "lat": 38.9072, "lng": -77.0369, "aliases": ["washington, dc", "dc"] }
@@ -196,3 +198,4 @@ Prefer the official page. Ticketmaster or Live Nation alone is not enough when t
 | Bobby Lee | Live Nation artist page [K8vZ917uPQV](https://www.livenation.com/artist/K8vZ917uPQV/bobby-lee-events) (`tourUrl`), which reads "There are no upcoming shows." His own site, bobbyleelive.com, refuses automated fetches. | No nights, added 2026-11-17. The Finally Tour ran through 2026 (Australia and New Zealand in August). Add dates only when an official listing shows them. |
 | Andrew Santino | Official site [andrewsantino.com](https://www.andrewsantino.com/) (`tourUrl`), homepage tour list (The Red Rocket Tour per the page description). Month and day only. Years and start times from the venue pages it links to: Milwaukee Improv, [Palm Beach Improv](https://www.palmbeachimprov.com/events/146823), [Miami Improv](https://www.miamiimprov.com/events/146825), [Comedy Works](https://comedyworks.com/comedians/andrew-santino) (all three print 2027), and [FOX5 Las Vegas](https://www.fox5vegas.com/2026/09/22/andrew-santino-announces-2027-stand-up-show-cosmopolitan-las-vegas/) for The Chelsea, The Cosmopolitan, Sat 27 Mar 2027 8pm. | 15 nights, 5 Feb–27 Mar 2027, seeded 2026-11-17. One row per night with the earliest show time. Milwaukee prints Fri 5 / Sat 6 Feb with no year; those weekdays fall in 2027. The Etix page for Comedy on State (Madison 5–6 Mar) did not load, so those two nights have no `time`. Columbus 12–13 Mar times (19:00, 18:30) come from the Columbus Funny Bone's own Santino page (2026-11-19). Palm Beach Improv is in West Palm Beach (alias `palm beach`). Comedy Works is the Downtown club. `ticketUrl` is the link the official site uses. |
 | Theo Von | Official tour page [theovon.com/tour](https://www.theovon.com/tour) (`tourUrl`), Return of the Rat Tour. | No nights, added 2026-11-17. The page says new tour dates are coming soon and lists none. |
+| Morgan Jay | Official site [morganjay.com](https://morganjay.com/) (`tourUrl`), Tour Dates section. The list is a Seated widget (artist `57b57446-a739-4159-b436-9cbf5a5f3b6f`; API [`cdn.seated.com/api/tour/…`](https://cdn.seated.com/api/tour/57b57446-a739-4159-b436-9cbf5a5f3b6f?include=tour-events)) that renders only in a browser; the API prints years and UTC start times. | 47 nights, 15 Jan–10 Jun 2027, seeded 2026-12-05: Calgary and Edmonton (rescheduled from May 2026), Las Vegas, Tampa, Washington, then UK, Nordic and European arenas and theatres ending in Istanbul. One row per night with the earliest show, converted from UTC to local time; nine second shows are collapsed. Alberta starts are read at UTC-7, the offset Seated used (Grey Eagle prints Show 7:00 PM for 17 Jan), because tzdata 2026f puts Alberta on UTC-6 from November 2026. The site names River Cree Resort & Casino as Edmonton (Live Nation says Enoch). `ticketUrl` is the Seated link the official list uses. Title is plain "Morgan Jay": the site names no tour, and Live Nation uses three different tour names. |

@@ -72,7 +72,7 @@ npm run preview  # serve the build
 - **Agenda**: chronological list, extra comedian/city filters, empty states, add/remove shows.
 - **Trip checker**: city + start/end dates. Case-insensitive partial city match. Headline: *In Houston these days…*
 
-Starter roster: Ricky Gervais, Dave Chappelle, Andrew Schulz (alias Schultz), Mark Gagnon, Jeff Arcuri, Chris D'Elia, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Bobby Lee, Andrew Santino, Theo Von.
+Starter roster: Ricky Gervais, Dave Chappelle, Andrew Schulz (alias Schultz), Mark Gagnon, Jeff Arcuri, Chris D'Elia, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Bobby Lee, Andrew Santino, Theo Von, Morgan Jay.
 
 ## Live lookup
 
@@ -99,6 +99,7 @@ Multiple showtimes on the same night at the same venue collapse to one agenda ro
 | `data/jimmy-o-yang-shows.json` | Jimmy O. Yang seed dates |
 | `data/zarna-garg-shows.json` | Zarna Garg seed dates |
 | `data/andrew-santino-shows.json` | Andrew Santino seed dates |
+| `data/morgan-jay-shows.json` | Morgan Jay seed dates |
 | `data/cities.json` | Static lat/lng lookup (no geocoding API key) |
 | `data/laylo-drops.json` | Official Laylo embed drop IDs (Andrew Schulz homepage calendar) |
 | `data/venue-pages.json` | Club event URLs to scrape from Node (`npm run refresh-tours`) |
@@ -120,6 +121,7 @@ Dates were seeded from public listings on **2026-09-09** (Chris D'Elia on **2026
 | Bobby Lee | **0** | No upcoming nights: the [Live Nation artist page](https://www.livenation.com/artist/K8vZ917uPQV/bobby-lee-events) (`tourUrl`) lists none, and his own site refuses automated fetches. |
 | Andrew Santino | **15** (one row per calendar night, 5 Feb–27 Mar 2027) | Official site [andrewsantino.com](https://www.andrewsantino.com/) (`tourUrl`). Month and day only; years and times from the venue pages it links to and FOX5 Las Vegas. Milwaukee, West Palm Beach, Miami, Madison, Columbus, Denver, Las Vegas. |
 | Theo Von | **0** | Official tour page [theovon.com/tour](https://www.theovon.com/tour) (`tourUrl`) says new dates are coming soon. |
+| Morgan Jay | **47** (one row per calendar night, 15 Jan–10 Jun 2027) | Official site [morganjay.com](https://morganjay.com/) (`tourUrl`), Seated widget; times are the earliest show per night. |
 
 Existing browsers may still have an older `localStorage` snapshot. **v4–v18** snapshots are migrated once into `comedian-tracker:v19`: Dave Chappelle’s listed nights become the Duke Ellington School DC benefit, Fastball Mesa, and the Karmageddon arena run including Austin Moody Center 26–27 Oct, Atlanta State Farm Arena 4 Nov, and both NY Comedy Festival MSG dates (stale Ticketmaster tour URL replaced with Live Nation), missing seed comedians (including **Chris D'Elia**, now **87** nights, **Mo Amer**, **18** nights, **Aaron Chen**, **24** nights, **Jimmy O. Yang**, **39** nights, and **Zarna Garg**, **30** nights) and their listed nights are added, Jeff Arcuri empty rows pick up the **82** seed nights, and Andrew Schulz’s four Live Nation dates are replaced with the full **15-night** official Laylo calendar. Stale listed seed rows are replaced; manual and lookup-sourced rows are kept. Clearing the site's data (or a fresh profile) restores the JSON files.
 
@@ -150,6 +152,7 @@ Suggested extra sources (respect robots.txt / ToS; prefer official pages):
 - Bobby Lee — [Live Nation artist page](https://www.livenation.com/artist/K8vZ917uPQV/bobby-lee-events)
 - Andrew Santino — [andrewsantino.com](https://www.andrewsantino.com/)
 - Theo Von — [theovon.com/tour](https://www.theovon.com/tour)
+- Morgan Jay — [morganjay.com](https://morganjay.com/)
 
 A reasonable cadence is a Monday cron or GitHub Action that rewrites `data/shows.json` and bumps `generatedAt`. User-added shows live only in `localStorage` and are not overwritten by that file.
 

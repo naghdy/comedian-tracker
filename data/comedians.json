@@ -93,6 +93,13 @@
       "color": "#a8a29e",
       "tourUrl": "https://www.theovon.com/tour",
       "notes": "Added 2026-11-17 with no upcoming nights. His official tour page (Return of the Rat Tour) says new tour dates are coming soon and lists none."
+    },
+    {
+      "id": "morgan-jay",
+      "name": "Morgan Jay",
+      "color": "#f59e0b",
+      "tourUrl": "https://morganjay.com/",
+      "notes": "Seeded 2026-12-05 from the official site morganjay.com (Tour Dates, a Seated widget): 47 nights, Calgary 15 Jan to Istanbul 10 Jun 2027, across Canada, the US, the UK and Europe. Start times are the widget's earliest show per night."
     }
   ]
 }

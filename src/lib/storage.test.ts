@@ -12,6 +12,7 @@ import aaronChenShows from "../../data/aaron-chen-shows.json";
 import jimmyOYangShows from "../../data/jimmy-o-yang-shows.json";
 import zarnaGargShows from "../../data/zarna-garg-shows.json";
 import andrewSantinoShows from "../../data/andrew-santino-shows.json";
+import morganJayShows from "../../data/morgan-jay-shows.json";
 import comedians from "../../data/comedians.json";
 
 describe("hydrateJeffSeed", () => {
@@ -752,7 +753,8 @@ describe("2026-11-17 weekly refresh", () => {
 describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
   it("adds all three to the end of the roster in that order", () => {
     const roster = comedians.comedians.map((comedian) => comedian.id);
-    assert.deepEqual(roster.slice(-3), ["bobby-lee", "andrew-santino", "theo-von"]);
+    // Morgan Jay joined after them on 2026-12-05.
+    assert.deepEqual(roster.slice(-4, -1), ["bobby-lee", "andrew-santino", "theo-von"]);
   });
 
   it("seeds 15 listed Santino nights, one per date, all pinned", () => {
@@ -955,5 +957,53 @@ describe("2026-11-30 weekly refresh", () => {
     assert.equal(timeOf("jy-2027-01-16-tampa"), "18:30");
     const upcoming = jeffArcuriShows.shows.filter((show) => show.date >= "2026-11-30");
     assert.ok(!upcoming.some((show) => show.ticketUrl.includes("K8vZ9179td0")));
+  });
+});
+
+describe("2026-12-05 Morgan Jay", () => {
+  it("adds Morgan Jay to the end of the roster", () => {
+    const roster = comedians.comedians.map((comedian) => comedian.id);
+    assert.equal(roster.at(-1), "morgan-jay");
+  });
+
+  it("seeds 47 listed nights, one per date, all timed and pinned", () => {
+    assert.equal(morganJayShows.shows.length, 47);
+    assert.equal(new Set(morganJayShows.shows.map((show) => show.date)).size, 47);
+    assert.equal(morganJayShows.shows[0]?.date, "2027-01-15");
+    assert.equal(morganJayShows.shows.at(-1)?.date, "2027-06-10");
+    const dates = morganJayShows.shows.map((show) => show.date);
+    assert.deepEqual(dates, [...dates].sort());
+    for (const show of morganJayShows.shows) {
+      assert.equal(show.comedianId, "morgan-jay");
+      assert.equal(show.source, "listed");
+      assert.match(show.id, /^mj-\d{4}-\d{2}-\d{2}-[a-z-]+$/);
+      assert.match(show.time, /^\d{2}:\d{2}$/, show.id);
+      assert.ok(show.ticketUrl.startsWith("https://link.seated.com/"), show.id);
+      assert.ok(coordsForShow(show), `no pin for ${show.id} (${show.city})`);
+    }
+  });
+
+  it("keeps the earliest show on two-show nights and local Alberta times", () => {
+    const timeOf = (id: string) => morganJayShows.shows.find((show) => show.id === id)?.time;
+    assert.equal(timeOf("mj-2027-01-17-calgary"), "19:00");
+    assert.equal(timeOf("mj-2027-01-16-edmonton"), "18:00");
+    assert.equal(timeOf("mj-2027-02-12-washington"), "19:00");
+    assert.equal(timeOf("mj-2027-04-25-cologne"), "16:00");
+    assert.equal(timeOf("mj-2027-05-22-paris"), "17:00");
+  });
+
+  it("pins the new cities to the right places", () => {
+    const birmingham = morganJayShows.shows.find((show) => show.id === "mj-2027-04-01-birmingham");
+    assert.ok(birmingham);
+    assert.ok((coordsForShow(birmingham)?.lat ?? 0) > 50, "UK Birmingham, not Alabama");
+    assert.equal(findCity("Reykjavík")?.city, "Reykjavik");
+    assert.equal(findCity("Kraków")?.city, "Krakow");
+    assert.equal(findCity("Esch-sur-Alzette")?.city, "Esch-sur-Alzette");
+  });
+
+  it("hydration adds Morgan Jay and the 47 nights", () => {
+    const next = hydrateSeedShows({ comedians: [], shows: [] });
+    assert.ok(next.comedians.some((comedian) => comedian.id === "morgan-jay"));
+    assert.equal(next.shows.filter((show) => show.comedianId === "morgan-jay").length, 47);
   });
 });

@@ -393,8 +393,9 @@ describe("Chris D'Elia seed", () => {
 
   it("has one listed night per official calendar day", () => {
     const dates = chrisDeliaShows.shows.map((show) => show.date);
-    assert.equal(chrisDeliaShows.shows.length, 87);
-    assert.equal(new Set(dates).size, 87);
+    // 87 on 2026-11-30; Dolby Theatre 31 Dec removed 2026-12-07.
+    assert.equal(chrisDeliaShows.shows.length, 86);
+    assert.equal(new Set(dates).size, 86);
     const uncasville = chrisDeliaShows.shows.filter((show) => show.city === "Uncasville");
     assert.deepEqual(
       uncasville.map((show) => `${show.date} ${show.time}`),
@@ -540,13 +541,15 @@ describe("2026-11-12 refresh", () => {
       (show) => show.comedianId === "ricky-gervais" && show.country === "UK",
     );
     const gervais2027 = gervaisUk.filter((show) => show.date.startsWith("2027-"));
-    // 16 from this refresh; 9 more UK nights (Manchester 10 May, Palladium, Wembley) added 2026-11-30.
-    assert.equal(gervais2027.length, 25);
-    assert.equal(gervaisUk.length, 47);
+    // 16 from this refresh; 9 more UK nights (Manchester 10 May, Palladium, Wembley) added 2026-11-30;
+    // 4 more (Manchester 11 May, Palladium 21-23 Oct) added 2026-12-07.
+    assert.equal(gervais2027.length, 29);
+    assert.equal(gervaisUk.length, 51);
     const newDelia = chrisDeliaShows.shows.filter((show) =>
       ["St. Louis", "Hollywood", "Timonium", "Calgary", "San Antonio", "Bloomington, MN", "Oklahoma City"].includes(show.city),
     );
-    assert.equal(newDelia.length, 18);
+    // Dolby Theatre, Hollywood 31 Dec was removed 2026-12-07.
+    assert.equal(newDelia.length, 17);
     for (const show of [...gervais2027, ...newDelia]) {
       assert.ok(findCity(show.city), `no pin for ${show.id} (${show.city})`);
     }
@@ -563,9 +566,9 @@ describe("2026-11-13 Mo Amer", () => {
   it("adds Mo Amer to the roster with 18 listed nights, one per date, all pinned", () => {
     const roster = comedians.comedians.map((comedian) => comedian.id);
     assert.ok(roster.includes("mo-amer"));
-    // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30.
-    assert.equal(moAmerShows.shows.length, 24);
-    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 24);
+    // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30; Raleigh (3) 2026-12-07.
+    assert.equal(moAmerShows.shows.length, 27);
+    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 27);
     for (const show of moAmerShows.shows) {
       assert.equal(show.comedianId, "mo-amer");
       assert.equal(show.source, "listed");
@@ -583,7 +586,7 @@ describe("2026-11-13 Mo Amer", () => {
     assert.ok(next.comedians.some((comedian) => comedian.id === "mo-amer"));
     assert.equal(
       next.shows.filter((show) => show.comedianId === "mo-amer").length,
-      24,
+      27,
     );
   });
 });
@@ -758,10 +761,11 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
   });
 
   it("seeds 15 listed Santino nights, one per date, all pinned", () => {
-    assert.equal(andrewSantinoShows.shows.length, 15);
-    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 15);
+    // 15 club nights at seeding; 8 Stepdads co-headline nights added 2026-12-07.
+    assert.equal(andrewSantinoShows.shows.length, 23);
+    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 23);
     assert.equal(andrewSantinoShows.shows[0]?.date, "2027-02-05");
-    assert.equal(andrewSantinoShows.shows.at(-1)?.date, "2027-03-27");
+    assert.equal(andrewSantinoShows.shows.at(-1)?.date, "2027-06-19");
     const dates = andrewSantinoShows.shows.map((show) => show.date);
     assert.deepEqual(dates, [...dates].sort());
     for (const show of andrewSantinoShows.shows) {
@@ -778,7 +782,16 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
       .filter((show) => !(show as { time?: string }).time)
       .map((show) => show.id);
     // Madison 5-6 Mar got its 19:00 early show on 2026-11-23 (venue's etix page).
-    assert.deepEqual(untimed, []);
+    // Of the Stepdads nights added 2026-12-07, only Sugar Land has a published time.
+    assert.deepEqual(untimed, [
+      "sa-2027-04-02-boston",
+      "sa-2027-04-03-washington",
+      "sa-2027-05-21-grand-prairie",
+      "sa-2027-06-04-atlanta",
+      "sa-2027-06-05-denver",
+      "sa-2027-06-18-bend",
+      "sa-2027-06-19-seattle",
+    ]);
   });
 
   it("pins Milwaukee and West Palm Beach", () => {
@@ -791,7 +804,7 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
     for (const id of ["bobby-lee", "andrew-santino", "theo-von"]) {
       assert.ok(next.comedians.some((comedian) => comedian.id === id), id);
     }
-    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 15);
+    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 23);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "bobby-lee"), false);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "theo-von"), false);
   });
@@ -807,9 +820,9 @@ describe("2026-11-19 weekly refresh", () => {
 
   it("adds 10 Gervais 2027 nights, 51 in all, in date order", () => {
     const gervais = comedianShows.shows.filter((show) => show.comedianId === "ricky-gervais");
-    // 51 on 2026-11-19; 11 more added 2026-11-30.
-    assert.equal(gervais.length, 62);
-    assert.equal(gervais.filter((show) => show.country === "UK").length, 47);
+    // 51 on 2026-11-19; 11 more added 2026-11-30; 4 more UK nights 2026-12-07.
+    assert.equal(gervais.length, 66);
+    assert.equal(gervais.filter((show) => show.country === "UK").length, 51);
     const added = [
       ["rg-2027-01-23-antwerp", "Lotto Arena", "Belgium", "19:30"],
       ["rg-2027-02-27-badalona", "Olímpic Arena Badalona", "Spain", "19:30"],
@@ -1005,5 +1018,57 @@ describe("2026-12-05 Morgan Jay", () => {
     const next = hydrateSeedShows({ comedians: [], shows: [] });
     assert.ok(next.comedians.some((comedian) => comedian.id === "morgan-jay"));
     assert.equal(next.shows.filter((show) => show.comedianId === "morgan-jay").length, 47);
+  });
+});
+
+describe("2026-12-07 weekly refresh", () => {
+  const all = [
+    ...comedianShows.shows,
+    ...chrisDeliaShows.shows,
+    ...moAmerShows.shows,
+    ...aaronChenShows.shows,
+    ...andrewSantinoShows.shows,
+  ];
+  const at = (id: string) => all.find((show) => show.id === id) as
+    | ({ time?: string; notes?: string; title: string; city: string } & Record<string, unknown>)
+    | undefined;
+
+  it("adds 4 Gervais nights at 19:30", () => {
+    for (const id of [
+      "rg-2027-05-11-manchester",
+      "rg-2027-10-21-london",
+      "rg-2027-10-22-london",
+      "rg-2027-10-23-london",
+    ]) {
+      assert.equal(at(id)?.time, "19:30", id);
+    }
+    const gervais = comedianShows.shows.filter((show) => show.comedianId === "ricky-gervais");
+    const dates = gervais.map((show) => show.date);
+    assert.deepEqual(dates, [...dates].sort());
+  });
+
+  it("adds Mo Amer in Raleigh and keeps Pittsburgh", () => {
+    assert.equal(at("ma-2027-03-25-raleigh")?.time, "19:30");
+    assert.equal(at("ma-2027-03-26-raleigh")?.time, "19:00");
+    assert.equal(at("ma-2027-03-27-raleigh")?.time, "19:00");
+    assert.ok(at("ma-2027-04-23-homestead"));
+    assert.equal(moAmerShows.shows.some((show) => show.city === "Albuquerque"), false);
+  });
+
+  it("removes D'Elia's Dolby Theatre night and times Aaron Chen's Brisbane 11 Dec", () => {
+    assert.equal(at("cd-2026-12-31-hollywood"), undefined);
+    assert.equal(at("ac-2026-12-11-brisbane")?.time, "19:00");
+  });
+
+  it("adds 8 Stepdads nights co-headlined with Adam Ray, all pinned", () => {
+    const stepdads = andrewSantinoShows.shows.filter((show) => show.title === "Stepdads with Adam Ray");
+    assert.equal(stepdads.length, 8);
+    for (const show of stepdads) {
+      assert.match((show as { notes?: string }).notes ?? "", /Adam Ray/);
+      assert.ok(coordsForShow(show), `no pin for ${show.id} (${show.city})`);
+    }
+    assert.equal(at("sa-2027-05-22-sugar-land")?.time, "20:00");
+    assert.equal(findCity("Grand Prairie, TX")?.city, "Grand Prairie");
+    assert.equal(findCity("Bend, OR")?.city, "Bend");
   });
 });

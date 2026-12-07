@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-23",
-  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page.",
+  "generatedAt": "2026-12-07",
+  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page. 8 Stepdads nights co-headlined with Adam Ray added 2026-12-07 on Nabil's word to include co-headline shows, from andrewsantino.com's tour list (listed as Step Dads with Adam Ray; ticket links are the ones the site uses, with the urldefense wrapper removed). Live Nation's Adam Ray page gives 2027 for Boston, Washington, Sugar Land, Bend and Seattle; Grand Prairie 21 May, Atlanta 4 Jun and Denver 5 Jun print no year, but every listed night is after today and sits between April and June 2027 dates in the site's list. The site says Houston for Smart Financial Centre, which is in Sugar Land; the ATG Tickets page gives Sat 22 May 2027 8pm. Other start times are not published yet.",
   "shows": [
     {
       "id": "sa-2027-02-05-milwaukee",
@@ -195,6 +195,111 @@
       "date": "2027-03-27",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1700653079C15553",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-04-02-boston",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "MGM Music Hall at Fenway",
+      "city": "Boston",
+      "region": "MA",
+      "country": "US",
+      "date": "2027-04-02",
+      "ticketUrl": "https://www.ticketmaster.com/event/010065788F4D4923",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-04-03-washington",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "The Anthem",
+      "city": "Washington",
+      "region": "DC",
+      "country": "US",
+      "date": "2027-04-03",
+      "ticketUrl": "https://www.ticketmaster.com/event/1500657794DB3D2D",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-05-21-grand-prairie",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Texas Trust CU Theatre",
+      "city": "Grand Prairie",
+      "region": "TX",
+      "country": "US",
+      "date": "2027-05-21",
+      "ticketUrl": "https://www.axs.com/events/1705134/adam-ray-and-andrew-santino-stepdads-tickets",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-05-22-sugar-land",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Smart Financial Centre",
+      "city": "Sugar Land",
+      "region": "TX",
+      "country": "US",
+      "date": "2027-05-22",
+      "time": "20:00",
+      "ticketUrl": "https://us.atgtickets.com/events/adam-ray-andrew-santino/smart-financial-centre/",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-06-04-atlanta",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Fox Theatre",
+      "city": "Atlanta",
+      "region": "GA",
+      "country": "US",
+      "date": "2027-06-04",
+      "ticketUrl": "https://foxtheatre.evenue.net/events/ARA",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-06-05-denver",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Bellco Theatre",
+      "city": "Denver",
+      "region": "CO",
+      "country": "US",
+      "date": "2027-06-05",
+      "ticketUrl": "https://www.axs.com/events/1718823/adam-ray-and-andrew-santino-stepdads-tickets",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-06-18-bend",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Hayden Homes Amphitheater",
+      "city": "Bend",
+      "region": "OR",
+      "country": "US",
+      "date": "2027-06-18",
+      "ticketUrl": "https://www.ticketmaster.com/event/0F0065772D4EA15A",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
+      "source": "listed"
+    },
+    {
+      "id": "sa-2027-06-19-seattle",
+      "comedianId": "andrew-santino",
+      "title": "Stepdads with Adam Ray",
+      "venue": "Paramount Theatre",
+      "city": "Seattle",
+      "region": "WA",
+      "country": "US",
+      "date": "2027-06-19",
+      "ticketUrl": "https://www.ticketmaster.com/event/0F006577B5D1556F",
+      "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
       "source": "listed"
     }
   ]

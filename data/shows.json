@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30",
-  "sourceNotes": "Verified public listings only. No Sample placeholders. Gervais: Live Nation UK Legend tour (2026-09-09; 16 nights 5 Jan–27 Jul 2027 added 2026-11-12; 3 European 2027 nights added 2026-11-17 from official pages: Paris Accor Arena 30 Apr (Live Nation France), Amsterdam AFAS Live 2 Jul (afaslive.nl, no time published yet), Stockholm Avicii Arena 28 Aug (aviciiarena.se); 10 more 2027 nights added 2026-11-19 from the Live Nation US artist page and each night's Live Nation event page: Antwerp Lotto Arena 23 Jan, Badalona Olímpic Arena 27 Feb, Lisbon MEO Arena 19 Mar, New York Radio City 9–10 Apr, Chicago United Center 12 Apr, Vienna Wiener Stadthalle 24 Apr, Zagreb Arena Zagreb 19 Jun (no time: the Live Nation Adria page did not load), Zurich Hallenstadion 17 Jul, Toronto Scotiabank Arena 14 Aug; Amsterdam 2 Jul start time 19:30 from Live Nation NL (2026-11-19); Manchester 12–13 Oct and Brighton 16–17 Nov start times corrected to 19:30 on 2026-10-05, doors were 18:30). Chappelle: Duke Ellington School benefit DAR Constitution Hall 25 Sep; Fastball Festival Mesa 18 Oct; Karmageddon arenas from Live Nation including Austin Moody Center 26–27 Oct, Atlanta State Farm Arena 4 Nov, and NY Comedy Festival MSG 6–7 Nov. Past MSG 10 Sep benefit removed. Schulz: official Laylo embed on theandrewschulz.com (15 club nights; Stardome Birmingham 6 Nov dropped from the drop as of 2026-11-12, which now lists 7 Nov only; Raleigh Goodnights 4–5 Dec and Columbus Funny Bone 11–12 Dec start times from the venue pages, 2026-11-19). Gagnon: markgagnonlive.com. Gagnon Detroit 17-18 Dec and Salt Lake City 8-9 Jan ticket links moved 2026-11-23 to the venue pages markgagnonlive.com links. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md).",
+  "generatedAt": "2026-12-07",
+  "sourceNotes": "Verified public listings only. No Sample placeholders. Gervais: Live Nation UK Legend tour (2026-09-09; 16 nights 5 Jan–27 Jul 2027 added 2026-11-12; 3 European 2027 nights added 2026-11-17 from official pages: Paris Accor Arena 30 Apr (Live Nation France), Amsterdam AFAS Live 2 Jul (afaslive.nl, no time published yet), Stockholm Avicii Arena 28 Aug (aviciiarena.se); 10 more 2027 nights added 2026-11-19 from the Live Nation US artist page and each night's Live Nation event page: Antwerp Lotto Arena 23 Jan, Badalona Olímpic Arena 27 Feb, Lisbon MEO Arena 19 Mar, New York Radio City 9–10 Apr, Chicago United Center 12 Apr, Vienna Wiener Stadthalle 24 Apr, Zagreb Arena Zagreb 19 Jun (no time: the Live Nation Adria page did not load), Zurich Hallenstadion 17 Jul, Toronto Scotiabank Arena 14 Aug; Amsterdam 2 Jul start time 19:30 from Live Nation NL (2026-11-19); Manchester 12–13 Oct and Brighton 16–17 Nov start times corrected to 19:30 on 2026-10-05, doors were 18:30). Chappelle: Duke Ellington School benefit DAR Constitution Hall 25 Sep; Fastball Festival Mesa 18 Oct; Karmageddon arenas from Live Nation including Austin Moody Center 26–27 Oct, Atlanta State Farm Arena 4 Nov, and NY Comedy Festival MSG 6–7 Nov. Past MSG 10 Sep benefit removed. Schulz: official Laylo embed on theandrewschulz.com (15 club nights; Stardome Birmingham 6 Nov dropped from the drop as of 2026-11-12, which now lists 7 Nov only; Raleigh Goodnights 4–5 Dec and Columbus Funny Bone 11–12 Dec start times from the venue pages, 2026-11-19). Gagnon: markgagnonlive.com. Gagnon Detroit 17-18 Dec and Salt Lake City 8-9 Jan ticket links moved 2026-11-23 to the venue pages markgagnonlive.com links. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md). 4 Gervais nights added 2026-12-07 from Live Nation UK (marked New): O2 Apollo Manchester 11 May 2027 and The London Palladium 21, 22, 23 Oct 2027, all 19:30.",
   "shows": [
     {
       "id": "rg-2026-09-09-cambridge",
@@ -556,6 +556,19 @@
       "source": "listed"
     },
     {
+      "id": "rg-2027-05-11-manchester",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "O2 Apollo Manchester",
+      "city": "Manchester",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-05-11",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-manchester-tickets-edp1719907",
+      "source": "listed"
+    },
+    {
       "id": "rg-2027-05-17-glasgow",
       "comedianId": "ricky-gervais",
       "title": "Ricky Gervais: Legend",
@@ -770,6 +783,45 @@
       "date": "2027-10-16",
       "time": "19:30",
       "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1717238",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-21-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-21",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1719629",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-22-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-22",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1719631",
+      "source": "listed"
+    },
+    {
+      "id": "rg-2027-10-23-london",
+      "comedianId": "ricky-gervais",
+      "title": "Ricky Gervais: Legend",
+      "venue": "The London Palladium",
+      "city": "London",
+      "region": "England",
+      "country": "UK",
+      "date": "2027-10-23",
+      "time": "19:30",
+      "ticketUrl": "https://www.livenation.co.uk/event/ricky-gervais-legend-london-tickets-edp1719633",
       "source": "listed"
     },
     {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 
 const loadMotionFeatures = () =>
@@ -8,6 +8,7 @@ import { TripChecker } from "./components/TripChecker";
 import { ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { restoreFocus } from "./lib/focus";
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -44,10 +45,32 @@ export default function App() {
   const [cityFilter, setCityFilter] = useState("");
   const [trip, setTrip] = useState<TripQuery | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
+  const addShowTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (!formOpen || !app) return;
+
+    const siblings = Array.from(app.children).filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.getAttribute("role") !== "dialog",
+    );
+    for (const el of siblings) {
+      el.inert = true;
+    }
+
+    return () => {
+      for (const el of siblings) {
+        el.inert = false;
+      }
+      restoreFocus(addShowTriggerRef.current);
+    };
+  }, [formOpen]);
 
   // Past nights stay in storage but are hidden everywhere: map, agenda,
   // trip checker and roster counts all start from today.
@@ -133,7 +156,7 @@ export default function App() {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <div className="app">
+        <div className="app" ref={appRef}>
           <a className="skip-link" href="#listings">
             Skip to the listings
           </a>
@@ -194,7 +217,12 @@ export default function App() {
               </ul>
             </nav>
             <p className="foot-tools">
-              <button type="button" className="text-btn" onClick={() => setFormOpen(true)}>
+              <button
+                ref={addShowTriggerRef}
+                type="button"
+                className="text-btn"
+                onClick={() => setFormOpen(true)}
+              >
                 Add a night you know about
               </button>
               {addedByVisitor ? (
@@ -212,6 +240,7 @@ export default function App() {
               <ShowForm
                 key="add-show"
                 comedians={state.comedians}
+                returnFocusTo={addShowTriggerRef}
                 onClose={() => setFormOpen(false)}
                 onSave={addShow}
               />

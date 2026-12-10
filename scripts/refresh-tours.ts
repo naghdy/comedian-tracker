@@ -72,22 +72,78 @@ function keyOf(show: Pick<Show, "comedianId" | "date" | "venue" | "city">) {
   return [show.comedianId, show.date, (show.venue ?? "").toLowerCase(), show.city.toLowerCase()].join("|");
 }
 
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_HTML_BYTES = 5 * 1024 * 1024;
+const MAX_LAYLO_JSON_BYTES = 1 * 1024 * 1024;
+
+async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      await response.body?.cancel();
+      throw new Error(`Response too large (${contentLength} bytes > ${maxBytes} byte limit)`);
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new Error(`Response exceeded ${maxBytes} byte limit`);
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error(`Response exceeded ${maxBytes} byte limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
+}
+
 async function fetchPage(url: string) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       Accept: "text/html",
       "User-Agent": "comedian-tracker/1.0 (tour refresh; +https://github.com/naghdy/comedian-tracker)",
     },
   });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  return response.text();
+  return readTextWithLimit(response, MAX_HTML_BYTES);
+}
+
+async function fetchLayloJson(url: string): Promise<unknown> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: {
+      Accept: "application/json",
+    },
+  });
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  const text = await readTextWithLimit(response, MAX_LAYLO_JSON_BYTES);
+  return JSON.parse(text) as unknown;
 }
 
 async function scrapeLaylo() {
   const found: Show[] = [];
   for (const drop of layloDrops as { comedianId: string; url: string; name: string }[]) {
     try {
-      const json = await (await fetch(drop.url)).json();
+      const json = await fetchLayloJson(drop.url);
       const nights = parseLayloDrop(json);
       console.log(`  Laylo ${drop.name}: ${nights.map((n) => n.date).join(", ")}`);
       for (const night of nights) {

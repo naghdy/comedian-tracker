@@ -46,6 +46,9 @@ jobs:
           VITE_GA_MEASUREMENT_ID: ${{ secrets.VITE_GA_MEASUREMENT_ID || 'G-7674VEF3BQ' }}
           # Clarity project ID is public (it ships in the page). A repo secret of the same name overrides it.
           VITE_CLARITY_PROJECT_ID: ${{ secrets.VITE_CLARITY_PROJECT_ID || 'zf9s1pvnn4' }}
+          # Optional affiliate URL templates passed to both Vite and scripts/build-seo.ts.
+          VITE_AFFILIATE_PRIMARY_TEMPLATE: ${{ secrets.VITE_AFFILIATE_PRIMARY_TEMPLATE }}
+          VITE_AFFILIATE_RESALE_TEMPLATE: ${{ secrets.VITE_AFFILIATE_RESALE_TEMPLATE }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

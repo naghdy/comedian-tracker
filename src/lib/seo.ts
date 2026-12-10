@@ -4,6 +4,12 @@
 // so they can be tested without a browser.
 
 import type { Comedian, Show } from "../types";
+import {
+  AFFILIATE_DISCLOSURE,
+  buildResaleSearchUrl,
+  resolvePrimaryTicketLink,
+  type AffiliateConfig,
+} from "./affiliate";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
@@ -18,6 +24,7 @@ export type SeoOptions = {
   today: string;
   gaId?: string;
   clarityId?: string;
+  affiliate?: AffiliateConfig;
 };
 
 export function comedianPath(id: string) {
@@ -100,7 +107,7 @@ function analyticsTags(opts: SeoOptions) {
   if (ga) {
     tags.push(
       `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>`,
-      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${ga}");</script>`,
+      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${ga}");document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("a.tickets,a.resale");if(!t)return;var box=t.closest(".row-links");if(!box)return;var isResale=t.classList.contains("resale");gtag("event","outbound_ticket_click",{comedian_id:box.dataset.comedianId||"",show_date:box.dataset.showDate||"",destination_domain:(isResale?box.dataset.resaleDomain:box.dataset.primaryDomain)||"",link_type:isResale?"resale":"primary",transport_type:"beacon"});});</script>`,
     );
   }
   const clarity = clarityTagUrl(opts.clarityId);
@@ -148,11 +155,15 @@ li.row{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:bas
 .venue{font-weight:500}
 .place{color:var(--ink-2);font-size:14px}
 .tickets{font-weight:600;font-size:14px;white-space:nowrap;color:var(--accent);text-decoration:underline}
+.row-links{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.resale{font-size:12px;white-space:nowrap;color:var(--ink-3);text-decoration:underline}
+.resale:hover{color:var(--ink-2)}
 .empty{color:var(--ink-2)}
 .others{margin-top:48px}
 .others h2{position:static}
 .others ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
 .foot{margin-top:48px;color:var(--ink-3);font-size:13px}
+.foot p{margin:0 0 6px}
 `.trim();
 
 const THEME_SCRIPT = `<script>try{var t=localStorage.getItem("comedian-tracker:theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}</script>`;
@@ -215,6 +226,7 @@ ${parts.main}
       </main>${parts.afterMain ? `\n${parts.afterMain}` : ""}
       <footer class="foot">
         <p>Dates come from official tour pages and venue listings, checked weekly.</p>
+        <p>${escapeHtml(AFFILIATE_DISCLOSURE)}</p>
       </footer>
     </div>
   </body>
@@ -256,7 +268,7 @@ function othersBlock(all: Comedian[], currentId: string | null) {
       </nav>`;
 }
 
-function rowsHtml(comedian: Comedian, shows: Show[]) {
+function rowsHtml(comedian: Comedian, shows: Show[], affiliate?: AffiliateConfig) {
   return groupByMonth(shows)
     .map((group) => {
       const rows = group.shows
@@ -264,16 +276,35 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const { day, weekday } = dayParts(show.date);
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const primary = show.ticketUrl
+            ? resolvePrimaryTicketLink(show.ticketUrl, affiliate)
+            : null;
+          const resale = buildResaleSearchUrl(
+            {
+              comedianName: comedian.name,
+              city: bareCity(show),
+              date: show.date,
+              venue: show.venue,
+            },
+            affiliate,
+          );
+          const tickets = primary
+            ? `<a class="tickets" href="${escapeHtml(primary.href)}" target="_blank" rel="${primary.isAffiliate ? "noopener sponsored" : "noopener noreferrer"}">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
+          const resaleLink = resale
+            ? `<a class="resale" href="${escapeHtml(resale.href)}" target="_blank" rel="noopener sponsored">Resale<span class="visually-hidden"> tickets for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+            : "";
+          const links =
+            tickets || resaleLink
+              ? `<div class="row-links" data-comedian-id="${escapeHtml(comedian.id)}" data-show-date="${escapeHtml(show.date)}"${primary ? ` data-primary-domain="${escapeHtml(primary.domain)}"` : ""}${resale ? ` data-resale-domain="${escapeHtml(resale.domain)}"` : ""}>${tickets}${resaleLink}</div>`
+              : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
             <div class="where">
               <p class="venue">${escapeHtml(show.venue)}</p>
               <p class="place">${escapeHtml(placeLabel(show))}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
             </div>
-            ${tickets}
+            ${links}
           </li>`;
         })
         .join("\n");
@@ -320,7 +351,7 @@ export function comedianPageHtml(
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now.</p>`}`;
+${shows.length ? rowsHtml(comedian, shows, opts.affiliate) : `      <p class="empty">No dates announced right now.</p>`}`;
 
   const jsonLd = {
     "@context": "https://schema.org",

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
+import { AFFILIATE_DISCLOSURE } from "../lib/affiliate";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
 import { ShowRow } from "./ShowRow";
 import { CityCombobox } from "./CityCombobox";
@@ -78,6 +79,7 @@ export function Agenda({
           </>
         ) : null}
       </p>
+      <p className="affiliate-disclosure">{AFFILIATE_DISCLOSURE}</p>
 
       <m.div
         key={filterKey}

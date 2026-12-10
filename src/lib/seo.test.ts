@@ -137,6 +137,53 @@ describe("comedianPageHtml", () => {
       /Tickets<span class="visually-hidden"> for A &amp; &quot;B&quot; &lt;C&gt; at O&#39;Brien&#39;s &lt;Club&gt; &amp; Bar, Thu, Dec 3, 2026 \(opens in a new tab\)<\/span>/,
     );
   });
+
+  it("wraps supported primary links, adds resale links with sponsored rel, shows disclosure, and keeps eventJsonLd canonical", () => {
+    const tmUrl = "https://www.ticketmaster.com/event/123?utm_source=test";
+    const seatedUrl = "https://link.seated.com/show/abc";
+    const affiliateShows: Show[] = [
+      show({ id: "tm", date: "2026-12-10", ticketUrl: tmUrl }),
+      show({ id: "seated", date: "2026-12-11", ticketUrl: seatedUrl }),
+    ];
+    const html = comedianPageHtml(ricky, affiliateShows, [ricky], {
+      today: "2026-11-26",
+      affiliate: {
+        primaryTemplate: "https://ticketmaster.evyy.net/c/1/2/3?u={url}",
+        resaleTemplate: "https://seatgeek.com/search?search={query}&aid=42",
+      },
+    });
+
+    // Supported Ticketmaster primary link is wrapped with rel="noopener sponsored"
+    assert.match(
+      html,
+      new RegExp(
+        `<a class="tickets" href="https://ticketmaster\\.evyy\\.net/c/1/2/3\\?u=${encodeURIComponent(tmUrl).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" target="_blank" rel="noopener sponsored">`,
+      ),
+    );
+    // Unsupported Seated primary link remains raw with rel="noopener noreferrer"
+    assert.match(
+      html,
+      /<a class="tickets" href="https:\/\/link\.seated\.com\/show\/abc" target="_blank" rel="noopener noreferrer">/,
+    );
+    // Both shows render a Resale link with rel="noopener sponsored"
+    assert.equal(html.match(/class="resale"/g)?.length, 2);
+    assert.match(
+      html,
+      /<a class="resale" href="https:\/\/seatgeek\.com\/search\?search=Ricky%20Gervais%20Sheffield%202026-12-10&amp;aid=42" target="_blank" rel="noopener sponsored">/,
+    );
+    // Footer displays FTC affiliate disclosure
+    assert.match(
+      html,
+      /Official box-office links come first\. Some ticket and resale links may earn a small commission at no extra cost\./,
+    );
+    // Structured event data keeps the canonical raw ticketUrl
+    assert.match(html, /"offers":\{"@type":"Offer","url":"https:\/\/www\.ticketmaster\.com\/event\/123\?utm_source=test"\}/);
+  });
+
+  it("hides resale links when affiliate templates are unset", () => {
+    const html = comedianPageHtml(ricky, shows, [ricky], opts);
+    assert.doesNotMatch(html, /class="resale"/);
+  });
 });
 
 describe("static page accessibility landmarks and focus styles", () => {

@@ -6,8 +6,10 @@ import {
   useJsApiLoader,
 } from "@react-google-maps/api";
 import type { Comedian, Show } from "../types";
+import { buildResaleSearchUrl, resolvePrimaryTicketLink } from "../lib/affiliate";
+import { trackTicketClick } from "../lib/analytics";
 import { coordsForShow } from "../lib/geo";
-import { cityAndRegion } from "../lib/display";
+import { bareCity, cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
 import {
@@ -178,6 +180,18 @@ function GoogleMapCanvas({
   }
 
   const active = markers.find((m) => m.show.id === activeId);
+  const activeComedianName = active ? (byId[active.show.comedianId]?.name ?? "Unknown") : "";
+  const activePrimary = active?.show.ticketUrl
+    ? resolvePrimaryTicketLink(active.show.ticketUrl)
+    : null;
+  const activeResale = active
+    ? buildResaleSearchUrl({
+        comedianName: activeComedianName,
+        city: bareCity(active.show),
+        date: active.show.date,
+        venue: active.show.venue,
+      })
+    : null;
 
   return (
     <GoogleMap
@@ -208,7 +222,7 @@ function GoogleMapCanvas({
         >
           <div className="popup">
             <h3>
-              {byId[active.show.comedianId]?.name ?? "Unknown"}{" "}
+              {activeComedianName}{" "}
               {active.show.sample ? <span className="tag">Sample</span> : null}
             </h3>
             <p>{active.show.title}</p>
@@ -216,11 +230,43 @@ function GoogleMapCanvas({
               {active.show.venue}, {cityAndRegion(active.show)}
             </p>
             <p>{formatShowDate(active.show.date, active.show.time)}</p>
-            {active.show.ticketUrl ? (
-              <p>
-                <a href={active.show.ticketUrl} target="_blank" rel="noreferrer">
-                  Tickets
-                </a>
+            {activePrimary || activeResale ? (
+              <p className="popup-links">
+                {activePrimary ? (
+                  <a
+                    href={activePrimary.href}
+                    target="_blank"
+                    rel={activePrimary.isAffiliate ? "noopener sponsored" : "noopener noreferrer"}
+                    onClick={() =>
+                      trackTicketClick({
+                        comedianId: active.show.comedianId,
+                        showDate: active.show.date,
+                        destinationDomain: activePrimary.domain,
+                        linkType: "primary",
+                      })
+                    }
+                  >
+                    Tickets
+                  </a>
+                ) : null}
+                {activeResale ? (
+                  <a
+                    className="popup-resale"
+                    href={activeResale.href}
+                    target="_blank"
+                    rel="noopener sponsored"
+                    onClick={() =>
+                      trackTicketClick({
+                        comedianId: active.show.comedianId,
+                        showDate: active.show.date,
+                        destinationDomain: activeResale.domain,
+                        linkType: "resale",
+                      })
+                    }
+                  >
+                    Resale
+                  </a>
+                ) : null}
               </p>
             ) : null}
           </div>

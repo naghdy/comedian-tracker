@@ -6,6 +6,7 @@ import { TripChecker } from "./components/TripChecker";
 import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { AFFILIATE_DISCLOSURE } from "./lib/affiliate";
 import { restoreFocus } from "./lib/focus";
 import { loadMotionFeaturesWithFallback } from "./lib/resilience";
 import { useTrackerState } from "./lib/storage";
@@ -246,6 +247,7 @@ export default function App() {
               Dates come from each comedian’s own tour page or the venue’s listing and are
               checked every week. If a time here disagrees with the venue, trust the venue.
             </p>
+            <p className="foot-note foot-disclosure">{AFFILIATE_DISCLOSURE}</p>
             <nav className="foot-links" aria-label="Tour dates by comedian">
               <h2>Tour dates by comedian</h2>
               <ul>

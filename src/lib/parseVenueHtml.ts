@@ -42,12 +42,9 @@ export function parseVenueNights(html: string): ParsedVenueNight[] {
     if (month && !byDate.has(date)) byDate.set(date, { date });
   }
 
-  const jsonBlocks = html.matchAll(
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
-  for (const block of jsonBlocks) {
+  for (const block of extractJsonLdBlocks(html)) {
     try {
-      const parsed = JSON.parse(block[1] ?? "") as unknown;
+      const parsed = JSON.parse(block) as unknown;
       collectJsonLd(parsed, byDate);
     } catch {
       // Ignore malformed JSON-LD.
@@ -55,6 +52,44 @@ export function parseVenueNights(html: string): ParsedVenueNight[] {
   }
 
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const JSON_LD_TYPE_RE =
+  /(?:^|[\s"'])type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json')/;
+
+function extractJsonLdBlocks(html: string): string[] {
+  const blocks: string[] = [];
+  const lower = html.toLowerCase();
+  let cursor = 0;
+
+  while (cursor < lower.length) {
+    const openStart = lower.indexOf("<script", cursor);
+    if (openStart === -1) break;
+
+    const afterTag = lower[openStart + 7];
+    if (afterTag && !/[\s/>]/.test(afterTag)) {
+      cursor = openStart + 7;
+      continue;
+    }
+
+    const openEnd = lower.indexOf(">", openStart + 7);
+    if (openEnd === -1) break;
+
+    const closeStart = lower.indexOf("</script>", openEnd + 1);
+    if (closeStart === -1) break;
+
+    const openTagAttrs = lower.slice(openStart + 7, openEnd);
+    if (
+      openTagAttrs.includes("application/ld+json") &&
+      JSON_LD_TYPE_RE.test(openTagAttrs)
+    ) {
+      blocks.push(html.slice(openEnd + 1, closeStart));
+    }
+
+    cursor = closeStart + 9;
+  }
+
+  return blocks;
 }
 
 function collectJsonLd(value: unknown, byDate: Map<string, ParsedVenueNight>) {

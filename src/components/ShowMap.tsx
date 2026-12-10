@@ -11,6 +11,10 @@ import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
+import {
+  registerGmAuthFailure,
+  scheduleMapLoadTimeout,
+} from "../lib/resilience";
 
 type Props = {
   shows: Show[];
@@ -96,7 +100,7 @@ function mapOptions(theme: "dark" | "light"): google.maps.MapOptions {
   };
 }
 
-function MapFallback({
+export function MapFallback({
   title,
   children,
 }: {
@@ -132,6 +136,8 @@ function GoogleMapCanvas({
   const markers = useMemo(() => plotShows(shows), [shows]);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [authFailed, setAuthFailed] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
 
   const onLoad = useCallback((next: google.maps.Map) => {
     setMap(next);
@@ -140,6 +146,15 @@ function GoogleMapCanvas({
   const onUnmount = useCallback(() => {
     setMap(null);
   }, []);
+
+  useEffect(() => {
+    return registerGmAuthFailure(window, () => setAuthFailed(true));
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded || loadError) return;
+    return scheduleMapLoadTimeout(() => setTimedOut(true));
+  }, [isLoaded, loadError]);
 
   useEffect(() => {
     if (!map) return;
@@ -151,7 +166,7 @@ function GoogleMapCanvas({
     map.setOptions(mapOptions(theme));
   }, [map, theme]);
 
-  if (loadError) {
+  if (loadError || authFailed || timedOut) {
     return (
       <MapFallback title="The map didn’t load">
         <p>Every night is still in the listings below.</p>

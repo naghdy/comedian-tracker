@@ -96,11 +96,12 @@ export function Roster({
                     className={`act${selected ? " is-selected" : ""}`}
                     onClick={() => onToggle(comedian.id)}
                     aria-pressed={selected}
-                    aria-label={`${comedian.name}, ${count} upcoming ${count === 1 ? "night" : "nights"}`}
                   >
-                    <span className="act-name">{comedian.name}</span>
-                    <span className="act-count" aria-hidden="true">
-                      {count}
+                    <span className="act-name">{comedian.name}</span>{" "}
+                    <span className="act-count">{count}</span>
+                    <span className="visually-hidden">
+                      {" "}
+                      upcoming {count === 1 ? "night" : "nights"}
                     </span>
                   </button>
                 </li>

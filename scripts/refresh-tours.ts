@@ -6,28 +6,20 @@
  * Usage:
  *   npm run refresh-tours
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Show } from "../src/types.ts";
 import { parseVenueNights } from "../src/lib/parseVenueHtml.ts";
 import { parseLayloDrop } from "../src/lib/parseLaylo.ts";
+import {
+  isShowFileName,
+  keyOf,
+  mergeLayloShows,
+  validateSeedShows,
+} from "../src/lib/refreshTours.ts";
 import venuePages from "../data/venue-pages.json";
 import layloDrops from "../data/laylo-drops.json";
-
-type Show = {
-  id: string;
-  comedianId: string;
-  title?: string;
-  venue?: string;
-  city: string;
-  region?: string;
-  country?: string;
-  date: string;
-  time?: string;
-  ticketUrl?: string;
-  sample?: boolean;
-  source?: string;
-};
 
 type ShowsFile = {
   generatedAt?: string;
@@ -46,9 +38,10 @@ type VenuePage = {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const showsPath = resolve(root, "data/shows.json");
-const jeffPath = resolve(root, "data/jeff-arcuri-shows.json");
-const comediansPath = resolve(root, "data/comedians.json");
+const dataDir = resolve(root, "data");
+const showsPath = resolve(dataDir, "shows.json");
+const jeffPath = resolve(dataDir, "jeff-arcuri-shows.json");
+const comediansPath = resolve(dataDir, "comedians.json");
 
 function slug(value: string) {
   return value
@@ -65,10 +58,6 @@ function showId(show: Pick<Show, "comedianId" | "date" | "city">) {
     return `ja-${show.date}-${slug(show.city)}`;
   }
   return `${show.comedianId}-${show.date}-${slug(show.city)}`;
-}
-
-function keyOf(show: Pick<Show, "comedianId" | "date" | "venue" | "city">) {
-  return [show.comedianId, show.date, (show.venue ?? "").toLowerCase(), show.city.toLowerCase()].join("|");
 }
 
 async function fetchPage(url: string) {
@@ -182,10 +171,14 @@ async function main() {
 
   if (schulzLaylo.length) {
     // Official homepage embed is the Schulz source of truth (TM/LN miss most nights).
+    const existingSchulz = data.shows.filter(
+      (s) => s.comedianId === "andrew-schulz",
+    );
+    const mergedSchulz = mergeLayloShows(existingSchulz, schulzLaylo);
     const without = data.shows.filter((s) => s.comedianId !== "andrew-schulz");
     const insertAt = data.shows.findIndex((s) => s.comedianId === "andrew-schulz");
     const at = insertAt === -1 ? without.length : insertAt;
-    data.shows = [...without.slice(0, at), ...schulzLaylo, ...without.slice(at)];
+    data.shows = [...without.slice(0, at), ...mergedSchulz, ...without.slice(at)];
     data.generatedAt = new Date().toISOString().slice(0, 10);
     writeFileSync(showsPath, `${JSON.stringify(data, null, 2)}\n`);
   }
@@ -195,36 +188,31 @@ async function main() {
     writeFileSync(jeffPath, `${JSON.stringify(jeff, null, 2)}\n`);
   }
 
-  const shows = [...data.shows, ...jeff.shows];
+  const showFiles = readdirSync(dataDir).filter(isShowFileName).sort();
+  const shows = showFiles.flatMap((file) => {
+    const parsed = JSON.parse(
+      readFileSync(resolve(dataDir, file), "utf8"),
+    ) as ShowsFile;
+    return parsed.shows;
+  });
   const ids = new Set(comedians.comedians.map((c) => c.id));
-  const missingComedian = shows.filter((s) => !ids.has(s.comedianId));
-  const missingFields = shows.filter(
-    (s) => !s.id || !s.comedianId || !s.city || !s.date,
-  );
+  const validation = validateSeedShows(shows, ids);
   const samples = shows.filter((s) => s.sample || s.source === "sample");
-  const schulzNights = shows.filter((s) => s.comedianId === "andrew-schulz");
 
   console.log(`shows.json generatedAt: ${data.generatedAt ?? "(none)"}`);
-  console.log(`Seed shows: ${shows.length}`);
+  console.log(`Seed shows: ${shows.length} (${showFiles.length} files)`);
   console.log(`Sample / placeholder shows: ${samples.length}`);
-  console.log(`Andrew Schulz nights: ${schulzNights.length} (expect 15)`);
+  console.log(`Andrew Schulz nights: ${validation.schulzCount}`);
   console.log(`Comedians with at least one show:`);
   for (const c of comedians.comedians) {
     const n = shows.filter((s) => s.comedianId === c.id).length;
     console.log(`  - ${c.name}: ${n}`);
   }
 
-  if (schulzNights.length !== 15) {
-    console.error(`Expected 15 Andrew Schulz nights, found ${schulzNights.length}`);
-    process.exit(1);
-  }
-  if (missingComedian.length || missingFields.length) {
+  if (!validation.ok) {
     console.error("\nValidation failed.");
-    if (missingComedian.length) {
-      console.error("Unknown comedianId:", missingComedian.map((s) => s.id));
-    }
-    if (missingFields.length) {
-      console.error("Incomplete rows:", missingFields.map((s) => s.id));
+    for (const error of validation.errors) {
+      console.error(`  - ${error}`);
     }
     process.exit(1);
   }

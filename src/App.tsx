@@ -24,6 +24,7 @@ import {
   upcomingShows,
 } from "./lib/filters";
 import { SEED_COMEDIANS } from "./lib/seedData";
+import { downloadIcs, formatShowsIcs } from "./lib/calendar";
 import type { Show, TripQuery } from "./types";
 
 /** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
@@ -42,6 +43,7 @@ export default function App() {
   );
   const [selectedIds, setSelectedIds] = useState<string[]>(comedianFromUrl);
   const [cityFilter, setCityFilter] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [trip, setTrip] = useState<TripQuery | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -72,10 +74,27 @@ export default function App() {
 
   const comedianIds = selectedIds.length ? selectedIds : undefined;
 
+  const savedIds = useMemo(
+    () => new Set(state.savedShowIds),
+    [state.savedShowIds],
+  );
+
+  const savedUpcoming = useMemo(
+    () => sortChronological(upcoming.filter((show) => savedIds.has(show.id))),
+    [upcoming, savedIds],
+  );
+
+  const comediansById = useMemo(
+    () => Object.fromEntries(state.comedians.map((c) => [c.id, c])),
+    [state.comedians],
+  );
+
+  const basePool = savedOnly ? savedUpcoming : upcoming;
+
   // What the dates' city box suggests from: every filter but the city itself.
   const cityPool = useMemo(
-    () => filterShows(upcoming, { comedianIds }),
-    [upcoming, comedianIds],
+    () => filterShows(basePool, { comedianIds }),
+    [basePool, comedianIds],
   );
 
   const visibleShows = useMemo(
@@ -84,7 +103,10 @@ export default function App() {
     [cityPool, cityFilter],
   );
 
-  const tripPool = cityPool;
+  const tripPool = useMemo(
+    () => filterShows(upcoming, { comedianIds }),
+    [upcoming, comedianIds],
+  );
 
   const tripHits = useMemo(() => {
     if (!trip) return [];
@@ -110,24 +132,59 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       shows: prev.shows.filter((s) => s.id !== id),
+      savedShowIds: prev.savedShowIds.filter((savedId) => savedId !== id),
     }));
   }
 
-  const filterKey = `${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
-  const filtered = selectedIds.length > 0 || cityFilter.trim() !== "";
+  function toggleSaved(id: string) {
+    setState((prev) => {
+      const exists = prev.savedShowIds.includes(id);
+      return {
+        ...prev,
+        savedShowIds: exists
+          ? prev.savedShowIds.filter((savedId) => savedId !== id)
+          : [...prev.savedShowIds, id],
+      };
+    });
+  }
+
+  function exportSaved() {
+    const target = savedOnly ? visibleShows : savedUpcoming;
+    if (target.length === 0) return;
+    const ics = formatShowsIcs(target, comediansById, {
+      calName: "Comedian Tracker — Saved Shows",
+    });
+    downloadIcs("comedian-tracker-saved.ics", ics);
+  }
+
+  function openSaved() {
+    setSavedOnly(true);
+    setSelectedIds([]);
+    setCityFilter("");
+  }
+
+  const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
+  const filtered = savedOnly || selectedIds.length > 0 || cityFilter.trim() !== "";
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
+    setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
   }
 
   function clearAdded() {
     if (!window.confirm("Take off every night you added in this browser?")) return;
-    setState((prev) => ({
-      ...prev,
-      shows: prev.shows.filter((show) => show.source !== "user"),
-    }));
+    setState((prev) => {
+      const removed = new Set(
+        prev.shows.filter((show) => show.source === "user").map((show) => show.id),
+      );
+      return {
+        ...prev,
+        shows: prev.shows.filter((show) => show.source !== "user"),
+        savedShowIds: prev.savedShowIds.filter((id) => !removed.has(id)),
+      };
+    });
   }
 
   return (
@@ -145,6 +202,8 @@ export default function App() {
             selectedIds={selectedIds}
             onToggle={toggleComedian}
             onClear={() => setSelectedIds([])}
+            savedCount={savedUpcoming.length}
+            onOpenSaved={openSaved}
             theme={theme}
             onToggleTheme={() => {
               const next = theme === "dark" ? "light" : "dark";
@@ -153,7 +212,13 @@ export default function App() {
             }}
           />
           <main className="main">
-            <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+            <ShowMap
+              shows={visibleShows}
+              comedians={state.comedians}
+              theme={theme}
+              savedIds={savedIds}
+              onToggleSave={toggleSaved}
+            />
             <Agenda
               shows={visibleShows}
               cityPool={cityPool}
@@ -164,6 +229,12 @@ export default function App() {
               filtered={filtered}
               onClearFilters={clearFilters}
               onRemove={removeShow}
+              savedIds={savedIds}
+              savedCount={savedUpcoming.length}
+              savedOnly={savedOnly}
+              onToggleSavedOnly={() => setSavedOnly((current) => !current)}
+              onToggleSave={toggleSaved}
+              onExportSaved={exportSaved}
               filterKey={filterKey}
             />
             <TripChecker
@@ -174,6 +245,8 @@ export default function App() {
               active={trip}
               onSearch={setTrip}
               onClear={() => setTrip(null)}
+              savedIds={savedIds}
+              onToggleSave={toggleSaved}
             />
           </main>
           <footer className="foot">

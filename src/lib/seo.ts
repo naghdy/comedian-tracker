@@ -8,6 +8,7 @@ import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
+import { formatShowsIcs, googleCalendarUrl } from "./calendar";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -142,6 +143,9 @@ li.row{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:bas
 .where p{margin:0}
 .venue{font-weight:500}
 .place{color:var(--ink-2);font-size:14px}
+.row-actions{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+.calendar{font-size:14px;color:var(--ink-2);text-decoration:none}
+.calendar:hover{color:var(--ink);text-decoration:underline}
 .tickets{font-weight:600;font-size:14px;white-space:nowrap;color:var(--accent);text-decoration:underline}
 .empty{color:var(--ink-2)}
 .others{margin-top:48px}
@@ -255,6 +259,7 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const { day, weekday } = dayParts(show.date);
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
+          const calendar = `<a class="calendar" href="${escapeHtml(googleCalendarUrl(show, comedian))}" target="_blank" rel="noopener noreferrer">Calendar</a>`;
           const tickets = show.ticketUrl
             ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets</a>`
             : "";
@@ -264,7 +269,7 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
               <p class="venue">${escapeHtml(show.venue)}</p>
               <p class="place">${escapeHtml(placeLabel(show))}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
             </div>
-            ${tickets}
+            <div class="row-actions">${calendar}${tickets ? ` ${tickets}` : ""}</div>
           </li>`;
         })
         .join("\n");
@@ -299,6 +304,9 @@ export function comedianPageHtml(
     shows.length
       ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
       : "",
+    shows.length
+      ? `<a class="btn btn-quiet" href="tour.ics">Subscribe (.ics)</a>`
+      : "",
     comedian.tourUrl
       ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page</a>`
       : "",
@@ -332,6 +340,17 @@ ${othersBlock(roster, comedian.id)}`;
   };
 
   return page({ title, description, canonical: comedianUrl(comedian.id), body, jsonLd }, opts);
+}
+
+/** Static RFC 5545 calendar feed for a comedian's upcoming tour dates, or null if none. */
+export function comedianTourIcs(comedian: Comedian, allShows: Show[], today: string): string | null {
+  const shows = upcomingFor(allShows, comedian.id, today);
+  if (!shows.length) return null;
+  const dtstamp = `${today.replace(/-/g, "")}T000000Z`;
+  return formatShowsIcs(shows, { [comedian.id]: comedian }, {
+    calName: `${comedian.name} Tour Dates`,
+    dtstamp,
+  });
 }
 
 /** Upcoming night counts per comedian, busiest first (ties keep roster order). */

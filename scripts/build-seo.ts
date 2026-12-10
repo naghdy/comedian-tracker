@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
 import {
   comedianPageHtml,
+  comedianTourIcs,
   comediansIndexHtml,
   escapeHtml,
   homeHeadAndNoscript,
@@ -48,8 +49,14 @@ const opts: SeoOptions = {
 const roster = SEED_COMEDIANS;
 const shows = SEED_SHOWS;
 
+let icsCount = 0;
 for (const comedian of roster) {
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));
+  const tourIcs = comedianTourIcs(comedian, shows, today);
+  if (tourIcs) {
+    write(`comedians/${comedian.id}/tour.ics`, tourIcs);
+    icsCount += 1;
+  }
 }
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
 write("404.html", notFoundHtml(roster, opts));
@@ -67,4 +74,4 @@ index = index.replace("</head>", `  ${home.jsonLd}\n  </head>`);
 index = index.replace('<div id="root"></div>', `${home.noscript}\n    <div id="root"></div>`);
 writeFileSync(indexFile, index);
 
-console.log(`SEO pages: ${roster.length} comedians, sitemap, 404 (dates from ${today})`);
+console.log(`SEO pages: ${roster.length} comedians (${icsCount} tour.ics), sitemap, 404 (dates from ${today})`);

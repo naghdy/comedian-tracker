@@ -14,10 +14,16 @@ type Props = {
   today: string;
   cityFilter: string;
   onCityFilter: (value: string) => void;
-  /** True when a comedian or city is picked: a short list shows in full. */
+  /** True when a comedian, city, or saved filter is picked: a short list shows in full. */
   filtered: boolean;
   onClearFilters: () => void;
   onRemove: (id: string) => void;
+  savedIds: Set<string>;
+  savedCount: number;
+  savedOnly: boolean;
+  onToggleSavedOnly: () => void;
+  onToggleSave: (id: string) => void;
+  onExportSaved: () => void;
   /** Changes whenever the visible set is re-filtered, so the list can ease in. */
   filterKey: string;
 };
@@ -35,6 +41,12 @@ export function Agenda({
   filtered,
   onClearFilters,
   onRemove,
+  savedIds,
+  savedCount,
+  savedOnly,
+  onToggleSavedOnly,
+  onToggleSave,
+  onExportSaved,
   filterKey,
 }: Props) {
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
@@ -43,6 +55,7 @@ export function Agenda({
   const listed = shows.slice(0, cut);
   const hidden = shows.length - cut;
   const months = groupByMonth(listed);
+  const canExportSaved = savedOnly ? shows.length > 0 : savedCount > 0;
   // The first paint shows the list as-is; only later filter changes ease in,
   // so the page never waits on the animation code to become readable.
   const mounted = useRef(false);
@@ -54,26 +67,47 @@ export function Agenda({
     <section className="section listings" id="listings" aria-labelledby="listings-title">
       <header className="section-head">
         <h2 id="listings-title">Listings</h2>
-        <CityCombobox
-          className="field city-filter"
-          shows={cityPool}
-          comedians={comedians}
-          value={cityFilter}
-          onChange={onCityFilter}
-          label="Filter by city"
-          hideLabel
-          type="search"
-          placeholder="Filter by city"
-        />
+        <div className="listings-controls">
+          <button
+            type="button"
+            className={`saved-toggle${savedOnly ? " is-active" : ""}`}
+            onClick={onToggleSavedOnly}
+            aria-pressed={savedOnly}
+          >
+            Saved ({savedCount})
+          </button>
+          <CityCombobox
+            className="field city-filter"
+            shows={cityPool}
+            comedians={comedians}
+            value={cityFilter}
+            onChange={onCityFilter}
+            label="Filter by city"
+            hideLabel
+            type="search"
+            placeholder="Filter by city"
+          />
+        </div>
       </header>
       <p className="section-meta" aria-live="polite">
-        {shows.length} {shows.length === 1 ? "night" : "nights"}
+        {savedOnly
+          ? `${shows.length} saved ${shows.length === 1 ? "night" : "nights"}`
+          : `${shows.length} ${shows.length === 1 ? "night" : "nights"}`}
+        {canExportSaved ? (
+          <>
+            {" "}
+            ·{" "}
+            <button type="button" className="text-btn accent-btn" onClick={onExportSaved}>
+              Export saved (.ics)
+            </button>
+          </>
+        ) : null}
         {filtered ? (
           <>
             {" "}
             ·{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>
-              clear filters
+              {savedOnly ? "Show all" : "clear filters"}
             </button>
           </>
         ) : null}
@@ -87,11 +121,15 @@ export function Agenda({
       >
         {months.length === 0 ? (
           <p className="empty">
-            {cityFilter.trim()
-              ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
-              : "Nothing matches those filters."}{" "}
+            {savedOnly
+              ? savedCount === 0
+                ? "You haven’t saved any upcoming nights yet. Click Save on any show to build your list."
+                : "None of your saved nights match those filters."
+              : cityFilter.trim()
+                ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
+                : "Nothing matches those filters."}{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>
-              Clear filters
+              {savedOnly ? "Show all" : "Clear filters"}
             </button>
           </p>
         ) : (
@@ -116,6 +154,8 @@ export function Agenda({
                             key={show.id}
                             show={show}
                             comedian={byId[show.comedianId]}
+                            saved={savedIds.has(show.id)}
+                            onToggleSave={onToggleSave}
                             onRemove={onRemove}
                           />
                         ))}

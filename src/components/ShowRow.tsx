@@ -2,22 +2,29 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
+import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 
 type Props = {
   show: Show;
   comedian?: Comedian;
+  saved?: boolean;
+  onToggleSave?: (id: string) => void;
   onRemove?: (id: string) => void;
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One night in the listings: who, the tour, where, when, and the ticket link. */
-export function ShowRow({ show, comedian, onRemove }: Props) {
+export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove }: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
+
+  function handleCalendar() {
+    downloadIcs(showIcsFilename(show, comedian), formatShowIcs(show, comedian));
+  }
 
   return (
     <m.li
@@ -37,6 +44,25 @@ export function ShowRow({ show, comedian, onRemove }: Props) {
       </p>
       <p className="row-time">{time ?? <span className="row-tba">Time TBA</span>}</p>
       <p className="row-actions">
+        {onToggleSave ? (
+          <button
+            type="button"
+            className={`row-action row-save${saved ? " is-saved" : ""}`}
+            onClick={() => onToggleSave(show.id)}
+            aria-pressed={saved}
+            aria-label={`${saved ? "Remove" : "Save"} ${name} at ${show.venue}, ${formatShowDate(show.date)} ${saved ? "from" : "to"} saved nights`}
+          >
+            {saved ? "Saved" : "Save"}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="row-action"
+          onClick={handleCalendar}
+          aria-label={`Download calendar event for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
+        >
+          Calendar
+        </button>
         {show.ticketUrl ? (
           <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
             Tickets

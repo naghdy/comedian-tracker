@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { Comedian, Show } from "../types";
 import {
   comedianPageHtml,
+  comedianTourIcs,
   eventJsonLd,
   homeHeadAndNoscript,
   jsonLdScript,
@@ -88,6 +89,8 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /2026-11-01/);
     assert.equal(html.match(/"ComedyEvent"/g)?.length, 2);
     assert.match(html, /href="\/\?comedian=ricky-gervais"/);
+    assert.match(html, /href="tour\.ics">Subscribe \(\.ics\)<\/a>/);
+    assert.match(html, /calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
     assert.match(html, /href="\/comedians\/theo-von\/"/);
   });
 
@@ -96,6 +99,7 @@ describe("comedianPageHtml", () => {
     assert.match(html, /<title>Theo Von Tour Dates \| Comedian Tracker<\/title>/);
     assert.match(html, /No upcoming dates/);
     assert.doesNotMatch(html, /ComedyEvent/);
+    assert.doesNotMatch(html, /tour\.ics/);
   });
 
   it("adds analytics only for well-formed IDs", () => {
@@ -109,6 +113,19 @@ describe("comedianPageHtml", () => {
   it("escapes names and venues", () => {
     const html = comedianPageHtml(ricky, [show({ id: "x", date: "2027-01-01", venue: "<b>Club</b>" })], [ricky], opts);
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
+  });
+});
+
+describe("comedianTourIcs", () => {
+  it("builds an RFC 5545 feed for touring comedians and returns null when none are upcoming", () => {
+    const ics = comedianTourIcs(ricky, shows, opts.today);
+    assert.ok(ics);
+    assert.ok(ics.includes("BEGIN:VCALENDAR\r\n"));
+    assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, 2);
+    assert.ok(ics.includes("DTSTART:20261203T193000\r\n"));
+    assert.ok(ics.includes("DTSTART;VALUE=DATE:20270105\r\n"));
+    assert.ok(ics.includes("https://comediantracker.com/?comedian=ricky-gervais"));
+    assert.equal(comedianTourIcs(theo, shows, opts.today), null);
   });
 });
 

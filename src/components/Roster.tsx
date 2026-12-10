@@ -9,6 +9,8 @@ type Props = {
   selectedIds: string[];
   onToggle: (id: string) => void;
   onClear: () => void;
+  savedCount: number;
+  onOpenSaved: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
 };
@@ -26,6 +28,8 @@ export function Roster({
   selectedIds,
   onToggle,
   onClear,
+  savedCount,
+  onOpenSaved,
   theme,
   onToggleTheme,
 }: Props) {
@@ -45,6 +49,11 @@ export function Roster({
           Comedian Tracker
         </h1>
         <div className="masthead-links">
+          {savedCount > 0 ? (
+            <a href="#listings" className="masthead-saved" onClick={onOpenSaved}>
+              Saved ({savedCount})
+            </a>
+          ) : null}
           <a href="#trip">Travelling?</a>
           <button
             type="button"

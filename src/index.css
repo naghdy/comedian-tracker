@@ -839,6 +839,7 @@ code {
 
 .trip-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -970,7 +971,7 @@ code {
   }
 
   .trip-form {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .trip-form .trip-city,
@@ -1093,8 +1094,9 @@ code {
     align-self: start;
   }
 
-  .grid-2 {
-    grid-template-columns: 1fr;
+  .grid-2,
+  .trip-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .modal-card {

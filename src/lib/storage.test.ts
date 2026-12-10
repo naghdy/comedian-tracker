@@ -1307,18 +1307,24 @@ describe("one-time legacy migration and eviction", () => {
     });
   });
 
-  it("evictLegacyKeys removes versioned keys while preserving theme and delta key", () => {
+  it("evictLegacyKeys removes versioned keys while preserving theme, delta key, and unrelated keys", () => {
     withMockStorage((storage) => {
       storage.setItem("comedian-tracker:theme", "light");
       storage.setItem(DELTA_KEY, JSON.stringify([VALID_USER_SHOW]));
       storage.setItem("comedian-tracker:v23", "{}");
       storage.setItem("comedian-tracker:v4", "{}");
+      storage.setItem("comedian-tracker:v3", "{}");
+      storage.setItem("comedian-tracker:v1", "{}");
       storage.setItem("comedian-tracker:v99", "{}");
+      storage.setItem("comedian-tracker:v23-backup", "keep-me");
+      storage.setItem("other-app:v1", "unrelated");
 
       evictLegacyKeys();
       assert.deepEqual(storage.keys().sort(), [
         "comedian-tracker:theme",
         DELTA_KEY,
+        "comedian-tracker:v23-backup",
+        "other-app:v1",
       ]);
     });
   });
@@ -1431,5 +1437,47 @@ describe("quota exceeded recovery", () => {
       };
       assert.equal(writeKey(DELTA_KEY, "[]"), false);
     });
+  });
+
+  it("falls back silently when storage throws in private or blocked mode", () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const blockedStorage: Storage = {
+      get length(): number {
+        throw new Error("SecurityError");
+      },
+      clear() {
+        throw new Error("SecurityError");
+      },
+      getItem() {
+        throw new Error("SecurityError");
+      },
+      key() {
+        throw new Error("SecurityError");
+      },
+      removeItem() {
+        throw new Error("SecurityError");
+      },
+      setItem() {
+        throw new Error("SecurityError");
+      },
+    };
+    Object.defineProperty(globalThis, "localStorage", {
+      value: blockedStorage,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      assert.doesNotThrow(() => evictLegacyKeys());
+      assert.equal(writeKey(DELTA_KEY, "[]"), false);
+      assert.equal(persistDeltaShows([VALID_USER_SHOW]), false);
+      const loaded = load();
+      assert.equal(loaded.shows.length, SEED_SHOWS.length);
+    } finally {
+      if (previous) {
+        Object.defineProperty(globalThis, "localStorage", previous);
+      } else {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      }
+    }
   });
 });

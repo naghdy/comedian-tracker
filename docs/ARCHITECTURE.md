@@ -100,7 +100,7 @@ Lookup rows from Ticketmaster or SeatGeek can carry venue lat/lng, so those pins
 
 `cityMatches` uses the same rules for free text. Text that names a place exactly keeps only the nights the map pins there ("Birmingham" is Birmingham, England; "Birmingham, AL" is Alabama). Anything else is read as the start of a word, so "hou" finds Houston but "la" is never found inside Atlanta or Portland, and "ston" finds nothing.
 
-`scripts/merge-cities.ts` is a one-shot merger of extra city rows into `data/cities.json` (run with `npx tsx scripts/merge-cities.ts`). It does not geocode.
+`data/cities.json` is edited directly and does not geocode; `npm run format-seed` (`scripts/format-seed.ts`) validates and sorts city rows alphabetically.
 
 ## lookupShows and auto-lookup
 
@@ -125,7 +125,7 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 - Rewrites `generatedAt` on a file it changes.
 - Exits 1 unless Andrew Schulz has exactly 15 nights, or if a show is missing `id` / `comedianId` / `city` / `date`, or if `comedianId` is not on the roster. A real change to the Schulz count has to update that assertion and `src/lib/storage.test.ts`.
 
-It does not bump the localStorage key, open a PR, or deploy. Chris D'Elia is regenerated separately by `npx tsx scripts/write-chris-delia-seed.ts`. Jeff’s hand-verified list is `npx tsx scripts/write-jeff-arcuri-seed.ts` (that script overwrites `data/jeff-arcuri-shows.json`).
+It does not bump the localStorage key, open a PR, or deploy. All committed seed JSON files under `data/` are edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
 
 ## Favicon and Open Graph
 

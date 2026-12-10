@@ -225,19 +225,19 @@ function removeKey(key: string): void {
 }
 
 export function evictLegacyKeys(): void {
+  const keysToRemove = new Set<string>(LEGACY_KEYS);
   try {
-    const keysToRemove = new Set<string>(LEGACY_KEYS);
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
       if (key && LEGACY_KEY_PATTERN.test(key)) {
         keysToRemove.add(key);
       }
     }
-    for (const key of keysToRemove) {
-      localStorage.removeItem(key);
-    }
   } catch {
     /* ignore */
+  }
+  for (const key of keysToRemove) {
+    removeKey(key);
   }
 }
 

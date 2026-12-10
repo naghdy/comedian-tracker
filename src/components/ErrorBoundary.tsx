@@ -2,7 +2,9 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { clearStoredUserShows } from "../lib/storage";
 
 type Props = {
+  fallback?: ReactNode;
   children: ReactNode;
+  onError?: (error: Error, info: ErrorInfo) => void;
 };
 
 type State = {
@@ -17,7 +19,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("Unhandled render error:", error, info.componentStack);
+    console.error("Uncaught render error:", error, info);
+    this.props.onError?.(error, info);
   }
 
   private handleReload = () => {
@@ -32,6 +35,10 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (this.props.fallback !== undefined) {
+      return this.props.fallback;
     }
 
     return (

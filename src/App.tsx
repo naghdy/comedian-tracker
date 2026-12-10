@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 
 const loadMotionFeatures = () =>
@@ -15,6 +15,8 @@ import {
   readTheme,
   type Theme,
 } from "./lib/theme";
+import { formatRange } from "./lib/display";
+import { findCity } from "./lib/geo";
 import {
   filterShows,
   slugify,
@@ -23,35 +25,129 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
+import {
+  loadInitialViewState,
+  syncViewStateToUrl,
+  writeStoredViewState,
+  type ViewState,
+  type ViewStateSource,
+} from "./lib/viewState";
 import { SEED_COMEDIANS } from "./lib/seedData";
 import type { Show, TripQuery } from "./types";
 
-/** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
-function comedianFromUrl(): string[] {
-  if (typeof window === "undefined") return [];
-  const id = new URLSearchParams(window.location.search).get("comedian");
-  return id && SEED_COMEDIANS.some((c) => c.id === id) ? [id] : [];
+const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
+const CITY_SYNC_DEBOUNCE_MS = 250;
+
+function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true)
+      .catch(() => fallbackCopyText(text));
+  }
+  return Promise.resolve(fallbackCopyText(text));
 }
 
-const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
+function fallbackCopyText(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const [state, setState] = useTrackerState();
   const [theme, setTheme] = useState<Theme>(() =>
     typeof window === "undefined" ? "dark" : readTheme(),
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(comedianFromUrl);
-  const [cityFilter, setCityFilter] = useState("");
-  const [trip, setTrip] = useState<TripQuery | null>(null);
+
+  // Past nights stay in storage but are hidden everywhere: map, agenda,
+  // trip checker and roster counts all start from today.
+  const today = todayISO();
+
+  const [initialLoad] = useState(() =>
+    loadInitialViewState({
+      search: typeof window === "undefined" ? "" : window.location.search,
+      validIds: new Set(state.comedians.map((c) => c.id)),
+      today,
+    }),
+  );
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
+  const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
+  const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
+  const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
+  const [savedInBrowser, setSavedInBrowser] = useState(initialLoad.source === "storage");
+  const [restored, setRestored] = useState(
+    initialLoad.source === "storage" || initialLoad.source === "url",
+  );
+  const [copied, setCopied] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+
+  const userEditedRef = useRef(false);
+  const cityTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const latestViewRef = useRef<ViewState>({ selectedIds, cityFilter, trip });
+  latestViewRef.current = { selectedIds, cityFilter, trip };
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  // Past nights stay in storage but are hidden everywhere: map, agenda,
-  // trip checker and roster counts all start from today.
-  const today = todayISO();
+  // When state is restored from localStorage, sync it into the URL right away
+  // so `window.location.href` is immediately shareable and any pruned expired
+  // trips are also cleaned up in storage. Shared URLs do not overwrite storage
+  // until the visitor edits a filter.
+  useEffect(() => {
+    if (initialLoad.source === "storage") {
+      syncViewStateToUrl(initialLoad.state);
+      setSavedInBrowser(writeStoredViewState(initialLoad.state));
+    }
+    return () => {
+      if (cityTimerRef.current !== null) window.clearTimeout(cityTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, [initialLoad]);
+
+  const commitViewState = useCallback(
+    (next: ViewState, opts?: { debounce?: boolean }) => {
+      if (cityTimerRef.current !== null) {
+        window.clearTimeout(cityTimerRef.current);
+        cityTimerRef.current = null;
+      }
+      userEditedRef.current = true;
+      setRestored(false);
+
+      const apply = () => {
+        syncViewStateToUrl(next);
+        const saved = writeStoredViewState(next);
+        setSavedInBrowser(saved);
+        setViewSource(saved ? "storage" : "default");
+      };
+
+      if (opts?.debounce && typeof window !== "undefined") {
+        cityTimerRef.current = window.setTimeout(() => {
+          cityTimerRef.current = null;
+          apply();
+        }, CITY_SYNC_DEBOUNCE_MS);
+      } else {
+        apply();
+      }
+    },
+    [],
+  );
+
   const upcoming = useMemo(
     () => upcomingShows(state.shows, today),
     [state.shows, today],
@@ -92,9 +188,31 @@ export default function App() {
   }, [tripPool, trip]);
 
   function toggleComedian(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
+    const nextIds = selectedIds.includes(id)
+      ? selectedIds.filter((x) => x !== id)
+      : [...selectedIds, id];
+    setSelectedIds(nextIds);
+    commitViewState({ selectedIds: nextIds, cityFilter, trip });
+  }
+
+  function clearComedians() {
+    setSelectedIds([]);
+    commitViewState({ selectedIds: [], cityFilter, trip });
+  }
+
+  function handleCityFilter(value: string) {
+    setCityFilter(value);
+    commitViewState({ selectedIds, cityFilter: value, trip }, { debounce: true });
+  }
+
+  function handleTripSearch(nextTrip: TripQuery) {
+    setTrip(nextTrip);
+    commitViewState({ selectedIds, cityFilter, trip: nextTrip });
+  }
+
+  function clearTrip() {
+    setTrip(null);
+    commitViewState({ selectedIds, cityFilter, trip: null });
   }
 
   function addShow(show: Omit<Show, "id">) {
@@ -120,6 +238,30 @@ export default function App() {
   function clearFilters() {
     setSelectedIds([]);
     setCityFilter("");
+    commitViewState({ selectedIds: [], cityFilter: "", trip });
+  }
+
+  function handleCopyLink() {
+    if (typeof window === "undefined") return;
+    if (cityTimerRef.current !== null) {
+      window.clearTimeout(cityTimerRef.current);
+      cityTimerRef.current = null;
+      syncViewStateToUrl(latestViewRef.current);
+      if (userEditedRef.current) {
+        setSavedInBrowser(writeStoredViewState(latestViewRef.current));
+      }
+    } else if (viewSource !== "url") {
+      syncViewStateToUrl(latestViewRef.current);
+    }
+
+    void copyTextToClipboard(window.location.href).then(() => {
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied(false);
+      }, 2000);
+    });
   }
 
   function clearAdded() {
@@ -129,6 +271,10 @@ export default function App() {
       shows: prev.shows.filter((show) => show.source !== "user"),
     }));
   }
+
+  const trimmedCity = cityFilter.trim();
+  const tripCityName = trip ? (findCity(trip.city)?.city ?? trip.city) : "";
+  const tripRange = trip ? formatRange(trip.start, trip.end) : "";
 
   return (
     <LazyMotion features={loadMotionFeatures} strict>
@@ -144,7 +290,10 @@ export default function App() {
             totalCities={totalCities}
             selectedIds={selectedIds}
             onToggle={toggleComedian}
-            onClear={() => setSelectedIds([])}
+            onClear={clearComedians}
+            savedInBrowser={savedInBrowser}
+            copied={copied}
+            onCopyLink={handleCopyLink}
             theme={theme}
             onToggleTheme={() => {
               const next = theme === "dark" ? "light" : "dark";
@@ -153,6 +302,37 @@ export default function App() {
             }}
           />
           <main className="main">
+            {trimmedCity || trip ? (
+              <div className="view-summary" aria-live="polite">
+                <p className="view-summary-text">
+                  {trimmedCity ? (
+                    <span>
+                      {restored ? "Restored filter: " : "Filter: "}
+                      <strong>{trimmedCity}</strong>
+                    </span>
+                  ) : null}
+                  {trimmedCity && trip ? (
+                    <span className="view-summary-sep" aria-hidden="true">
+                      ·
+                    </span>
+                  ) : null}
+                  {trip ? (
+                    <span>
+                      Trip:{" "}
+                      <strong>
+                        {tripCityName}, {tripRange} ({tripHits.length}{" "}
+                        {tripHits.length === 1 ? "night" : "nights"})
+                      </strong>
+                    </span>
+                  ) : null}
+                </p>
+                {trip ? (
+                  <a className="view-summary-link" href="#trip">
+                    Jump to trip
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
             <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
             <Agenda
               shows={visibleShows}
@@ -160,9 +340,11 @@ export default function App() {
               comedians={state.comedians}
               today={today}
               cityFilter={cityFilter}
-              onCityFilter={setCityFilter}
+              onCityFilter={handleCityFilter}
               filtered={filtered}
               onClearFilters={clearFilters}
+              copied={copied}
+              onCopyLink={handleCopyLink}
               onRemove={removeShow}
               filterKey={filterKey}
             />
@@ -172,8 +354,10 @@ export default function App() {
               matches={tripHits}
               today={today}
               active={trip}
-              onSearch={setTrip}
-              onClear={() => setTrip(null)}
+              onSearch={handleTripSearch}
+              onClear={clearTrip}
+              copied={copied}
+              onCopyLink={handleCopyLink}
             />
           </main>
           <footer className="foot">

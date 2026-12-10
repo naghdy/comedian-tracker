@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
-
-const loadMotionFeatures = () =>
-  import("./lib/motionFeatures").then((mod) => mod.default);
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Roster } from "./components/Roster";
 import { TripChecker } from "./components/TripChecker";
-import { ShowMap } from "./components/ShowMap";
+import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { loadMotionFeaturesWithFallback } from "./lib/resilience";
+
+const loadMotionFeatures = () =>
+  loadMotionFeaturesWithFallback(() =>
+    import("./lib/motionFeatures").then((mod) => mod.default),
+  );
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -153,7 +157,17 @@ export default function App() {
             }}
           />
           <main className="main">
-            <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+            <ErrorBoundary
+              fallback={
+                <section className="map-section" aria-label="Map of upcoming nights">
+                  <MapFallback title="The map didn’t load">
+                    <p>Every night is still in the listings below.</p>
+                  </MapFallback>
+                </section>
+              }
+            >
+              <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+            </ErrorBoundary>
             <Agenda
               shows={visibleShows}
               cityPool={cityPool}

@@ -342,12 +342,16 @@ async function run(): Promise<void> {
       await Promise.race([exited, new Promise((r) => setTimeout(r, 2000))]);
     }
     serverProc?.kill();
-    rmSync(profileDir, {
-      recursive: true,
-      force: true,
-      maxRetries: 5,
-      retryDelay: 100,
-    });
+    try {
+      rmSync(profileDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
+    } catch {
+      // Ignore transient ENOTEMPTY if a Chromium helper process is still exiting.
+    }
   }
 }
 

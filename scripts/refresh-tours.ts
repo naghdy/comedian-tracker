@@ -82,9 +82,52 @@ const comediansPath = resolve(root, "data/comedians.json");
 const USER_AGENT =
   "comedian-tracker/1.0 (tour refresh; +https://github.com/naghdy/comedian-tracker)";
 
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_HTML_BYTES = 5 * 1024 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+
+async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      await response.body?.cancel();
+      throw new Error(`Response too large (${contentLength} bytes > ${maxBytes} byte limit)`);
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new Error(`Response exceeded ${maxBytes} byte limit`);
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error(`Response exceeded ${maxBytes} byte limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
+}
+
 async function fetchText(url: string, accept = "text/html"): Promise<string> {
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       Accept: accept,
       "User-Agent": USER_AGENT,
@@ -93,12 +136,12 @@ async function fetchText(url: string, accept = "text/html"): Promise<string> {
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`.trim());
   }
-  return response.text();
+  return readTextWithLimit(response, MAX_HTML_BYTES);
 }
 
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       Accept: "application/vnd.api+json, application/json",
       "User-Agent": USER_AGENT,
@@ -107,7 +150,8 @@ async function fetchJson(url: string): Promise<unknown> {
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`.trim());
   }
-  return response.json();
+  const text = await readTextWithLimit(response, MAX_JSON_BYTES);
+  return JSON.parse(text) as unknown;
 }
 
 const layloAdapter: AdapterFn<LayloSourceEntry> = async (source, ctx) => {
@@ -347,17 +391,7 @@ const venuePagesAdapter: AdapterFn<VenuePagesSourceEntry> = async (source, ctx) 
 
   for (const page of source.pages) {
     try {
-      const response = await fetch(page.url, {
-        signal: AbortSignal.timeout(12_000),
-        headers: {
-          Accept: "text/html",
-          "User-Agent": USER_AGENT,
-        },
-      });
-      if (!response.ok) {
-        throw new Error(`${response.status} ${response.statusText}`.trim());
-      }
-      const html = await response.text();
+      const html = await fetchText(page.url);
       if (!htmlMentionsComedian(html, ctx.comedian)) {
         skippedSources.push(
           `Venue page ${page.url} no longer lists ${ctx.comedian.name} (possibly redirected/expired)`,

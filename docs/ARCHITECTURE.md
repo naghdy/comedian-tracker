@@ -108,7 +108,7 @@ Lookup rows from Ticketmaster or SeatGeek can carry venue lat/lng, so those pins
 
 `cityMatches` uses the same rules for free text. Text that names a place exactly keeps only the nights the map pins there ("Birmingham" is Birmingham, England; "Birmingham, AL" is Alabama). Anything else is read as the start of a word, so "hou" finds Houston but "la" is never found inside Atlanta or Portland, and "ston" finds nothing.
 
-`scripts/merge-cities.ts` is a one-shot merger of extra city rows into `data/cities.json` (run with `npx tsx scripts/merge-cities.ts`). It does not geocode.
+`data/cities.json` is edited directly and does not geocode; `npm run format-seed` (`scripts/format-seed.ts`) validates and sorts city rows alphabetically.
 
 ## lookupShows and auto-lookup
 
@@ -132,6 +132,8 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 - Skips ambiguous rows lacking an explicit 4-digit year and reports them alongside manual/unsupported sources.
 - Runs structural validation (required fields, valid `YYYY-MM-DD` dates, unique comedian-date pairs, valid `comedianId`, zero `sample` rows, and city-pin lookup against `data/cities.json`).
 - `.github/workflows/refresh-tours.yml` runs this weekly on Mondays at 07:57 UTC, bumps the `localStorage` seed key via `npm run bump-seed-key` when seed files change, verifies `npm test` and `npm run build`, and opens or updates a pull request.
+
+All committed seed JSON files under `data/` can also be edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
 
 ## Favicon and Open Graph
 

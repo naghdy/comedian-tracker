@@ -8,8 +8,10 @@
     "build": "tsc -b && vite build && tsx scripts/build-seo.ts",
     "preview": "vite preview",
     "test": "tsx --test src/lib/*.test.ts",
+    "test:a11y": "tsx scripts/check-row-actions.ts",
     "refresh-tours": "tsx scripts/refresh-tours.ts",
-    "bump-seed-key": "tsx scripts/bump-seed-key.ts"
+    "bump-seed-key": "tsx scripts/bump-seed-key.ts",
+    "format-seed": "tsx scripts/format-seed.ts"
   },
   "dependencies": {
     "@react-google-maps/api": "^2.20.8",

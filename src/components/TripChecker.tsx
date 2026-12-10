@@ -4,7 +4,8 @@ import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
-import { inDateRange } from "../lib/filters";
+import { inDateRange, tripMatches } from "../lib/filters";
+import { setSessionTag, trackEvent, tripWindowDays } from "../lib/telemetry";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
 
@@ -41,7 +42,20 @@ export function TripChecker({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!city.trim() || !start || !end) return;
-    onSearch({ city: city.trim(), start: from, end: to });
+    const query: TripQuery = { city: city.trim(), start: from, end: to };
+    const resultCount = tripMatches(pool, query).length;
+    const isZeroResult = resultCount === 0;
+    trackEvent("trip_search", {
+      city: query.city,
+      window_days: tripWindowDays(query.start, query.end),
+      result_count: resultCount,
+      is_zero_result: isZeroResult,
+    });
+    setSessionTag("used_trip_checker", true);
+    if (isZeroResult) {
+      setSessionTag("has_zero_result_search", true);
+    }
+    onSearch(query);
   }
 
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
@@ -125,7 +139,12 @@ export function TripChecker({
                   </p>
                   <ol className="rows">
                     {day.shows.map((show) => (
-                      <ShowRow key={show.id} show={show} comedian={byId[show.comedianId]} />
+                      <ShowRow
+                        key={show.id}
+                        show={show}
+                        comedian={byId[show.comedianId]}
+                        surface="trip_checker"
+                      />
                     ))}
                   </ol>
                 </div>

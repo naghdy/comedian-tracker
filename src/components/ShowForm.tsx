@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { knownCities } from "../lib/geo";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   comedians: Comedian[];
@@ -33,6 +34,13 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
     const cityValue = String(data.get("city") ?? "").trim();
     const date = String(data.get("date") ?? "");
     if (!comedianId || !title || !venue || !cityValue || !date) return;
+    const isPinnedCity = cities.some(
+      (c) => c.toLowerCase() === cityValue.toLowerCase(),
+    );
+    trackEvent("user_show_saved", {
+      comedian_id: comedianId,
+      is_pinned_city: isPinnedCity,
+    });
     onSave({
       comedianId,
       title,

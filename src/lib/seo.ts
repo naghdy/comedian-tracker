@@ -8,6 +8,7 @@ import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
+import { normalizeCity } from "./telemetry";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -108,6 +109,11 @@ function analyticsTags(opts: SeoOptions) {
     tags.push(
       `<script>window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};</script>`,
       `<script async src="${clarity}"></script>`,
+    );
+  }
+  if (ga || clarity) {
+    tags.push(
+      `<script>document.addEventListener("click",function(e){var n=e.target;if(n&&n.nodeType===3)n=n.parentElement;var a=n&&n.closest&&n.closest("a[data-track]");if(!a)return;var t=a.getAttribute("data-track"),c=a.getAttribute("data-comedian")||"",y=a.getAttribute("data-city")||"";try{if(t==="ticket_click"){if(typeof window.gtag==="function")window.gtag("event","ticket_click",{surface:"seo_page",comedian_id:c,city:y});if(typeof window.clarity==="function")window.clarity("event","ticket_click")}else if(t==="seo_to_map_click"){if(typeof window.gtag==="function")window.gtag("event","seo_to_map_click",{comedian_id:c});if(typeof window.clarity==="function")window.clarity("event","seo_to_map_click")}}catch(err){}});</script>`,
     );
   }
   return tags.join("\n    ");
@@ -256,7 +262,7 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
           const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets</a>`
+            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer" data-track="ticket_click" data-comedian="${escapeHtml(comedian.id)}" data-city="${escapeHtml(normalizeCity(show.city))}">Tickets</a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
@@ -297,7 +303,7 @@ export function comedianPageHtml(
 
   const actions = [
     shows.length
-      ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
+      ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}" data-track="seo_to_map_click" data-comedian="${escapeHtml(comedian.id)}">See ${name} on the map</a>`
       : "",
     comedian.tourUrl
       ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page</a>`

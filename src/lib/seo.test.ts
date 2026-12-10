@@ -98,12 +98,21 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /ComedyEvent/);
   });
 
-  it("adds analytics only for well-formed IDs", () => {
+  it("adds analytics and click attribution only for well-formed IDs", () => {
     const withTags = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "G-ABC123", clarityId: "abc123" });
     assert.match(withTags, /googletagmanager\.com\/gtag\/js\?id=G-ABC123/);
     assert.match(withTags, /clarity\.ms\/tag\/abc123/);
+    assert.match(withTags, /data-track="ticket_click" data-comedian="ricky-gervais" data-city="sheffield"/);
+    assert.match(withTags, /data-track="seo_to_map_click" data-comedian="ricky-gervais"/);
+    assert.match(withTags, /addEventListener\("click"/);
+    assert.match(withTags, /surface:"seo_page"/);
+
+    const gaOnly = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "G-ABC123" });
+    assert.match(gaOnly, /addEventListener\("click"/);
+
     const without = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "bad\"><x", clarityId: "" });
     assert.doesNotMatch(without, /googletagmanager|clarity\.ms/);
+    assert.doesNotMatch(without, /addEventListener\("click"/);
   });
 
   it("escapes names and venues", () => {

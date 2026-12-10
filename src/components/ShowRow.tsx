@@ -2,17 +2,19 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   show: Show;
   comedian?: Comedian;
   onRemove?: (id: string) => void;
+  surface?: "agenda" | "trip_checker";
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One night in the listings: who, the tour, where, when, and the ticket link. */
-export function ShowRow({ show, comedian, onRemove }: Props) {
+export function ShowRow({ show, comedian, onRemove, surface = "agenda" }: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
@@ -38,7 +40,19 @@ export function ShowRow({ show, comedian, onRemove }: Props) {
       <p className="row-time">{time ?? <span className="row-tba">Time TBA</span>}</p>
       <p className="row-actions">
         {show.ticketUrl ? (
-          <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
+          <a
+            className="tickets"
+            href={show.ticketUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() =>
+              trackEvent("ticket_click", {
+                surface,
+                comedian_id: show.comedianId,
+                city: show.city,
+              })
+            }
+          >
             Tickets
             <span className="visually-hidden">
               {" "}

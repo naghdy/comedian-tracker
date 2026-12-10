@@ -24,6 +24,7 @@ import {
   upcomingShows,
 } from "./lib/filters";
 import { SEED_COMEDIANS } from "./lib/seedData";
+import { initSessionTelemetry, trackEvent } from "./lib/telemetry";
 import type { Show, TripQuery } from "./types";
 
 /** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
@@ -48,6 +49,11 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const [entryComedian] = comedianFromUrl();
+    initSessionTelemetry({ entryComedian });
+  }, []);
 
   // Past nights stay in storage but are hidden everywhere: map, agenda,
   // trip checker and roster counts all start from today.
@@ -92,6 +98,13 @@ export default function App() {
   }, [tripPool, trip]);
 
   function toggleComedian(id: string) {
+    const selected = !selectedIds.includes(id);
+    const selectedCount = selected ? selectedIds.length + 1 : selectedIds.length - 1;
+    trackEvent("comedian_filter_toggle", {
+      comedian_id: id,
+      selected,
+      selected_count: selectedCount,
+    });
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
     );
@@ -118,6 +131,11 @@ export default function App() {
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
+    trackEvent("filter_clear", {
+      source: "agenda",
+      had_comedian_filter: selectedIds.length > 0,
+      had_city_filter: cityFilter.trim() !== "",
+    });
     setSelectedIds([]);
     setCityFilter("");
   }
@@ -144,12 +162,20 @@ export default function App() {
             totalCities={totalCities}
             selectedIds={selectedIds}
             onToggle={toggleComedian}
-            onClear={() => setSelectedIds([])}
+            onClear={() => {
+              trackEvent("filter_clear", {
+                source: "roster",
+                had_comedian_filter: selectedIds.length > 0,
+                had_city_filter: cityFilter.trim() !== "",
+              });
+              setSelectedIds([]);
+            }}
             theme={theme}
             onToggleTheme={() => {
               const next = theme === "dark" ? "light" : "dark";
               persistTheme(next);
               setTheme(next);
+              trackEvent("theme_toggle", { theme: next });
             }}
           />
           <main className="main">

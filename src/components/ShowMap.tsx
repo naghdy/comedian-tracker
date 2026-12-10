@@ -10,6 +10,7 @@ import { coordsForShow } from "../lib/geo";
 import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
+import { setSessionTag, trackEvent } from "../lib/telemetry";
 
 type Props = {
   shows: Show[];
@@ -146,6 +147,12 @@ function GoogleMapCanvas({
     map.setOptions(mapOptions(theme));
   }, [map, theme]);
 
+  useEffect(() => {
+    if (loadError) {
+      trackEvent("map_load_error", { reason: "load_error" });
+    }
+  }, [loadError]);
+
   if (loadError) {
     return (
       <MapFallback title="The map didn’t load">
@@ -182,7 +189,14 @@ function GoogleMapCanvas({
             position={{ lat: marker.lat, lng: marker.lng }}
             icon={pinIcon(theme)}
             title={`${comedian?.name ?? "Unknown"}, ${marker.show.venue}`}
-            onClick={() => setActiveId(marker.show.id)}
+            onClick={() => {
+              setActiveId(marker.show.id);
+              trackEvent("map_pin_click", {
+                comedian_id: marker.show.comedianId,
+                city: marker.show.city,
+              });
+              setSessionTag("used_map_pin", true);
+            }}
           />
         );
       })}
@@ -203,7 +217,18 @@ function GoogleMapCanvas({
             <p>{formatShowDate(active.show.date, active.show.time)}</p>
             {active.show.ticketUrl ? (
               <p>
-                <a href={active.show.ticketUrl} target="_blank" rel="noreferrer">
+                <a
+                  href={active.show.ticketUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() =>
+                    trackEvent("ticket_click", {
+                      surface: "map_popup",
+                      comedian_id: active.show.comedianId,
+                      city: active.show.city,
+                    })
+                  }
+                >
                   Tickets
                 </a>
               </p>
@@ -217,6 +242,12 @@ function GoogleMapCanvas({
 
 export function ShowMap({ shows, comedians, theme }: Props) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? "";
+
+  useEffect(() => {
+    if (!apiKey) {
+      trackEvent("map_load_error", { reason: "missing_api_key" });
+    }
+  }, [apiKey]);
   const plotted = plotShows(shows);
   const missing = shows.length - plotted.length;
   const cities = new Set(plotted.map((p) => p.show.city.toLowerCase())).size;

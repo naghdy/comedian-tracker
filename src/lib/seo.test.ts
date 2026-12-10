@@ -110,6 +110,12 @@ describe("comedianPageHtml", () => {
     const html = comedianPageHtml(ricky, [show({ id: "x", date: "2027-01-01", venue: "<b>Club</b>" })], [ricky], opts);
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
   });
+
+  it("prints the formatted last-checked date in the footer when provided", () => {
+    const html = comedianPageHtml(ricky, shows, [ricky, theo], { ...opts, lastChecked: "2026-12-07" });
+    assert.match(html, /last checked Dec 7, 2026\./);
+    assert.doesNotMatch(html, /checked weekly\./);
+  });
 });
 
 describe("notFoundHtml", () => {

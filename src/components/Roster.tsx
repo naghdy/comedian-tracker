@@ -1,4 +1,5 @@
 import type { Comedian } from "../types";
+import { formatCheckedDate } from "../lib/display";
 import { MicIcon } from "./MicIcon";
 
 type Props = {
@@ -6,6 +7,7 @@ type Props = {
   showCounts: Record<string, number>;
   totalNights: number;
   totalCities: number;
+  lastChecked?: string;
   selectedIds: string[];
   onToggle: (id: string) => void;
   onClear: () => void;
@@ -23,6 +25,7 @@ export function Roster({
   showCounts,
   totalNights,
   totalCities,
+  lastChecked,
   selectedIds,
   onToggle,
   onClear,
@@ -59,8 +62,8 @@ export function Roster({
 
       <p className="standfirst">
         Where {touring.length} comics are playing next: {totalNights} nights in {totalCities}{" "}
-        {totalCities === 1 ? "city" : "cities"}, taken from their own tour pages and checked
-        every week.
+        {totalCities === 1 ? "city" : "cities"}, taken from their own tour pages and{" "}
+        {lastChecked ? `last checked ${formatCheckedDate(lastChecked)}` : "checked every week"}.
       </p>
 
       <div className="lineup" role="group" aria-labelledby="lineup-title">

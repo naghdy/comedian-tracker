@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
+import { CATALOG_LAST_CHECKED, SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
 import {
   comedianPageHtml,
   comediansIndexHtml,
@@ -39,9 +39,11 @@ function dataLastModified() {
   return newest;
 }
 
+const lastModified = dataLastModified() || CATALOG_LAST_CHECKED;
 const today = process.env.SEO_TODAY ?? new Date().toISOString().slice(0, 10);
 const opts: SeoOptions = {
   today,
+  lastChecked: lastModified || undefined,
   gaId: process.env.VITE_GA_MEASUREMENT_ID,
   clarityId: process.env.VITE_CLARITY_PROJECT_ID,
 };
@@ -53,7 +55,7 @@ for (const comedian of roster) {
 }
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
 write("404.html", notFoundHtml(roster, opts));
-write("sitemap.xml", sitemapXml(roster, dataLastModified() || today));
+write("sitemap.xml", sitemapXml(roster, lastModified || today));
 
 // The app's own page: fuller description, structured data, links for crawlers
 // that don't run JavaScript. The visible app is untouched.

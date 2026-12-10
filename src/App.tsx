@@ -8,7 +8,8 @@ import { TripChecker } from "./components/TripChecker";
 import { ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
-import { useTrackerState } from "./lib/storage";
+import { advanceSeenShows, newSeedShowIds, useTrackerState } from "./lib/storage";
+import { formatCheckedDate } from "./lib/display";
 import {
   applyTheme,
   persistTheme,
@@ -23,7 +24,7 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
-import { SEED_COMEDIANS } from "./lib/seedData";
+import { CATALOG_LAST_CHECKED, SEED_COMEDIANS } from "./lib/seedData";
 import type { Show, TripQuery } from "./types";
 
 /** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
@@ -42,6 +43,7 @@ export default function App() {
   );
   const [selectedIds, setSelectedIds] = useState<string[]>(comedianFromUrl);
   const [cityFilter, setCityFilter] = useState("");
+  const [justNew, setJustNew] = useState(false);
   const [trip, setTrip] = useState<TripQuery | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -70,12 +72,27 @@ export default function App() {
     [upcoming],
   );
 
+  const newShowIds = useMemo(
+    () => newSeedShowIds(state, today),
+    [state, today],
+  );
+  const newShowIdSet = useMemo(() => new Set(newShowIds), [newShowIds]);
+  const showingNewOnly = justNew && newShowIds.length > 0;
+
   const comedianIds = selectedIds.length ? selectedIds : undefined;
 
   // What the dates' city box suggests from: every filter but the city itself.
+  const activePool = useMemo(
+    () =>
+      showingNewOnly
+        ? upcoming.filter((show) => newShowIdSet.has(show.id))
+        : upcoming,
+    [upcoming, showingNewOnly, newShowIdSet],
+  );
+
   const cityPool = useMemo(
-    () => filterShows(upcoming, { comedianIds }),
-    [upcoming, comedianIds],
+    () => filterShows(activePool, { comedianIds }),
+    [activePool, comedianIds],
   );
 
   const visibleShows = useMemo(
@@ -84,7 +101,10 @@ export default function App() {
     [cityPool, cityFilter],
   );
 
-  const tripPool = cityPool;
+  const tripPool = useMemo(
+    () => filterShows(upcoming, { comedianIds }),
+    [upcoming, comedianIds],
+  );
 
   const tripHits = useMemo(() => {
     if (!trip) return [];
@@ -113,13 +133,19 @@ export default function App() {
     }));
   }
 
-  const filterKey = `${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
-  const filtered = selectedIds.length > 0 || cityFilter.trim() !== "";
+  const filterKey = `${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}|${showingNewOnly ? "new" : "all"}`;
+  const filtered = selectedIds.length > 0 || cityFilter.trim() !== "" || showingNewOnly;
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
     setSelectedIds([]);
     setCityFilter("");
+    setJustNew(false);
+  }
+
+  function markSeen() {
+    setJustNew(false);
+    setState((prev) => advanceSeenShows(prev, today));
   }
 
   function clearAdded() {
@@ -142,6 +168,7 @@ export default function App() {
             showCounts={showCounts}
             totalNights={upcoming.length}
             totalCities={totalCities}
+            lastChecked={CATALOG_LAST_CHECKED}
             selectedIds={selectedIds}
             onToggle={toggleComedian}
             onClear={() => setSelectedIds([])}
@@ -153,6 +180,32 @@ export default function App() {
             }}
           />
           <main className="main">
+            {newShowIds.length > 0 ? (
+              <section className="update-strip" aria-label="New tour dates since your last visit">
+                <p className="update-summary">
+                  <strong>
+                    {newShowIds.length} new {newShowIds.length === 1 ? "night" : "nights"}
+                  </strong>{" "}
+                  since your last visit
+                </p>
+                <div className="update-actions">
+                  <button
+                    type="button"
+                    className="update-toggle"
+                    aria-pressed={showingNewOnly}
+                    onClick={() => setJustNew((prev) => !prev)}
+                  >
+                    {showingNewOnly ? "Show all" : `Just new (${newShowIds.length})`}
+                  </button>
+                  <span className="update-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <button type="button" className="update-dismiss" onClick={markSeen}>
+                    Mark seen
+                  </button>
+                </div>
+              </section>
+            ) : null}
             <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
             <Agenda
               shows={visibleShows}
@@ -164,6 +217,7 @@ export default function App() {
               filtered={filtered}
               onClearFilters={clearFilters}
               onRemove={removeShow}
+              newShowIds={newShowIdSet}
               filterKey={filterKey}
             />
             <TripChecker
@@ -178,8 +232,11 @@ export default function App() {
           </main>
           <footer className="foot">
             <p className="foot-note">
-              Dates come from each comedian’s own tour page or the venue’s listing and are
-              checked every week. If a time here disagrees with the venue, trust the venue.
+              Dates come from each comedian’s own tour page or the venue’s listing
+              {CATALOG_LAST_CHECKED
+                ? `, last checked ${formatCheckedDate(CATALOG_LAST_CHECKED)}`
+                : " and are checked every week"}
+              . If a time here disagrees with the venue, trust the venue.
             </p>
             <nav className="foot-links" aria-label="Tour dates by comedian">
               <h2>Tour dates by comedian</h2>

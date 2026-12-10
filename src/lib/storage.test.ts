@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { coordsForShow, findCity } from "./geo";
-import { hydrateJeffSeed, hydrateSeedShows } from "./storage";
+import {
+  advanceSeenShows,
+  hydrateJeffSeed,
+  hydrateSeedShows,
+  newSeedShowIds,
+  reconcileVisit,
+} from "./storage";
 import { SEED_SHOWS } from "./seedData";
 import type { StoredState } from "../types";
 import comedianShows from "../../data/shows.json";
@@ -1070,5 +1076,92 @@ describe("2026-12-07 weekly refresh", () => {
     assert.equal(at("sa-2027-05-22-sugar-land")?.time, "20:00");
     assert.equal(findCity("Grand Prairie, TX")?.city, "Grand Prairie");
     assert.equal(findCity("Bend, OR")?.city, "Bend");
+  });
+});
+
+describe("visit tracking and seed diffing", () => {
+  const DEC_7_ADDED = [
+    "rg-2027-05-11-manchester",
+    "rg-2027-10-21-london",
+    "rg-2027-10-22-london",
+    "rg-2027-10-23-london",
+    "ma-2027-03-25-raleigh",
+    "ma-2027-03-26-raleigh",
+    "ma-2027-03-27-raleigh",
+    "sa-2027-04-02-boston",
+    "sa-2027-04-03-washington",
+    "sa-2027-05-21-grand-prairie",
+    "sa-2027-05-22-sugar-land",
+    "sa-2027-06-04-atlanta",
+    "sa-2027-06-05-denver",
+    "sa-2027-06-18-bend",
+    "sa-2027-06-19-seattle",
+  ];
+
+  it("diffs newly added upcoming seed shows when migrating from a legacy snapshot", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: comedians.comedians,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    const detected = newSeedShowIds(hydrated, "2026-12-10");
+
+    assert.equal(detected.length, 15);
+    assert.deepEqual([...detected].sort(), [...DEC_7_ADDED].sort());
+    assert.equal(hydrated.lastVisitDate, "2026-12-10");
+  });
+
+  it("excludes past shows and user-added shows from newSeedShowIds", () => {
+    const legacy: StoredState = {
+      comedians: comedians.comedians,
+      shows: [
+        ...SEED_SHOWS.filter((show) => show.id !== "rg-2026-09-09-cambridge"),
+        {
+          id: "user-custom-night",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri",
+          venue: "Local Club",
+          city: "Austin",
+          date: "2027-08-01",
+          source: "user",
+        },
+      ],
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    assert.deepEqual(newSeedShowIds(hydrated, "2026-12-10"), []);
+  });
+
+  it("preserves unseen shows on same-day reload and advances seenShowIds on a later day", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: comedians.comedians,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    const sameDay = reconcileVisit(hydrated, "2026-12-10");
+    assert.equal(newSeedShowIds(sameDay, "2026-12-10").length, 15);
+
+    const nextDay = reconcileVisit(hydrated, "2026-12-11");
+    assert.deepEqual(newSeedShowIds(nextDay, "2026-12-11"), []);
+    assert.equal(nextDay.lastVisitDate, "2026-12-11");
+  });
+
+  it("clears new shows immediately when advanceSeenShows is called", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: comedians.comedians,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    assert.equal(newSeedShowIds(hydrated, "2026-12-10").length, 15);
+
+    const marked = advanceSeenShows(hydrated, "2026-12-10");
+    assert.deepEqual(newSeedShowIds(marked, "2026-12-10"), []);
+    assert.equal(marked.seenShowIds?.length, marked.shows.length);
   });
 });

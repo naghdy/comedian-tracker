@@ -18,6 +18,8 @@ type Props = {
   filtered: boolean;
   onClearFilters: () => void;
   onRemove: (id: string) => void;
+  /** Upcoming seed show IDs added since the visitor's prior session. */
+  newShowIds?: ReadonlySet<string>;
   /** Changes whenever the visible set is re-filtered, so the list can ease in. */
   filterKey: string;
 };
@@ -35,6 +37,7 @@ export function Agenda({
   filtered,
   onClearFilters,
   onRemove,
+  newShowIds,
   filterKey,
 }: Props) {
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
@@ -116,6 +119,7 @@ export function Agenda({
                             key={show.id}
                             show={show}
                             comedian={byId[show.comedianId]}
+                            isNew={Boolean(newShowIds?.has(show.id))}
                             onRemove={onRemove}
                           />
                         ))}

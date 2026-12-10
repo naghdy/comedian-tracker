@@ -41,4 +41,6 @@ export type TripQuery = {
 export type StoredState = {
   comedians: Comedian[];
   shows: Show[];
+  seenShowIds?: string[];
+  lastVisitDate?: string;
 };

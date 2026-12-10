@@ -6,13 +6,14 @@ import { formatTime, placeLabel, tourTitle } from "../lib/display";
 type Props = {
   show: Show;
   comedian?: Comedian;
+  isNew?: boolean;
   onRemove?: (id: string) => void;
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One night in the listings: who, the tour, where, when, and the ticket link. */
-export function ShowRow({ show, comedian, onRemove }: Props) {
+export function ShowRow({ show, comedian, isNew, onRemove }: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
@@ -27,6 +28,7 @@ export function ShowRow({ show, comedian, onRemove }: Props) {
     >
       <p className="row-who">
         <span className="row-name">{name}</span>
+        {isNew ? <span className="tag">New</span> : null}
         {tour ? <span className="row-tour">{tour}</span> : null}
         {show.sample ? <span className="tag">Sample</span> : null}
         {show.source === "user" ? <span className="tag">Added by you</span> : null}

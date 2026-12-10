@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import type { Comedian, StoredState } from "../types";
+import type { Comedian, Show, StoredState } from "../types";
+import { todayISO } from "./filters";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
-const KEY = "comedian-tracker:v23";
+const KEY = "comedian-tracker:v24";
 const LEGACY_KEYS = [
+  "comedian-tracker:v23",
   "comedian-tracker:v22",
   "comedian-tracker:v21",
   "comedian-tracker:v20",
@@ -37,7 +39,12 @@ const STALE_TOUR_URLS = [
 const seed: StoredState = {
   comedians: SEED_COMEDIANS,
   shows: SEED_SHOWS,
+  seenShowIds: SEED_SHOWS.map((show) => show.id),
 };
+
+function isSeedShow(show: Show) {
+  return show.source !== "user" && show.source !== "lookup";
+}
 
 function matchRoster(state: StoredState, seedComedian: Comedian) {
   return state.comedians.find(
@@ -53,7 +60,14 @@ function pickTourUrl(existing: string | undefined, seedUrl: string | undefined) 
   return existing;
 }
 
-export function hydrateSeedShows(state: StoredState): StoredState {
+export function hydrateSeedShows(
+  state: StoredState,
+  today: string = todayISO(),
+): StoredState {
+  const priorIds = new Set<string>([
+    ...(state.seenShowIds ?? []),
+    ...state.shows.map((show) => show.id),
+  ]);
   let comedians = [...state.comedians];
   let shows = [...state.shows];
 
@@ -91,11 +105,69 @@ export function hydrateSeedShows(state: StoredState): StoredState {
     );
   }
 
-  return { comedians, shows };
+  const newIds = new Set(
+    shows
+      .filter((show) => isSeedShow(show) && show.date >= today && !priorIds.has(show.id))
+      .map((show) => show.id),
+  );
+  const seenShowIds = shows
+    .filter((show) => !newIds.has(show.id))
+    .map((show) => show.id);
+
+  return {
+    comedians,
+    shows,
+    seenShowIds,
+    lastVisitDate: today,
+  };
 }
 
 /** @deprecated Use hydrateSeedShows */
 export const hydrateJeffSeed = hydrateSeedShows;
+
+/** Upcoming seed show IDs not yet in `state.seenShowIds`. */
+export function newSeedShowIds(
+  state: StoredState,
+  today: string = todayISO(),
+): string[] {
+  if (!state.seenShowIds) return [];
+  const seen = new Set(state.seenShowIds);
+  return state.shows
+    .filter((show) => isSeedShow(show) && show.date >= today && !seen.has(show.id))
+    .map((show) => show.id);
+}
+
+/** Marks every current show as seen and records today's visit date. */
+export function advanceSeenShows(
+  state: StoredState,
+  today: string = todayISO(),
+): StoredState {
+  return {
+    ...state,
+    seenShowIds: state.shows.map((show) => show.id),
+    lastVisitDate: today,
+  };
+}
+
+/**
+ * On a later day, advance `seenShowIds` automatically so previously-flagged
+ * shows do not stay marked new across separate visits.
+ */
+export function reconcileVisit(
+  state: StoredState,
+  today: string = todayISO(),
+): StoredState {
+  if (!state.seenShowIds) {
+    return advanceSeenShows(state, today);
+  }
+  if (state.lastVisitDate && state.lastVisitDate < today) {
+    return advanceSeenShows(state, today);
+  }
+  if (!state.lastVisitDate) {
+    return { ...state, lastVisitDate: today };
+  }
+  return state;
+}
 
 function parseState(raw: string | null): StoredState | null {
   if (!raw) return null;
@@ -104,10 +176,19 @@ function parseState(raw: string | null): StoredState | null {
     if (!Array.isArray(parsed.comedians) || !Array.isArray(parsed.shows)) {
       return null;
     }
-    return {
+    const next: StoredState = {
       comedians: parsed.comedians,
       shows: parsed.shows,
     };
+    if (Array.isArray(parsed.seenShowIds)) {
+      next.seenShowIds = parsed.seenShowIds.filter(
+        (id): id is string => typeof id === "string",
+      );
+    }
+    if (typeof parsed.lastVisitDate === "string") {
+      next.lastVisitDate = parsed.lastVisitDate;
+    }
+    return next;
   } catch {
     return null;
   }
@@ -131,19 +212,26 @@ function writeKey(key: string, value: string) {
   }
 }
 
-function load(): StoredState {
+function initialSeed(today: string = todayISO()): StoredState {
+  return {
+    ...structuredClone(seed),
+    lastVisitDate: today,
+  };
+}
+
+function load(today: string = todayISO()): StoredState {
   const current = parseState(readKey(KEY));
-  if (current) return current;
+  if (current) return reconcileVisit(current, today);
   for (const legacyKey of LEGACY_KEYS) {
     const legacy = parseState(readKey(legacyKey));
-    if (legacy) return hydrateSeedShows(legacy);
+    if (legacy) return hydrateSeedShows(legacy, today);
   }
-  return structuredClone(seed);
+  return initialSeed(today);
 }
 
 export function useTrackerState() {
   const [state, setState] = useState<StoredState>(() =>
-    typeof window === "undefined" ? seed : load(),
+    typeof window === "undefined" ? initialSeed() : load(),
   );
 
   useEffect(() => {
@@ -154,7 +242,7 @@ export function useTrackerState() {
 }
 
 export function resetSeed(): StoredState {
-  const next = structuredClone(seed);
+  const next = initialSeed();
   writeKey(KEY, JSON.stringify(next));
   return next;
 }

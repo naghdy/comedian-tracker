@@ -12,8 +12,10 @@ import {
   hydrateSeedShows,
   LEGACY_KEYS,
   load,
+  pruneLegacyKeys,
   resetSeed,
   STORAGE_KEY,
+  writeKey,
 } from "./storage";
 import type { Show, StoredState } from "../types";
 
@@ -577,5 +579,264 @@ describe("load() and resetSeed()", () => {
     assert.equal(persisted.seedHash, SEED_HASH);
     assert.equal(persisted.shows.length, SEED_SHOWS.length);
     assert.equal(localStorage.getItem(THEME_KEY), "light");
+  });
+});
+
+function createMockStorage(initial: Record<string, string> = {}, maxBytes?: number) {
+  const entries = new Map<string, string>(Object.entries(initial));
+  const usedBytes = () => {
+    let total = 0;
+    for (const [k, v] of entries) {
+      total += (k.length + v.length) * 2;
+    }
+    return total;
+  };
+  let setAttempts = 0;
+
+  const storage: Storage & { getSetAttempts: () => number; keys: () => string[] } = {
+    get length() {
+      return entries.size;
+    },
+    clear() {
+      entries.clear();
+    },
+    getItem(key: string) {
+      return entries.has(key) ? (entries.get(key) ?? null) : null;
+    },
+    key(index: number) {
+      return Array.from(entries.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      entries.delete(key);
+    },
+    setItem(key: string, value: string) {
+      setAttempts += 1;
+      if (maxBytes !== undefined) {
+        const previous = entries.has(key) ? (key.length + (entries.get(key)?.length ?? 0)) * 2 : 0;
+        const nextBytes = usedBytes() - previous + (key.length + value.length) * 2;
+        if (nextBytes > maxBytes) {
+          const err = new Error("QuotaExceededError");
+          err.name = "QuotaExceededError";
+          throw err;
+        }
+      }
+      entries.set(key, String(value));
+    },
+    getSetAttempts: () => setAttempts,
+    keys: () => Array.from(entries.keys()).sort(),
+  };
+
+  return storage;
+}
+
+describe("localStorage legacy key pruning", () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+
+  const installStorage = (mock: Storage) => {
+    Object.defineProperty(globalThis, "localStorage", {
+      value: mock,
+      configurable: true,
+      writable: true,
+    });
+  };
+
+  afterEach(() => {
+    if (originalDescriptor) {
+      Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+    } else {
+      delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
+  });
+
+  it("removes LEGACY_KEYS and older versioned snapshot keys while keeping active key, theme, and unrelated keys", () => {
+    const mock = createMockStorage({
+      [STORAGE_KEY]: '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v23": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v22": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v10": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v4": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v3": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:v1": '{"comedians":[],"shows":[]}',
+      "comedian-tracker:theme": "light",
+      "comedian-tracker:v23-backup": "keep-me",
+      "other-app:v1": "unrelated",
+    });
+    installStorage(mock);
+
+    pruneLegacyKeys(STORAGE_KEY);
+
+    assert.deepEqual(mock.keys(), [
+      STORAGE_KEY,
+      "comedian-tracker:theme",
+      "comedian-tracker:v23-backup",
+      "other-app:v1",
+    ]);
+    assert.equal(mock.getItem("comedian-tracker:theme"), "light");
+    assert.equal(mock.getItem("other-app:v1"), "unrelated");
+  });
+
+  it("prunes legacy keys on a normal writeKey call", () => {
+    const mock = createMockStorage({
+      "comedian-tracker:v23": "old-v23",
+      "comedian-tracker:v22": "old-v22",
+      "comedian-tracker:v19": "old-v19",
+      "comedian-tracker:v2": "old-v2",
+      "comedian-tracker:theme": "dark",
+    });
+    installStorage(mock);
+
+    writeKey(STORAGE_KEY, '{"comedians":[],"shows":[]}');
+
+    assert.deepEqual(mock.keys(), [
+      STORAGE_KEY,
+      "comedian-tracker:theme",
+    ]);
+    assert.equal(mock.getItem(STORAGE_KEY), '{"comedians":[],"shows":[]}');
+    assert.equal(mock.getItem("comedian-tracker:theme"), "dark");
+    assert.equal(mock.getSetAttempts(), 1);
+  });
+
+  it("recovers from QuotaExceededError by pruning legacy keys and retrying once", () => {
+    const legacyPayload = "x".repeat(600);
+    const activePayload = JSON.stringify({ comedians: [], shows: [] });
+    // Enough quota for activePayload + theme, but not when legacy snapshots are still present.
+    const maxBytes = (STORAGE_KEY.length + activePayload.length + 100) * 2;
+    const mock = createMockStorage(
+      {
+        "comedian-tracker:v23": legacyPayload,
+        "comedian-tracker:v22": legacyPayload,
+        "comedian-tracker:v21": legacyPayload,
+        "comedian-tracker:v2": legacyPayload,
+        "comedian-tracker:theme": "light",
+      },
+      maxBytes,
+    );
+    installStorage(mock);
+
+    writeKey(STORAGE_KEY, activePayload);
+
+    assert.equal(mock.getSetAttempts(), 2);
+    assert.equal(mock.getItem(STORAGE_KEY), activePayload);
+    assert.equal(mock.getItem("comedian-tracker:theme"), "light");
+    assert.deepEqual(mock.keys(), [
+      STORAGE_KEY,
+      "comedian-tracker:theme",
+    ]);
+  });
+
+  it("preserves user and lookup shows when migrating from a legacy key and pruning old snapshots", () => {
+    const legacySnapshot: StoredState = {
+      comedians: [
+        {
+          id: "jeff-arcuri",
+          name: "Jeff Arcuri",
+          color: "#fff",
+        },
+      ],
+      shows: [
+        {
+          id: "user-saved-show",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri",
+          venue: "Local Club",
+          city: "Austin",
+          date: "2027-02-14",
+          source: "user",
+        },
+        {
+          id: "lookup-saved-show",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri Live",
+          venue: "Lookup Theatre",
+          city: "Chicago",
+          date: "2027-03-10",
+          source: "lookup",
+        },
+      ],
+    };
+    const mock = createMockStorage({
+      "comedian-tracker:v22": JSON.stringify(legacySnapshot),
+      "comedian-tracker:v18": JSON.stringify({ comedians: [], shows: [] }),
+      "comedian-tracker:v3": JSON.stringify({ comedians: [], shows: [] }),
+      "comedian-tracker:theme": "light",
+    });
+    installStorage(mock);
+
+    const migrated = load();
+    assert.equal(
+      migrated.shows.some((show) => show.id === "user-saved-show" && show.source === "user"),
+      true,
+    );
+    assert.equal(
+      migrated.shows.some((show) => show.id === "lookup-saved-show" && show.source === "lookup"),
+      true,
+    );
+
+    assert.deepEqual(mock.keys(), [
+      STORAGE_KEY,
+      "comedian-tracker:theme",
+    ]);
+    const persisted = JSON.parse(mock.getItem(STORAGE_KEY) ?? "{}") as StoredState;
+    assert.equal(persisted.seedHash, SEED_HASH);
+    assert.equal(
+      persisted.shows.some((show) => show.id === "user-saved-show" && show.source === "user"),
+      true,
+    );
+    assert.equal(
+      persisted.shows.some((show) => show.id === "lookup-saved-show" && show.source === "lookup"),
+      true,
+    );
+    assert.equal(mock.getItem("comedian-tracker:theme"), "light");
+  });
+
+  it("prunes leftover legacy keys during resetSeed while keeping theme", () => {
+    const mock = createMockStorage({
+      "comedian-tracker:v23": "old-v23",
+      "comedian-tracker:v22": "old-v22",
+      "comedian-tracker:v4": "old-v4",
+      "comedian-tracker:v1": "old-v1",
+      "comedian-tracker:theme": "light",
+    });
+    installStorage(mock);
+
+    const next = resetSeed();
+
+    assert.equal(next.shows.length, SEED_SHOWS.length);
+    assert.deepEqual(mock.keys(), [
+      STORAGE_KEY,
+      "comedian-tracker:theme",
+    ]);
+    assert.equal(mock.getItem("comedian-tracker:theme"), "light");
+  });
+
+  it("falls back silently when storage throws in private or blocked mode", () => {
+    const blockedStorage: Storage = {
+      get length(): number {
+        throw new Error("SecurityError");
+      },
+      clear() {
+        throw new Error("SecurityError");
+      },
+      getItem() {
+        throw new Error("SecurityError");
+      },
+      key() {
+        throw new Error("SecurityError");
+      },
+      removeItem() {
+        throw new Error("SecurityError");
+      },
+      setItem() {
+        throw new Error("SecurityError");
+      },
+    };
+    installStorage(blockedStorage);
+
+    assert.doesNotThrow(() => pruneLegacyKeys(STORAGE_KEY));
+    assert.doesNotThrow(() => writeKey(STORAGE_KEY, "{}"));
+    const loaded = load();
+    assert.equal(loaded.shows.length, SEED_SHOWS.length);
+    const reset = resetSeed();
+    assert.equal(reset.shows.length, SEED_SHOWS.length);
   });
 });

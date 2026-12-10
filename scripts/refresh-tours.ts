@@ -6,28 +6,20 @@
  * Usage:
  *   npm run refresh-tours
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Show } from "../src/types.ts";
 import { parseVenueNights } from "../src/lib/parseVenueHtml.ts";
 import { parseLayloDrop } from "../src/lib/parseLaylo.ts";
+import {
+  isShowFileName,
+  keyOf,
+  mergeLayloShows,
+  validateSeedShows,
+} from "../src/lib/refreshTours.ts";
 import venuePages from "../data/venue-pages.json";
 import layloDrops from "../data/laylo-drops.json";
-
-type Show = {
-  id: string;
-  comedianId: string;
-  title?: string;
-  venue?: string;
-  city: string;
-  region?: string;
-  country?: string;
-  date: string;
-  time?: string;
-  ticketUrl?: string;
-  sample?: boolean;
-  source?: string;
-};
 
 type ShowsFile = {
   generatedAt?: string;
@@ -46,9 +38,10 @@ type VenuePage = {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const showsPath = resolve(root, "data/shows.json");
-const jeffPath = resolve(root, "data/jeff-arcuri-shows.json");
-const comediansPath = resolve(root, "data/comedians.json");
+const dataDir = resolve(root, "data");
+const showsPath = resolve(dataDir, "shows.json");
+const jeffPath = resolve(dataDir, "jeff-arcuri-shows.json");
+const comediansPath = resolve(dataDir, "comedians.json");
 
 function slug(value: string) {
   return value
@@ -67,26 +60,78 @@ function showId(show: Pick<Show, "comedianId" | "date" | "city">) {
   return `${show.comedianId}-${show.date}-${slug(show.city)}`;
 }
 
-function keyOf(show: Pick<Show, "comedianId" | "date" | "venue" | "city">) {
-  return [show.comedianId, show.date, (show.venue ?? "").toLowerCase(), show.city.toLowerCase()].join("|");
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_HTML_BYTES = 5 * 1024 * 1024;
+const MAX_LAYLO_JSON_BYTES = 1 * 1024 * 1024;
+
+async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      await response.body?.cancel();
+      throw new Error(`Response too large (${contentLength} bytes > ${maxBytes} byte limit)`);
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new Error(`Response exceeded ${maxBytes} byte limit`);
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error(`Response exceeded ${maxBytes} byte limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
 }
 
 async function fetchPage(url: string) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       Accept: "text/html",
       "User-Agent": "comedian-tracker/1.0 (tour refresh; +https://github.com/naghdy/comedian-tracker)",
     },
   });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  return response.text();
+  return readTextWithLimit(response, MAX_HTML_BYTES);
+}
+
+async function fetchLayloJson(url: string): Promise<unknown> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: {
+      Accept: "application/json",
+    },
+  });
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  const text = await readTextWithLimit(response, MAX_LAYLO_JSON_BYTES);
+  return JSON.parse(text) as unknown;
 }
 
 async function scrapeLaylo() {
   const found: Show[] = [];
   for (const drop of layloDrops as { comedianId: string; url: string; name: string }[]) {
     try {
-      const json = await (await fetch(drop.url)).json();
+      const json = await fetchLayloJson(drop.url);
       const nights = parseLayloDrop(json);
       console.log(`  Laylo ${drop.name}: ${nights.map((n) => n.date).join(", ")}`);
       for (const night of nights) {
@@ -182,10 +227,14 @@ async function main() {
 
   if (schulzLaylo.length) {
     // Official homepage embed is the Schulz source of truth (TM/LN miss most nights).
+    const existingSchulz = data.shows.filter(
+      (s) => s.comedianId === "andrew-schulz",
+    );
+    const mergedSchulz = mergeLayloShows(existingSchulz, schulzLaylo);
     const without = data.shows.filter((s) => s.comedianId !== "andrew-schulz");
     const insertAt = data.shows.findIndex((s) => s.comedianId === "andrew-schulz");
     const at = insertAt === -1 ? without.length : insertAt;
-    data.shows = [...without.slice(0, at), ...schulzLaylo, ...without.slice(at)];
+    data.shows = [...without.slice(0, at), ...mergedSchulz, ...without.slice(at)];
     data.generatedAt = new Date().toISOString().slice(0, 10);
     writeFileSync(showsPath, `${JSON.stringify(data, null, 2)}\n`);
   }
@@ -195,41 +244,31 @@ async function main() {
     writeFileSync(jeffPath, `${JSON.stringify(jeff, null, 2)}\n`);
   }
 
-  const shows = [...data.shows, ...jeff.shows];
+  const showFiles = readdirSync(dataDir).filter(isShowFileName).sort();
+  const shows = showFiles.flatMap((file) => {
+    const parsed = JSON.parse(
+      readFileSync(resolve(dataDir, file), "utf8"),
+    ) as ShowsFile;
+    return parsed.shows;
+  });
   const ids = new Set(comedians.comedians.map((c) => c.id));
-  const missingComedian = shows.filter((s) => !ids.has(s.comedianId));
-  const missingFields = shows.filter(
-    (s) => !s.id || !s.comedianId || !s.city || !s.date,
-  );
+  const validation = validateSeedShows(shows, ids);
   const samples = shows.filter((s) => s.sample || s.source === "sample");
-  const schulzNights = shows.filter((s) => s.comedianId === "andrew-schulz");
-  const seenIds = new Set<string>();
-  const duplicateIds: string[] = [];
-  for (const s of shows) {
-    if (seenIds.has(s.id)) duplicateIds.push(s.id);
-    seenIds.add(s.id);
-  }
 
   console.log(`shows.json generatedAt: ${data.generatedAt ?? "(none)"}`);
-  console.log(`Seed shows: ${shows.length}`);
+  console.log(`Seed shows: ${shows.length} (${showFiles.length} files)`);
   console.log(`Sample / placeholder shows: ${samples.length}`);
-  console.log(`Andrew Schulz nights: ${schulzNights.length}`);
+  console.log(`Andrew Schulz nights: ${validation.schulzCount}`);
   console.log(`Comedians with at least one show:`);
   for (const c of comedians.comedians) {
     const n = shows.filter((s) => s.comedianId === c.id).length;
     console.log(`  - ${c.name}: ${n}`);
   }
 
-  if (missingComedian.length || missingFields.length || duplicateIds.length) {
+  if (!validation.ok) {
     console.error("\nValidation failed.");
-    if (missingComedian.length) {
-      console.error("Unknown comedianId:", missingComedian.map((s) => s.id));
-    }
-    if (missingFields.length) {
-      console.error("Incomplete rows:", missingFields.map((s) => s.id));
-    }
-    if (duplicateIds.length) {
-      console.error("Duplicate show ids:", duplicateIds);
+    for (const error of validation.errors) {
+      console.error(`  - ${error}`);
     }
     process.exit(1);
   }

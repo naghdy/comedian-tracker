@@ -118,6 +118,8 @@ function parseState(raw: string | null): StoredState | null {
   }
 }
 
+const SNAPSHOT_KEY_PATTERN = /^comedian-tracker:v\d+$/;
+
 // Storage can throw (private windows, blocked site data); the tracker still
 // works from the seed in that case, it just won't remember changes.
 function readKey(key: string) {
@@ -128,7 +130,46 @@ function readKey(key: string) {
   }
 }
 
-function writeKey(key: string, value: string) {
+function removeKey(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function pruneLegacyKeys(activeKey = STORAGE_KEY) {
+  const keysToRemove = new Set<string>(
+    LEGACY_KEYS.filter((legacyKey) => legacyKey !== activeKey),
+  );
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const candidate = localStorage.key(i);
+      if (
+        candidate &&
+        candidate !== activeKey &&
+        SNAPSHOT_KEY_PATTERN.test(candidate)
+      ) {
+        keysToRemove.add(candidate);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  for (const key of keysToRemove) {
+    removeKey(key);
+  }
+}
+
+export function writeKey(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+    pruneLegacyKeys(key);
+    return;
+  } catch {
+    /* retry once after pruning superseded snapshots */
+  }
+  pruneLegacyKeys(key);
   try {
     localStorage.setItem(key, value);
   } catch {

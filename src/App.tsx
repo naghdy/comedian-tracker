@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
-
-const loadMotionFeatures = () =>
-  import("./lib/motionFeatures").then((mod) => mod.default);
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Roster } from "./components/Roster";
 import { TripChecker } from "./components/TripChecker";
-import { ShowMap } from "./components/ShowMap";
+import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { restoreFocus } from "./lib/focus";
+import { loadMotionFeaturesWithFallback } from "./lib/resilience";
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -24,30 +24,85 @@ import {
   upcomingShows,
 } from "./lib/filters";
 import { SEED_COMEDIANS } from "./lib/seedData";
+import { parseUrlState, serializeUrlState } from "./lib/urlState";
 import type { Show, TripQuery } from "./types";
 
-/** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
-function comedianFromUrl(): string[] {
-  if (typeof window === "undefined") return [];
-  const id = new URLSearchParams(window.location.search).get("comedian");
-  return id && SEED_COMEDIANS.some((c) => c.id === id) ? [id] : [];
-}
+const loadMotionFeatures = () =>
+  loadMotionFeaturesWithFallback(() =>
+    import("./lib/motionFeatures").then((mod) => mod.default),
+  );
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
 
 export default function App() {
   const [state, setState] = useTrackerState();
+  const validComedianIds = useMemo(
+    () => new Set(state.comedians.map((c) => c.id)),
+    [state.comedians],
+  );
+  const [initialUrl] = useState(() =>
+    typeof window === "undefined"
+      ? { selectedIds: [], cityFilter: "", trip: null }
+      : parseUrlState(window.location.search, validComedianIds),
+  );
   const [theme, setTheme] = useState<Theme>(() =>
     typeof window === "undefined" ? "dark" : readTheme(),
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(comedianFromUrl);
-  const [cityFilter, setCityFilter] = useState("");
-  const [trip, setTrip] = useState<TripQuery | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialUrl.selectedIds);
+  const [cityFilter, setCityFilter] = useState(initialUrl.cityFilter);
+  const [trip, setTrip] = useState<TripQuery | null>(initialUrl.trip);
   const [formOpen, setFormOpen] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
+  const addShowTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (!formOpen || !app) return;
+
+    const siblings = Array.from(app.children).filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.getAttribute("role") !== "dialog",
+    );
+    for (const el of siblings) {
+      el.inert = true;
+    }
+
+    return () => {
+      for (const el of siblings) {
+        el.inert = false;
+      }
+      restoreFocus(addShowTriggerRef.current);
+    };
+  }, [formOpen]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextSearch = serializeUrlState(
+      { selectedIds, cityFilter, trip },
+      window.location.search,
+    );
+    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, [selectedIds, cityFilter, trip]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    function handlePopState() {
+      const parsed = parseUrlState(window.location.search, validComedianIds);
+      setSelectedIds(parsed.selectedIds);
+      setCityFilter(parsed.cityFilter);
+      setTrip(parsed.trip);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [validComedianIds]);
 
   // Past nights stay in storage but are hidden everywhere: map, agenda,
   // trip checker and roster counts all start from today.
@@ -133,7 +188,7 @@ export default function App() {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <div className="app">
+        <div className="app" ref={appRef}>
           <a className="skip-link" href="#listings">
             Skip to the listings
           </a>
@@ -153,7 +208,17 @@ export default function App() {
             }}
           />
           <main className="main">
-            <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+            <ErrorBoundary
+              fallback={
+                <section className="map-section" aria-label="Map of upcoming nights">
+                  <MapFallback title="The map didn’t load">
+                    <p>Every night is still in the listings below.</p>
+                  </MapFallback>
+                </section>
+              }
+            >
+              <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+            </ErrorBoundary>
             <Agenda
               shows={visibleShows}
               cityPool={cityPool}
@@ -194,7 +259,12 @@ export default function App() {
               </ul>
             </nav>
             <p className="foot-tools">
-              <button type="button" className="text-btn" onClick={() => setFormOpen(true)}>
+              <button
+                ref={addShowTriggerRef}
+                type="button"
+                className="text-btn"
+                onClick={() => setFormOpen(true)}
+              >
                 Add a night you know about
               </button>
               {addedByVisitor ? (
@@ -212,6 +282,7 @@ export default function App() {
               <ShowForm
                 key="add-show"
                 comedians={state.comedians}
+                returnFocusTo={addShowTriggerRef}
                 onClose={() => setFormOpen(false)}
                 onSave={addShow}
               />

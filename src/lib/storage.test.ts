@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { coordsForShow, findCity } from "./geo";
-import { hydrateJeffSeed, hydrateSeedShows } from "./storage";
-import { SEED_SHOWS } from "./seedData";
-import type { StoredState } from "../types";
+import {
+  DELTA_KEY,
+  LEGACY_KEYS,
+  evictLegacyKeys,
+  hydrateJeffSeed,
+  hydrateSeedShows,
+  isValidShow,
+  load,
+  parseDeltaShows,
+  parseState,
+  persistDeltaShows,
+  writeKey,
+} from "./storage";
+import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
+import type { Show, StoredState } from "../types";
 import comedianShows from "../../data/shows.json";
 import jeffArcuriShows from "../../data/jeff-arcuri-shows.json";
 import chrisDeliaShows from "../../data/chris-delia-shows.json";
@@ -1070,5 +1082,354 @@ describe("2026-12-07 weekly refresh", () => {
     assert.equal(at("sa-2027-05-22-sugar-land")?.time, "20:00");
     assert.equal(findCity("Grand Prairie, TX")?.city, "Grand Prairie");
     assert.equal(findCity("Bend, OR")?.city, "Bend");
+  });
+});
+
+class MemoryStorage implements Storage {
+  private map = new Map<string, string>();
+  setItemHook?: (key: string, value: string, store: Map<string, string>) => void;
+
+  get length() {
+    return this.map.size;
+  }
+
+  clear() {
+    this.map.clear();
+  }
+
+  getItem(key: string) {
+    return this.map.has(key) ? this.map.get(key)! : null;
+  }
+
+  key(index: number) {
+    return [...this.map.keys()][index] ?? null;
+  }
+
+  removeItem(key: string) {
+    this.map.delete(key);
+  }
+
+  setItem(key: string, value: string) {
+    if (this.setItemHook) {
+      this.setItemHook(key, value, this.map);
+      return;
+    }
+    this.map.set(key, String(value));
+  }
+
+  keys() {
+    return [...this.map.keys()];
+  }
+}
+
+function withMockStorage(fn: (storage: MemoryStorage) => void) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const mock = new MemoryStorage();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    writable: true,
+    value: mock,
+  });
+  try {
+    fn(mock);
+  } finally {
+    if (previous) {
+      Object.defineProperty(globalThis, "localStorage", previous);
+    } else {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  }
+}
+
+const VALID_USER_SHOW: Show = {
+  id: "user-2027-01-15-austin",
+  comedianId: "jeff-arcuri",
+  title: "Jeff Arcuri",
+  venue: "Paramount Theatre",
+  city: "Austin",
+  region: "TX",
+  country: "US",
+  date: "2027-01-15",
+  time: "19:30",
+  source: "user",
+};
+
+const VALID_LOOKUP_SHOW: Show = {
+  id: "lookup-2027-02-20-seattle",
+  comedianId: "dave-chappelle",
+  title: "Dave Chappelle Live",
+  venue: "Moore Theatre",
+  city: "Seattle",
+  date: "2027-02-20",
+  source: "lookup",
+  lat: 47.6114,
+  lng: -122.3419,
+};
+
+describe("delta persistence and overlay", () => {
+  it("leaves zero storage keys for a first-time visitor with no added shows", () => {
+    withMockStorage((storage) => {
+      const state = load();
+      assert.equal(state.comedians.length, SEED_COMEDIANS.length);
+      assert.equal(state.shows.length, SEED_SHOWS.length);
+      assert.deepEqual(storage.keys(), []);
+
+      assert.equal(persistDeltaShows(state.shows), true);
+      assert.deepEqual(storage.keys(), []);
+    });
+  });
+
+  it("writes only user and lookup shows to the delta key and removes it when empty", () => {
+    withMockStorage((storage) => {
+      const mixed: Show[] = [
+        SEED_SHOWS[0]!,
+        VALID_USER_SHOW,
+        VALID_LOOKUP_SHOW,
+        {
+          id: "sample-1",
+          comedianId: "jeff-arcuri",
+          title: "Sample",
+          venue: "Club",
+          city: "Boston",
+          date: "2027-03-01",
+          source: "sample",
+        },
+      ];
+
+      assert.equal(persistDeltaShows(mixed), true);
+      assert.deepEqual(storage.keys(), [DELTA_KEY]);
+
+      const stored = JSON.parse(storage.getItem(DELTA_KEY)!) as Show[];
+      assert.deepEqual(
+        stored.map((s) => s.id),
+        [VALID_USER_SHOW.id, VALID_LOOKUP_SHOW.id],
+      );
+
+      const reloaded = load();
+      assert.equal(reloaded.shows.length, SEED_SHOWS.length + 2);
+      assert.equal(
+        reloaded.shows.some((s) => s.id === VALID_USER_SHOW.id),
+        true,
+      );
+      assert.equal(
+        reloaded.shows.some((s) => s.id === VALID_LOOKUP_SHOW.id),
+        true,
+      );
+
+      assert.equal(persistDeltaShows(SEED_SHOWS), true);
+      assert.equal(storage.getItem(DELTA_KEY), null);
+      assert.deepEqual(storage.keys(), []);
+    });
+  });
+});
+
+describe("one-time legacy migration and eviction", () => {
+  it("migrates user and lookup shows from v23..v4, deletes all legacy keys, and preserves theme", () => {
+    withMockStorage((storage) => {
+      storage.setItem("comedian-tracker:theme", "light");
+      for (const key of LEGACY_KEYS) {
+        storage.setItem(
+          key,
+          JSON.stringify({
+            comedians: [{ id: "old-jeff", name: "Jeff Arcuri", color: "#fff" }],
+            shows: [
+              {
+                id: "stale-listed",
+                comedianId: "old-jeff",
+                title: "Old Tour",
+                venue: "Old Club",
+                city: "Nowhere",
+                date: "2026-01-01",
+                source: "listed",
+              },
+            ],
+          }),
+        );
+      }
+
+      storage.setItem(
+        "comedian-tracker:v23",
+        JSON.stringify({
+          comedians: [{ id: "old-jeff", name: "Jeff Arcuri", color: "#fff" }],
+          shows: [
+            {
+              id: "stale-listed",
+              comedianId: "old-jeff",
+              title: "Old Tour",
+              venue: "Old Club",
+              city: "Nowhere",
+              date: "2026-01-01",
+              source: "listed",
+            },
+            { ...VALID_USER_SHOW, comedianId: "old-jeff" },
+            VALID_LOOKUP_SHOW,
+          ],
+        }),
+      );
+
+      const loaded = load();
+      assert.equal(loaded.comedians.length, SEED_COMEDIANS.length);
+      assert.equal(loaded.shows.length, SEED_SHOWS.length + 2);
+      assert.equal(
+        loaded.shows.some((s) => s.id === "stale-listed"),
+        false,
+      );
+      const migratedUser = loaded.shows.find((s) => s.id === VALID_USER_SHOW.id);
+      assert.equal(migratedUser?.comedianId, "jeff-arcuri");
+      assert.equal(
+        loaded.shows.some((s) => s.id === VALID_LOOKUP_SHOW.id),
+        true,
+      );
+
+      for (const key of LEGACY_KEYS) {
+        assert.equal(storage.getItem(key), null, `${key} should be removed`);
+      }
+      assert.equal(storage.getItem("comedian-tracker:theme"), "light");
+      assert.notEqual(storage.getItem(DELTA_KEY), null);
+    });
+  });
+
+  it("removes all legacy keys and writes no delta key when legacy snapshots have no user/lookup shows", () => {
+    withMockStorage((storage) => {
+      storage.setItem("comedian-tracker:theme", "dark");
+      storage.setItem(
+        "comedian-tracker:v20",
+        JSON.stringify({ comedians: SEED_COMEDIANS, shows: SEED_SHOWS }),
+      );
+      storage.setItem(
+        "comedian-tracker:v4",
+        JSON.stringify({ comedians: [], shows: [] }),
+      );
+
+      const loaded = load();
+      assert.equal(loaded.shows.length, SEED_SHOWS.length);
+      assert.deepEqual(storage.keys(), ["comedian-tracker:theme"]);
+    });
+  });
+
+  it("evictLegacyKeys removes versioned keys while preserving theme and delta key", () => {
+    withMockStorage((storage) => {
+      storage.setItem("comedian-tracker:theme", "light");
+      storage.setItem(DELTA_KEY, JSON.stringify([VALID_USER_SHOW]));
+      storage.setItem("comedian-tracker:v23", "{}");
+      storage.setItem("comedian-tracker:v4", "{}");
+      storage.setItem("comedian-tracker:v99", "{}");
+
+      evictLegacyKeys();
+      assert.deepEqual(storage.keys().sort(), [
+        "comedian-tracker:theme",
+        DELTA_KEY,
+      ]);
+    });
+  });
+});
+
+describe("runtime validation of malformed stored items", () => {
+  it("drops null, missing city/date, invalid date, invalid source, and bad optional types", () => {
+    const rawShows = [
+      null,
+      "not-an-object",
+      [],
+      { ...VALID_USER_SHOW, id: "   " },
+      { ...VALID_USER_SHOW, city: undefined },
+      { ...VALID_USER_SHOW, date: undefined },
+      { ...VALID_USER_SHOW, date: "12/10/2026" },
+      { ...VALID_USER_SHOW, source: "bogus" },
+      { ...VALID_USER_SHOW, lat: "47.6" },
+      { ...VALID_USER_SHOW, lng: Number.NaN },
+      { ...VALID_USER_SHOW, sample: "true" },
+      { ...VALID_USER_SHOW, region: 123 },
+      VALID_USER_SHOW,
+      VALID_LOOKUP_SHOW,
+    ];
+
+    assert.equal(isValidShow(null), false);
+    assert.equal(isValidShow(VALID_USER_SHOW), true);
+
+    const parsedState = parseState(
+      JSON.stringify({
+        comedians: [null, { id: "", name: "Bad" }, { id: "jeff-arcuri", name: "Jeff Arcuri", color: "#fff" }],
+        shows: rawShows,
+      }),
+    );
+    assert.ok(parsedState);
+    assert.equal(parsedState.comedians.length, 1);
+    assert.deepEqual(
+      parsedState.shows.map((s) => s.id),
+      [VALID_USER_SHOW.id, VALID_LOOKUP_SHOW.id],
+    );
+
+    const parsedDelta = parseDeltaShows(JSON.stringify([...rawShows, SEED_SHOWS[0]]));
+    assert.deepEqual(
+      parsedDelta.map((s) => s.id),
+      [VALID_USER_SHOW.id, VALID_LOOKUP_SHOW.id],
+    );
+  });
+
+  it("loads cleanly when stored JSON is corrupted or contains malformed entries", () => {
+    withMockStorage((storage) => {
+      storage.setItem(DELTA_KEY, "{not valid json");
+      const fromCorrupt = load();
+      assert.equal(fromCorrupt.shows.length, SEED_SHOWS.length);
+
+      storage.setItem(
+        DELTA_KEY,
+        JSON.stringify([null, { id: "bad", comedianId: "jeff-arcuri", title: "X", venue: "Y" }, VALID_USER_SHOW]),
+      );
+      const fromMixed = load();
+      assert.equal(fromMixed.shows.length, SEED_SHOWS.length + 1);
+      assert.equal(
+        fromMixed.shows.some((s) => s.id === VALID_USER_SHOW.id),
+        true,
+      );
+    });
+  });
+});
+
+describe("quota exceeded recovery", () => {
+  it("evicts legacy keys and retries once on QuotaExceededError without throwing", () => {
+    withMockStorage((storage) => {
+      storage.setItem("comedian-tracker:theme", "light");
+      storage.setItem("comedian-tracker:v23", "x".repeat(100));
+      storage.setItem("comedian-tracker:v12", "x".repeat(100));
+
+      let attempts = 0;
+      storage.setItemHook = (key, value, map) => {
+        attempts += 1;
+        if (map.has("comedian-tracker:v23")) {
+          const err = new Error("Storage quota exceeded");
+          err.name = "QuotaExceededError";
+          throw err;
+        }
+        map.set(key, value);
+      };
+
+      const ok = writeKey(DELTA_KEY, JSON.stringify([VALID_USER_SHOW]));
+      assert.equal(ok, true);
+      assert.equal(attempts, 2);
+      assert.equal(storage.getItem("comedian-tracker:v23"), null);
+      assert.equal(storage.getItem("comedian-tracker:v12"), null);
+      assert.equal(storage.getItem("comedian-tracker:theme"), "light");
+      assert.equal(storage.getItem(DELTA_KEY), JSON.stringify([VALID_USER_SHOW]));
+    });
+  });
+
+  it("returns false gracefully when quota retry still fails or storage is blocked", () => {
+    withMockStorage((storage) => {
+      storage.setItem("comedian-tracker:v23", "{}");
+      storage.setItemHook = () => {
+        const err = new Error("Still full");
+        err.name = "QuotaExceededError";
+        throw err;
+      };
+
+      assert.equal(writeKey(DELTA_KEY, "[]"), false);
+      assert.equal(storage.getItem("comedian-tracker:v23"), null);
+
+      storage.setItemHook = () => {
+        throw new Error("SecurityError");
+      };
+      assert.equal(writeKey(DELTA_KEY, "[]"), false);
+    });
   });
 });

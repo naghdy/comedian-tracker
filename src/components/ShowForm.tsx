@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { knownCities } from "../lib/geo";
+import { safeHttpUrl } from "../lib/safeUrl";
 
 type Props = {
   comedians: Comedian[];
@@ -11,6 +12,8 @@ type Props = {
 
 export function ShowForm({ comedians, onClose, onSave }: Props) {
   const [city, setCity] = useState("");
+  const [ticketUrl, setTicketUrl] = useState("");
+  const [ticketUrlError, setTicketUrlError] = useState<string | null>(null);
   const cities = knownCities();
   const known = cities.some(
     (c) => c.toLowerCase() === city.trim().toLowerCase(),
@@ -33,6 +36,13 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
     const cityValue = String(data.get("city") ?? "").trim();
     const date = String(data.get("date") ?? "");
     if (!comedianId || !title || !venue || !cityValue || !date) return;
+    const rawTicketUrl = String(data.get("ticketUrl") ?? "").trim();
+    const safeTicketUrl = rawTicketUrl ? safeHttpUrl(rawTicketUrl) : undefined;
+    if (rawTicketUrl && !safeTicketUrl) {
+      setTicketUrlError("Ticket link must start with http:// or https://.");
+      return;
+    }
+    setTicketUrlError(null);
     onSave({
       comedianId,
       title,
@@ -42,7 +52,7 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
       country: String(data.get("country") ?? "").trim() || undefined,
       date,
       time: String(data.get("time") ?? "").trim() || undefined,
-      ticketUrl: String(data.get("ticketUrl") ?? "").trim() || undefined,
+      ticketUrl: safeTicketUrl,
       source: "user",
     });
   }
@@ -135,8 +145,25 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
         </div>
         <label className="field">
           <span>Ticket link (optional)</span>
-          <input name="ticketUrl" type="url" placeholder="https://" />
+          <input
+            name="ticketUrl"
+            type="url"
+            pattern="[Hh][Tt][Tt][Pp][Ss]?://.*"
+            title="Enter a link starting with http:// or https://"
+            placeholder="https://"
+            value={ticketUrl}
+            onChange={(e) => {
+              setTicketUrl(e.target.value);
+              if (ticketUrlError) setTicketUrlError(null);
+            }}
+            aria-invalid={ticketUrlError ? true : undefined}
+          />
         </label>
+        {ticketUrlError ? (
+          <p className="hint" role="alert">
+            {ticketUrlError}
+          </p>
+        ) : null}
         <div className="form-actions">
           <button className="btn" type="submit">
             Save night

@@ -110,6 +110,61 @@ describe("comedianPageHtml", () => {
     const html = comedianPageHtml(ricky, [show({ id: "x", date: "2027-01-01", venue: "<b>Club</b>" })], [ricky], opts);
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
   });
+
+  it("omits non-HTTP ticketUrl and tourUrl schemes in HTML and JSON-LD", () => {
+    const dangerousUrls = [
+      "javascript:/*inert-marker*/void(0)",
+      "JaVaScRiPt:void(0)",
+      "  javascript:void(0)",
+      "data:text/plain,inert-marker",
+      "vbscript:msgbox(1)",
+    ];
+    for (const badUrl of dangerousUrls) {
+      const comic: Comedian = {
+        id: "test-comic",
+        name: "Test Comic",
+        color: "#8cafff",
+        tourUrl: badUrl,
+      };
+      const badShow: Show = {
+        id: "test-show-1",
+        comedianId: "test-comic",
+        title: "Test",
+        venue: "Test Comedy Club",
+        city: "Seattle",
+        date: "2026-12-15",
+        ticketUrl: badUrl,
+        source: "listed",
+      };
+      const event = eventJsonLd(comic, badShow) as Record<string, unknown>;
+      assert.equal(event.offers, undefined, `eventJsonLd should omit offers for ${badUrl}`);
+
+      const html = comedianPageHtml(comic, [badShow], [comic], { today: "2026-12-01" });
+      assert.equal(html.includes(`href="${badUrl}"`), false, `HTML must not contain raw ${badUrl}`);
+      assert.equal(html.includes("Their official tour page"), false, `HTML must omit tour link for ${badUrl}`);
+      assert.equal(html.includes('class="tickets"'), false, `HTML must omit ticket link for ${badUrl}`);
+    }
+
+    const httpComic: Comedian = {
+      id: "http-comic",
+      name: "HTTP Comic",
+      color: "#8cafff",
+      tourUrl: "http://example.com/tour",
+    };
+    const httpShow: Show = {
+      id: "http-show-1",
+      comedianId: "http-comic",
+      title: "Test",
+      venue: "Test Comedy Club",
+      city: "Seattle",
+      date: "2026-12-15",
+      ticketUrl: "https://tickets.example.com/show/1",
+      source: "listed",
+    };
+    const safeHtml = comedianPageHtml(httpComic, [httpShow], [httpComic], { today: "2026-12-01" });
+    assert.match(safeHtml, /href="http:\/\/example\.com\/tour"/);
+    assert.match(safeHtml, /href="https:\/\/tickets\.example\.com\/show\/1"/);
+  });
 });
 
 describe("notFoundHtml", () => {

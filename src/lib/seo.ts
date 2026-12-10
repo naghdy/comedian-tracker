@@ -8,6 +8,7 @@ import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
+import { safeHttpUrl } from "./safeUrl";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -90,7 +91,8 @@ export function eventJsonLd(comedian: Comedian, show: Show) {
     performer: { "@type": "Person", name: comedian.name },
     url: comedianUrl(comedian.id),
   };
-  if (show.ticketUrl) event.offers = { "@type": "Offer", url: show.ticketUrl };
+  const ticketHref = safeHttpUrl(show.ticketUrl);
+  if (ticketHref) event.offers = { "@type": "Offer", url: ticketHref };
   return event;
 }
 
@@ -255,8 +257,9 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const { day, weekday } = dayParts(show.date);
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets</a>`
+          const ticketHref = safeHttpUrl(show.ticketUrl);
+          const tickets = ticketHref
+            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer">Tickets</a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
@@ -295,12 +298,13 @@ export function comedianPageHtml(
     ? `${shows.length} upcoming ${shows.length === 1 ? "night" : "nights"} in ${total} ${total === 1 ? "city" : "cities"}. Every date is from an official tour page or venue listing.`
     : `No upcoming dates are announced right now. New nights show up here once they're on an official tour page.`;
 
+  const tourHref = safeHttpUrl(comedian.tourUrl);
   const actions = [
     shows.length
       ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
       : "",
-    comedian.tourUrl
-      ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page</a>`
+    tourHref
+      ? `<a class="btn btn-quiet" href="${escapeHtml(tourHref)}" target="_blank" rel="noopener noreferrer">Their official tour page</a>`
       : "",
   ]
     .filter(Boolean)

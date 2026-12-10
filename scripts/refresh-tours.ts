@@ -11,6 +11,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseVenueNights } from "../src/lib/parseVenueHtml.ts";
 import { parseLayloDrop } from "../src/lib/parseLaylo.ts";
+import { safeHttpUrl } from "../src/lib/safeUrl.ts";
 import venuePages from "../data/venue-pages.json";
 import layloDrops from "../data/laylo-drops.json";
 
@@ -103,7 +104,7 @@ async function scrapeLaylo() {
           region: night.region,
           country: night.country,
           date: night.date,
-          ticketUrl: night.ticketUrl,
+          ticketUrl: safeHttpUrl(night.ticketUrl),
           source: "listed",
         });
       }
@@ -139,7 +140,7 @@ async function scrapeVenuePages() {
           region: night.region || page.region,
           country: page.country,
           date: night.date,
-          ticketUrl: page.url,
+          ticketUrl: safeHttpUrl(page.url),
           source: "listed",
         };
         found.push(row);

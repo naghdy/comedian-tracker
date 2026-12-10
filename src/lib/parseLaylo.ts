@@ -1,3 +1,5 @@
+import { safeHttpUrl } from "./safeUrl";
+
 const MONTHS: Record<string, number> = {
   jan: 1,
   january: 1,
@@ -139,7 +141,10 @@ export function parseLayloDrop(json: unknown): LayloNight[] {
           ? "US"
           : countryRec.name
         : "US";
-    const ticketUrl = typeof rec.link === "string" ? rec.link.split("?")[0] : undefined;
+    const ticketUrl =
+      typeof rec.link === "string"
+        ? safeHttpUrl(rec.link.split("?")[0])
+        : undefined;
     const { lat, lng } = coords(location);
     const dates = parsed?.dates ?? [];
     for (const date of dates) {

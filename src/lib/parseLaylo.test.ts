@@ -87,4 +87,34 @@ describe("parseLayloDrop", () => {
       ],
     );
   });
+
+  it("drops non-HTTP ticket links while preserving valid http and https links", () => {
+    const baseLocation = {
+      name: "Seattle",
+      state: { name: "Washington" },
+      country: { name: "United States" },
+    };
+    const cases = [
+      { link: "javascript:/*inert-marker*/void(0)?utm_source=test", expected: undefined },
+      { link: "JaVaScRiPt:void(0)?a=1", expected: undefined },
+      { link: "  javascript:void(0)", expected: undefined },
+      { link: "data:text/plain,inert-marker", expected: undefined },
+      { link: "vbscript:msgbox(1)", expected: undefined },
+      { link: "http://club.example.com/tickets?utm=1", expected: "http://club.example.com/tickets" },
+      { link: "https://club.example.com/tickets?utm=1", expected: "https://club.example.com/tickets" },
+    ];
+    for (const { link, expected } of cases) {
+      const nights = parseLayloDrop({
+        orderedSubProducts: [
+          {
+            title: "Test Comedy Club - Dec 15, 2026",
+            link,
+            location: baseLocation,
+          },
+        ],
+      });
+      assert.equal(nights.length, 1);
+      assert.equal(nights[0]?.ticketUrl, expected, `link=${link}`);
+    }
+  });
 });

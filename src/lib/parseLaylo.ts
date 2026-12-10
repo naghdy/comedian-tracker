@@ -49,24 +49,40 @@ function daysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate();
 }
 
+const MAX_LAYLO_TITLE_LENGTH = 512;
+
+const LAYLO_DATE_RE =
+  /^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:-(\d{1,2}))?,\s+(\d{4})/i;
+
 /** Expand "Stress Factory - Sept 11-12, 2026 - SOLD OUT" into one row per night. */
 export function nightsFromLayloTitle(title: string): { venue: string; dates: string[] } | null {
-  const match = title.match(
-    /^(.+?)\s+-\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:-(\d{1,2}))?,\s+(\d{4})/i,
-  );
-  if (!match) return null;
-  const venue = match[1].trim();
-  const month = MONTHS[match[2].toLowerCase()];
-  const year = Number(match[5]);
-  const startDay = Number(match[3]);
-  const endDay = match[4] ? Number(match[4]) : startDay;
-  if (!month || !year || !startDay) return null;
-  const dates: string[] = [];
-  const last = Math.min(endDay, daysInMonth(year, month));
-  for (let day = startDay; day <= last; day += 1) {
-    dates.push(isoDate(year, month, day));
+  if (title.length > MAX_LAYLO_TITLE_LENGTH) return null;
+
+  const parts = title.split(" - ");
+  if (parts.length < 2) return null;
+
+  for (let i = 1; i < parts.length; i += 1) {
+    const match = parts[i].trim().match(LAYLO_DATE_RE);
+    if (!match) continue;
+
+    const venue = parts.slice(0, i).join(" - ").trim();
+    if (!venue) return null;
+
+    const month = MONTHS[match[1].toLowerCase()];
+    const startDay = Number(match[2]);
+    const endDay = match[3] ? Number(match[3]) : startDay;
+    const year = Number(match[4]);
+    if (!month || !year || !startDay) return null;
+
+    const dates: string[] = [];
+    const last = Math.min(endDay, daysInMonth(year, month));
+    for (let day = startDay; day <= last; day += 1) {
+      dates.push(isoDate(year, month, day));
+    }
+    return dates.length ? { venue, dates } : null;
   }
-  return dates.length ? { venue, dates } : null;
+
+  return null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

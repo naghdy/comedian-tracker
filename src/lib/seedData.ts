@@ -22,3 +22,26 @@ export const SEED_SHOWS = [
   ...(andrewSantinoShows.shows as Show[]),
   ...(morganJayShows.shows as Show[]),
 ];
+
+const FNV1A_64_OFFSET_BASIS = 0xcbf29ce484222325n;
+const FNV1A_64_PRIME = 0x100000001b3n;
+const FNV1A_64_MASK = 0xffffffffffffffffn;
+
+/**
+ * Deterministic 64-bit FNV-1a hex digest over the bundled roster and shows.
+ * Runs identically in Node and browsers with zero runtime dependencies.
+ */
+export function computeSeedHash(
+  comedians: readonly Comedian[],
+  shows: readonly Show[],
+): string {
+  const bytes = new TextEncoder().encode(JSON.stringify({ comedians, shows }));
+  let hash = FNV1A_64_OFFSET_BASIS;
+  for (const byte of bytes) {
+    hash ^= BigInt(byte);
+    hash = (hash * FNV1A_64_PRIME) & FNV1A_64_MASK;
+  }
+  return hash.toString(16).padStart(16, "0");
+}
+
+export const SEED_HASH = computeSeedHash(SEED_COMEDIANS, SEED_SHOWS);

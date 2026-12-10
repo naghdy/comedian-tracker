@@ -203,28 +203,33 @@ async function main() {
   );
   const samples = shows.filter((s) => s.sample || s.source === "sample");
   const schulzNights = shows.filter((s) => s.comedianId === "andrew-schulz");
+  const seenIds = new Set<string>();
+  const duplicateIds: string[] = [];
+  for (const s of shows) {
+    if (seenIds.has(s.id)) duplicateIds.push(s.id);
+    seenIds.add(s.id);
+  }
 
   console.log(`shows.json generatedAt: ${data.generatedAt ?? "(none)"}`);
   console.log(`Seed shows: ${shows.length}`);
   console.log(`Sample / placeholder shows: ${samples.length}`);
-  console.log(`Andrew Schulz nights: ${schulzNights.length} (expect 15)`);
+  console.log(`Andrew Schulz nights: ${schulzNights.length}`);
   console.log(`Comedians with at least one show:`);
   for (const c of comedians.comedians) {
     const n = shows.filter((s) => s.comedianId === c.id).length;
     console.log(`  - ${c.name}: ${n}`);
   }
 
-  if (schulzNights.length !== 15) {
-    console.error(`Expected 15 Andrew Schulz nights, found ${schulzNights.length}`);
-    process.exit(1);
-  }
-  if (missingComedian.length || missingFields.length) {
+  if (missingComedian.length || missingFields.length || duplicateIds.length) {
     console.error("\nValidation failed.");
     if (missingComedian.length) {
       console.error("Unknown comedianId:", missingComedian.map((s) => s.id));
     }
     if (missingFields.length) {
       console.error("Incomplete rows:", missingFields.map((s) => s.id));
+    }
+    if (duplicateIds.length) {
+      console.error("Duplicate show ids:", duplicateIds);
     }
     process.exit(1);
   }

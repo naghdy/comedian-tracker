@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import type { Comedian, StoredState } from "../types";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
-import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
+import { SEED_COMEDIANS, SEED_HASH, SEED_SHOWS } from "./seedData";
 
-const KEY = "comedian-tracker:v23";
-const LEGACY_KEYS = [
+export const STORAGE_KEY = "comedian-tracker:state";
+export const LEGACY_KEYS = [
+  "comedian-tracker:v23",
   "comedian-tracker:v22",
   "comedian-tracker:v21",
   "comedian-tracker:v20",
@@ -25,7 +26,7 @@ const LEGACY_KEYS = [
   "comedian-tracker:v6",
   "comedian-tracker:v5",
   "comedian-tracker:v4",
-];
+] as const;
 const STALE_TOUR_URLS = [
   "https://www.ticketmaster.com/jeff-arcuri-tickets/artist/2569710",
   "https://www.ticketmaster.com/dave-chappelle-tickets/artist/803682",
@@ -107,6 +108,10 @@ function parseState(raw: string | null): StoredState | null {
     return {
       comedians: parsed.comedians,
       shows: parsed.shows,
+      seedHash:
+        typeof parsed.seedHash === "string" && parsed.seedHash.length > 0
+          ? parsed.seedHash
+          : undefined,
     };
   } catch {
     return null;
@@ -131,12 +136,31 @@ function writeKey(key: string, value: string) {
   }
 }
 
-function load(): StoredState {
-  const current = parseState(readKey(KEY));
-  if (current) return current;
+function serializeState(state: StoredState, seedHash: string) {
+  return JSON.stringify({
+    comedians: state.comedians,
+    shows: state.shows,
+    seedHash,
+  });
+}
+
+export function load(expectedSeedHash: string = SEED_HASH): StoredState {
+  const current = parseState(readKey(STORAGE_KEY));
+  if (current) {
+    if (current.seedHash === expectedSeedHash) {
+      return { comedians: current.comedians, shows: current.shows };
+    }
+    const hydrated = hydrateSeedShows(current);
+    writeKey(STORAGE_KEY, serializeState(hydrated, expectedSeedHash));
+    return hydrated;
+  }
   for (const legacyKey of LEGACY_KEYS) {
     const legacy = parseState(readKey(legacyKey));
-    if (legacy) return hydrateSeedShows(legacy);
+    if (legacy) {
+      const hydrated = hydrateSeedShows(legacy);
+      writeKey(STORAGE_KEY, serializeState(hydrated, expectedSeedHash));
+      return hydrated;
+    }
   }
   return structuredClone(seed);
 }
@@ -147,7 +171,7 @@ export function useTrackerState() {
   );
 
   useEffect(() => {
-    writeKey(KEY, JSON.stringify(state));
+    writeKey(STORAGE_KEY, serializeState(state, SEED_HASH));
   }, [state]);
 
   return [state, setState] as const;
@@ -155,6 +179,6 @@ export function useTrackerState() {
 
 export function resetSeed(): StoredState {
   const next = structuredClone(seed);
-  writeKey(KEY, JSON.stringify(next));
+  writeKey(STORAGE_KEY, serializeState(next, SEED_HASH));
   return next;
 }

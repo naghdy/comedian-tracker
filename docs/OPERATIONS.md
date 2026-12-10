@@ -13,16 +13,14 @@ The curator names the person. The agent finds official dates, then:
 1. Add a roster row to `data/comedians.json` (`id`, `name`, `color`, `tourUrl`, `notes`, `aliases` when spellings differ). Sidebar order follows this array.
 2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
-4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v23`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
-5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
-6. `npm test` and `npm run build`.
-7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
+4. `npm test` and `npm run build` — tests verify schema, unique IDs, city pin resolution, and hydration invariants automatically, and `SEED_HASH` updates automatically from the bundled JSON (no manual `localStorage` key bump needed).
+5. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 
 Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, run `npm test` and `npm run build`, PR, merge, Pages. No `src/lib/storage.ts` edit or test count rewrite is needed.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
@@ -33,9 +31,9 @@ npx tsx scripts/write-chris-delia-seed.ts   # overwrites data/chris-delia-shows.
 npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows.json
 ```
 
-`npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
+`npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not commit or deploy. Review the diff before treating it as verified.
 
-`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v23` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
+`hydrateSeedShows` runs automatically whenever `SEED_HASH` changes (or when migrating a legacy snapshot into `comedian-tracker:state`), replacing `listed` rows for each seed comedian while keeping `user` and `lookup` rows. Clearing the site's data in the browser remains the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
 ## Deploy
 
@@ -80,13 +78,13 @@ To turn it off, remove the default from `pages.yml` (and the secret, if set) and
 
 ### Verify the live bundle
 
-After the workflow is green, confirm the new ids and the new seed key are in the published JavaScript, not only in the git tree.
+After the workflow is green, confirm the new ids are in the published JavaScript, not only in the git tree.
 
 1. Open [https://comediantracker.com/](https://comediantracker.com/).
 2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v23`, or the version you just bumped to).
+3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`).
 
-Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
+Vite inlines the JSON seed into the JS bundle, and `SEED_HASH` is derived from it at runtime. A stale Pages deploy will still show the previous ids.
 
 ### Google Analytics
 
@@ -120,7 +118,7 @@ Owner-only setup (once):
 
 An external assistant routine runs **Mondays at 08:57 Europe/Zurich**. It is not a workflow in this repo.
 
-It checks every comedian’s source of truth ([DATA.md](DATA.md)), diffs that list against the seed, notifies Nabil of new dates, and ships them: PR, merge, Pages. The same rules apply (no invented dates, bump the seed key, one row per night, remove a one-off only when the source drops it).
+It checks every comedian’s source of truth ([DATA.md](DATA.md)), diffs that list against the seed, notifies Nabil of new dates, and ships them: PR, merge, Pages. The same rules apply (no invented dates, one row per night, remove a one-off only when the source drops it).
 
 `npm run refresh-tours` is a local helper for Laylo and club HTML. It is not that Monday routine.
 
@@ -128,11 +126,11 @@ It checks every comedian’s source of truth ([DATA.md](DATA.md)), diffs that li
 
 ### Stale localStorage
 
-Symptom: the live site is new, this browser still shows old nights or an old roster.
+Symptom: the live site is new, this browser still shows old nights or an old roster (or a listed night you removed locally is still missing).
 
-Cause: `load()` returns whatever is already stored under the current key and does not merge seed JSON again.
+Cause: `load()` compares the `seedHash` stored under `comedian-tracker:state` against the bundle's `SEED_HASH`. When the hashes match, local edits (including removed listed nights) are kept as-is. When the bundled seed changes, `SEED_HASH` changes and `load()` automatically re-hydrates listed rows while preserving `user` and `lookup` rows.
 
-Fix: bump the seed key so every browser re-hydrates, or clear the site's data in that browser (a fresh profile does the same). **Clear nights you added** in the footer only removes visitor-added nights. If seed JSON changed and the key was not bumped, existing browsers will stay stale until someone resets or a later bump migrates them.
+Fix: reload the page to ensure the latest bundle is loaded, or clear the site's data in that browser if you want to undo local edits before the next seed refresh. **Clear nights you added** in the footer only removes visitor-added nights.
 
 Theme lives in `comedian-tracker:theme` and is not cleared by Clear nights you added.
 

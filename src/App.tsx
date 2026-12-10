@@ -23,7 +23,8 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
-import { SEED_COMEDIANS } from "./lib/seedData";
+import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
+import { citiesByNights } from "./lib/seo";
 import type { Show, TripQuery } from "./types";
 
 /** `?comedian=<id>` (from a comedian's page) opens the tracker on just them. */
@@ -31,6 +32,12 @@ function comedianFromUrl(): string[] {
   if (typeof window === "undefined") return [];
   const id = new URLSearchParams(window.location.search).get("comedian");
   return id && SEED_COMEDIANS.some((c) => c.id === id) ? [id] : [];
+}
+
+/** `?city=<city>` (from a city page or hub) opens the tracker filtered to that city. */
+function cityFromUrl(): string {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get("city")?.trim() ?? "";
 }
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
@@ -41,7 +48,7 @@ export default function App() {
     typeof window === "undefined" ? "dark" : readTheme(),
   );
   const [selectedIds, setSelectedIds] = useState<string[]>(comedianFromUrl);
-  const [cityFilter, setCityFilter] = useState("");
+  const [cityFilter, setCityFilter] = useState(cityFromUrl);
   const [trip, setTrip] = useState<TripQuery | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -68,6 +75,14 @@ export default function App() {
   const totalCities = useMemo(
     () => new Set(upcoming.map((show) => show.city.trim().toLowerCase())).size,
     [upcoming],
+  );
+
+  const topCities = useMemo(
+    () =>
+      citiesByNights(SEED_SHOWS, SEED_COMEDIANS, today)
+        .filter((city) => city.indexed)
+        .slice(0, 12),
+    [today],
   );
 
   const comedianIds = selectedIds.length ? selectedIds : undefined;
@@ -191,6 +206,19 @@ export default function App() {
                       <a href={`comedians/${c.id}/`}>{c.name}</a>
                     </li>
                   ))}
+              </ul>
+            </nav>
+            <nav className="foot-links" aria-label="Comedy shows by city">
+              <h2>Comedy shows by city</h2>
+              <ul>
+                {topCities.map((city) => (
+                  <li key={city.slug}>
+                    <a href={`cities/${city.slug}/`}>{city.city}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href="cities/">All cities</a>
+                </li>
               </ul>
             </nav>
             <p className="foot-tools">

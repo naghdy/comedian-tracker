@@ -80,13 +80,48 @@ To turn it off, remove the default from `pages.yml` (and the secret, if set) and
 
 ### Verify the live bundle
 
-After the workflow is green, confirm the new ids and the new seed key are in the published JavaScript, not only in the git tree.
+Post-deploy verification runs automatically in the `verify` job of `.github/workflows/pages.yml` after `deploy` finishes. It retries up to 5 times with exponential backoff to absorb GitHub Pages CDN propagation and checks:
 
-1. Open [https://comediantracker.com/](https://comediantracker.com/).
-2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v23`, or the version you just bumped to).
+1. `https://comediantracker.com/` loads with HTTP 200 and its `./assets/` module bundle contains the current `KEY` from `src/lib/storage.ts` (currently `comedian-tracker:v23`) and at least one current show ID from `src/lib/seedData.ts`.
+2. `sitemap.xml`, `/comedians/`, and all 14 `/comedians/<id>/` routes from `data/comedians.json` return HTTP 200.
+3. Every `ComedyEvent` JSON-LD block on the live comedian pages has a `startDate` on or after the UTC build date (confirming past nights were dropped by the daily `09:23 UTC` rebuild).
 
-Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
+You can run the same check locally at any time:
+
+```bash
+npm run verify-live
+```
+
+### Weekly link health audit
+
+`.github/workflows/health-audit.yml` runs weekly (Mondays `06:17 UTC`, plus manual `workflow_dispatch`) and checks all 14 `tourUrl` values from `data/comedians.json` and all unique upcoming `ticketUrl` values from `src/lib/seedData.ts`. Requests are throttled per domain with a polite `User-Agent`.
+
+Run it locally with:
+
+```bash
+npm run audit-links
+```
+
+Each checked URL is classified into one of three buckets:
+
+- `ok`: HTTP `2xx` or `3xx` (excluding `202`).
+- `bot_blocked`: HTTP `403`, HTTP `202`, HTTP `429`, or WAF socket resets (`ECONNRESET`, `UND_ERR_SOCKET`, `socket hang up`). Ticketing platforms frequently challenge automated requests, so `bot_blocked` URLs are logged for visibility and **do not fail** the workflow.
+- `hard_failure`: HTTP `404`, HTTP `410`, HTTP `5xx`, other unexpected `4xx`, request timeouts, or DNS/TLS errors. Any `hard_failure` fails the job.
+
+### Monitoring issues and triage
+
+When either the `verify` job in `pages.yml` or the `audit` job in `health-audit.yml` fails, a separate `notify-failure` job (the only job granted `issues: write`) opens a single GitHub Issue labeled `monitoring` with the failing URLs, HTTP statuses/errors, and a link to the workflow run. Subsequent failures comment on that same open issue instead of creating duplicates.
+
+To resolve a `monitoring` issue:
+
+1. Open the linked Actions run and check whether the failure came from `verify-live` or `audit-links`.
+2. For `verify-live` failures:
+   - If the bundle key or SEO event dates were stale due to transient Pages CDN caching, re-run **Deploy GitHub Pages** (`workflow_dispatch`) and confirm `verify` turns green.
+   - If a comedian route returned 404 or a JSON-LD date preceded the UTC build date, inspect `scripts/build-seo.ts` / `data/comedians.json`, fix on a branch, and merge to `main`.
+3. For `audit-links` `hard_failure` alerts:
+   - Open each reported URL in a browser to confirm whether the show was moved, rescheduled, or removed from the venue/ticketer.
+   - Update or remove the affected `ticketUrl` / `tourUrl` following **Updating dates** above (bump `KEY` in `src/lib/storage.ts`, run `npm test` and `npm run build`, and merge to `main`).
+4. Once `npm run verify-live` or `npm run audit-links` passes (or the next workflow run is green), close the `monitoring` issue.
 
 ### Google Analytics
 

@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build && tsx scripts/build-seo.ts",
     "preview": "vite preview",
     "test": "tsx --test src/lib/*.test.ts",
-    "refresh-tours": "tsx scripts/refresh-tours.ts"
+    "refresh-tours": "tsx scripts/refresh-tours.ts",
+    "verify-live": "tsx scripts/verify-live.ts",
+    "audit-links": "tsx scripts/audit-links.ts"
   },
   "dependencies": {
     "@react-google-maps/api": "^2.20.8",

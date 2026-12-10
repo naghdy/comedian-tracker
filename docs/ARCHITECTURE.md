@@ -127,11 +127,11 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 
 `npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS):
 
-- Fetches each Laylo URL in `data/laylo-drops.json`, parses `orderedSubProducts` titles into one night per calendar day (`src/lib/parseLaylo.ts`), and **replaces** Andrew Schulz rows in `data/shows.json` when that fetch returns at least one night. A failed fetch leaves the existing Schulz rows in place. Rebuilt ids use the script’s slug, so `as-2026-09-25-westnyack` would become `as-2026-09-25-west-nyack`.
-- Fetches Helium / Improv / SeatEngine pages in `data/venue-pages.json`, parses unique calendar days (`src/lib/parseVenueHtml.ts`), and **merges** Jeff Arcuri hits into `data/jeff-arcuri-shows.json` (existing rows kept).
-- Pages that fail or parse to zero nights are skipped. The script does not invent dates.
+- Fetches each Laylo URL in `data/laylo-drops.json` (with an HTTP timeout and status check), parses `orderedSubProducts` titles into one night per calendar day (`src/lib/parseLaylo.ts`), and merges Andrew Schulz rows into `data/shows.json` when the feed meets the non-empty sanity bound. Matched rows (by comedian, date, and normalized city) preserve existing `id`, `time`, and `notes` values (so `as-2026-09-25-westnyack` and curated start times are retained). A failed fetch leaves the existing Schulz rows in place.
+- Fetches Helium / Improv / SeatEngine pages in `data/venue-pages.json` (with an HTTP timeout and status check), parses unique calendar days (`src/lib/parseVenueHtml.ts`), and **merges** Jeff Arcuri hits into `data/jeff-arcuri-shows.json` (existing rows kept).
+- Pages that fail, time out, return non-2xx responses, or parse to zero nights are skipped. The script does not invent dates.
 - Rewrites `generatedAt` on a file it changes.
-- Exits 1 unless Andrew Schulz has exactly 15 nights, or if a show is missing `id` / `comedianId` / `city` / `date`, or if `comedianId` is not on the roster. A real change to the Schulz count has to update that assertion and `src/lib/storage.test.ts`.
+- Validates all 9 seed files (`SEED_SHOWS` and `SEED_COMEDIANS` from `src/lib/seedData.ts`): exits 1 if any active feed drops below its minimum night floor (default `1`, configurable via `REFRESH_MIN_NIGHTS`), if a show is missing `id` / `comedianId` / `city` / `date`, if `comedianId` is not on the roster, if show `id`s are duplicated, or if any row has a `sample` marker.
 
 It does not bump the localStorage key, open a PR, or deploy. Chris D'Elia is regenerated separately by `npx tsx scripts/write-chris-delia-seed.ts`. Jeff’s hand-verified list is `npx tsx scripts/write-jeff-arcuri-seed.ts` (that script overwrites `data/jeff-arcuri-shows.json`).
 

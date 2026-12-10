@@ -14,7 +14,7 @@ The curator names the person. The agent finds official dates, then:
 2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
 4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v23`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
-5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
+5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` validates all 9 seed files against the roster and checks a non-empty sanity bound on active feeds (configurable via `REFRESH_MIN_NIGHTS`, default `1`).
 6. `npm test` and `npm run build`.
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 

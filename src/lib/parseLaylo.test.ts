@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { nightsFromLayloTitle, parseLayloDrop } from "./parseLaylo";
+import {
+  mergeLayloShows,
+  nightsFromLayloTitle,
+  parseLayloDrop,
+  regionCode,
+} from "./parseLaylo";
 
 describe("nightsFromLayloTitle", () => {
   it("expands a two-night club stop", () => {
@@ -86,5 +91,311 @@ describe("parseLayloDrop", () => {
         "2026-12-12 Columbus",
       ],
     );
+  });
+
+  it("maps all 50 US states and DC to two-letter postal codes and preserves non-US regions", () => {
+    const allStatesAndDc: [string, string][] = [
+      ["Alabama", "AL"],
+      ["Alaska", "AK"],
+      ["Arizona", "AZ"],
+      ["Arkansas", "AR"],
+      ["California", "CA"],
+      ["Colorado", "CO"],
+      ["Connecticut", "CT"],
+      ["Delaware", "DE"],
+      ["District of Columbia", "DC"],
+      ["Florida", "FL"],
+      ["Georgia", "GA"],
+      ["Hawaii", "HI"],
+      ["Idaho", "ID"],
+      ["Illinois", "IL"],
+      ["Indiana", "IN"],
+      ["Iowa", "IA"],
+      ["Kansas", "KS"],
+      ["Kentucky", "KY"],
+      ["Louisiana", "LA"],
+      ["Maine", "ME"],
+      ["Maryland", "MD"],
+      ["Massachusetts", "MA"],
+      ["Michigan", "MI"],
+      ["Minnesota", "MN"],
+      ["Mississippi", "MS"],
+      ["Missouri", "MO"],
+      ["Montana", "MT"],
+      ["Nebraska", "NE"],
+      ["Nevada", "NV"],
+      ["New Hampshire", "NH"],
+      ["New Jersey", "NJ"],
+      ["New Mexico", "NM"],
+      ["New York", "NY"],
+      ["North Carolina", "NC"],
+      ["North Dakota", "ND"],
+      ["Ohio", "OH"],
+      ["Oklahoma", "OK"],
+      ["Oregon", "OR"],
+      ["Pennsylvania", "PA"],
+      ["Rhode Island", "RI"],
+      ["South Carolina", "SC"],
+      ["South Dakota", "SD"],
+      ["Tennessee", "TN"],
+      ["Texas", "TX"],
+      ["Utah", "UT"],
+      ["Vermont", "VT"],
+      ["Virginia", "VA"],
+      ["Washington", "WA"],
+      ["West Virginia", "WV"],
+      ["Wisconsin", "WI"],
+      ["Wyoming", "WY"],
+    ];
+
+    assert.equal(allStatesAndDc.length, 51);
+
+    for (const [stateName, code] of allStatesAndDc) {
+      assert.equal(regionCode(stateName), code);
+      const nights = parseLayloDrop({
+        orderedSubProducts: [
+          {
+            title: "Comedy Club - Jan 10, 2027",
+            link: "https://example.com/tickets",
+            location: {
+              name: "Test City",
+              state: { name: stateName },
+              country: { name: "United States" },
+            },
+          },
+        ],
+      });
+      assert.equal(nights.length, 1);
+      assert.equal(nights[0]?.region, code);
+    }
+
+    assert.equal(regionCode("Ontario"), "Ontario");
+    assert.equal(regionCode("England"), "England");
+    const nonUs = parseLayloDrop({
+      orderedSubProducts: [
+        {
+          title: "Massey Hall - Feb 2, 2027",
+          link: "https://example.com/toronto",
+          location: {
+            name: "Toronto",
+            state: { name: "Ontario" },
+            country: { name: "Canada" },
+          },
+        },
+      ],
+    });
+    assert.equal(nonUs[0]?.region, "Ontario");
+    assert.equal(nonUs[0]?.country, "Canada");
+  });
+});
+
+describe("mergeLayloShows", () => {
+  it("preserves curated id, time, and notes when incoming Laylo rows omit them", () => {
+    const existing = [
+      {
+        id: "as-2026-09-25-westnyack",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Levity Live",
+        city: "West Nyack",
+        region: "NY",
+        country: "US",
+        date: "2026-09-25",
+        ticketUrl: "https://levitylive.com/nyack/comic/andrew+schulz/",
+        notes: "Sold out early",
+        source: "listed",
+      },
+      {
+        id: "as-2026-09-26-westnyack",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Levity Live",
+        city: "West Nyack",
+        region: "NY",
+        country: "US",
+        date: "2026-09-26",
+        ticketUrl: "https://levitylive.com/nyack/comic/andrew+schulz/",
+        source: "listed",
+      },
+      {
+        id: "as-2026-12-11-columbus",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Funny Bone",
+        city: "Columbus",
+        region: "OH",
+        country: "US",
+        date: "2026-12-11",
+        time: "19:00",
+        ticketUrl: "https://www.etix.com/ticket/e/1060481/andrew-schulz-columbus-funny-bone-comedy-club-columbus",
+        source: "listed",
+      },
+      {
+        id: "as-2026-12-12-columbus",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Funny Bone",
+        city: "Columbus",
+        region: "OH",
+        country: "US",
+        date: "2026-12-12",
+        time: "18:30",
+        ticketUrl: "https://www.etix.com/ticket/e/1060481/andrew-schulz-columbus-funny-bone-comedy-club-columbus",
+        source: "listed",
+      },
+      {
+        id: "as-2027-01-08-raleigh",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Goodnights Comedy Club",
+        city: "Raleigh",
+        region: "NC",
+        country: "US",
+        date: "2027-01-08",
+        time: "19:00",
+        ticketUrl: "https://www.goodnightscomedy.com/events/142206",
+        source: "listed",
+      },
+      {
+        id: "as-2027-01-09-raleigh",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Goodnights Comedy Club",
+        city: "Raleigh",
+        region: "NC",
+        country: "US",
+        date: "2027-01-09",
+        time: "19:00",
+        ticketUrl: "https://www.goodnightscomedy.com/events/142206",
+        source: "listed",
+      },
+    ];
+
+    const incoming = [
+      {
+        id: "as-2026-09-25-west-nyack",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Levity Live",
+        city: "west  nyack",
+        region: "NY",
+        country: "US",
+        date: "2026-09-25",
+        ticketUrl: "https://levitylive.com/nyack/comic/andrew+schulz/",
+        source: "listed",
+      },
+      {
+        id: "as-2026-09-26-west-nyack",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Levity Live",
+        city: "West Nyack",
+        region: "NY",
+        country: "US",
+        date: "2026-09-26",
+        ticketUrl: "https://levitylive.com/nyack/comic/andrew+schulz/",
+        source: "listed",
+      },
+      {
+        id: "as-2026-12-11-columbus",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Funny Bone",
+        city: "Columbus",
+        region: "OH",
+        country: "US",
+        date: "2026-12-11",
+        ticketUrl: "https://www.etix.com/ticket/e/1060481/andrew-schulz-columbus-funny-bone-comedy-club-columbus",
+        source: "listed",
+      },
+      {
+        id: "as-2026-12-12-columbus",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Funny Bone",
+        city: "Columbus",
+        region: "OH",
+        country: "US",
+        date: "2026-12-12",
+        ticketUrl: "https://www.etix.com/ticket/e/1060481/andrew-schulz-columbus-funny-bone-comedy-club-columbus",
+        source: "listed",
+      },
+      {
+        id: "as-2027-01-08-raleigh",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Goodnights Comedy Club",
+        city: "Raleigh",
+        region: "NC",
+        country: "US",
+        date: "2027-01-08",
+        ticketUrl: "https://www.goodnightscomedy.com/events/142206",
+        source: "listed",
+      },
+      {
+        id: "as-2027-01-09-raleigh",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Goodnights Comedy Club",
+        city: "Raleigh",
+        region: "NC",
+        country: "US",
+        date: "2027-01-09",
+        ticketUrl: "https://www.goodnightscomedy.com/events/142206",
+        source: "listed",
+      },
+      {
+        id: "as-2027-02-14-miami",
+        comedianId: "andrew-schulz",
+        title: "Andrew Schulz",
+        venue: "Miami Improv",
+        city: "Miami",
+        region: "FL",
+        country: "US",
+        date: "2027-02-14",
+        ticketUrl: "https://example.com/miami",
+        source: "listed",
+      },
+    ];
+
+    const merged = mergeLayloShows(existing, incoming);
+    assert.equal(merged.length, 7);
+    assert.equal(merged[0]?.id, "as-2026-09-25-westnyack");
+    assert.equal(merged[0]?.notes, "Sold out early");
+    assert.equal(merged[1]?.id, "as-2026-09-26-westnyack");
+    assert.equal(merged[2]?.time, "19:00");
+    assert.equal(merged[3]?.time, "18:30");
+    assert.equal(merged[4]?.time, "19:00");
+    assert.equal(merged[5]?.time, "19:00");
+    assert.equal(merged[6]?.id, "as-2027-02-14-miami");
+    assert.equal(merged[6]?.time, undefined);
+  });
+
+  it("uses incoming time and notes when the incoming feed provides them", () => {
+    const existing = [
+      {
+        id: "as-2026-12-11-columbus",
+        comedianId: "andrew-schulz",
+        city: "Columbus",
+        date: "2026-12-11",
+        time: "19:00",
+        notes: "Old note",
+      },
+    ];
+    const incoming = [
+      {
+        id: "as-2026-12-11-columbus-new",
+        comedianId: "andrew-schulz",
+        city: "Columbus",
+        date: "2026-12-11",
+        time: "20:00",
+        notes: "Updated note",
+      },
+    ];
+
+    const merged = mergeLayloShows(existing, incoming);
+    assert.equal(merged[0]?.id, "as-2026-12-11-columbus");
+    assert.equal(merged[0]?.time, "20:00");
+    assert.equal(merged[0]?.notes, "Updated note");
   });
 });

@@ -900,6 +900,91 @@ code {
   margin-top: 4px;
 }
 
+/* ---------- Alert signup ---------- */
+
+.alert-signup {
+  min-width: 0;
+}
+
+.alert-signup--inline {
+  margin-top: 20px;
+  max-width: 460px;
+}
+
+.alert-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.alert-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.alert-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 0.92rem;
+  transition: border-color 0.18s var(--ease);
+}
+
+.alert-input::placeholder {
+  color: var(--ink-3);
+}
+
+.alert-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.alert-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.alert-note,
+.alert-status {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.alert-status {
+  color: var(--ink-2);
+}
+
+.alert-signup--compact {
+  flex-shrink: 0;
+}
+
+.alert-signup--compact .alert-row {
+  gap: 8px;
+}
+
+.alert-signup--compact .alert-input {
+  width: 240px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+}
+
+.alert-signup--compact .alert-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+}
+
 /* ---------- Footer ---------- */
 
 .foot {
@@ -910,6 +995,13 @@ code {
   border-top: 1px solid var(--rule-strong);
   font-size: 0.86rem;
   color: var(--ink-2);
+}
+
+.foot-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 28px;
 }
 
 .foot-note {
@@ -976,6 +1068,16 @@ code {
   .trip-form .trip-city,
   .trip-actions {
     grid-column: 1 / -1;
+  }
+
+  .foot-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .alert-signup--compact .alert-input {
+    width: auto;
+    flex: 1;
   }
 }
 
@@ -1099,6 +1201,14 @@ code {
 
   .modal-card {
     padding: 20px 16px;
+  }
+
+  .alert-signup--inline .alert-row {
+    flex-direction: column;
+  }
+
+  .alert-signup--inline .alert-btn {
+    width: 100%;
   }
 }
 

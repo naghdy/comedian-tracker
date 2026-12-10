@@ -8,6 +8,7 @@ import { TripChecker } from "./components/TripChecker";
 import { ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { AlertSignup } from "./components/AlertSignup";
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -177,10 +178,17 @@ export default function App() {
             />
           </main>
           <footer className="foot">
-            <p className="foot-note">
-              Dates come from each comedian’s own tour page or the venue’s listing and are
-              checked every week. If a time here disagrees with the venue, trust the venue.
-            </p>
+            <div className="foot-top">
+              <p className="foot-note">
+                Dates come from each comedian’s own tour page or the venue’s listing and are
+                checked every week. If a time here disagrees with the venue, trust the venue.
+              </p>
+              <AlertSignup
+                variant="compact"
+                label="Email for weekly tour drops"
+                source="footer"
+              />
+            </div>
             <nav className="foot-links" aria-label="Tour dates by comedian">
               <h2>Tour dates by comedian</h2>
               <ul>

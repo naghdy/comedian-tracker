@@ -7,6 +7,7 @@ import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
 import { inDateRange } from "../lib/filters";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
+import { AlertSignup } from "./AlertSignup";
 
 type Props = {
   comedians: Comedian[];
@@ -113,6 +114,14 @@ export function TripChecker({
                 ? `Nobody on the list is in ${cityName}, ${range}. Try a few days either side.`
                 : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
             </h3>
+            {matches.length === 0 ? (
+              <AlertSignup
+                label={`Get an email if a comedian adds ${cityName}`}
+                source="trip_checker"
+                city={cityName}
+                tripWindow={`${active.start}/${active.end}`}
+              />
+            ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);
               return (

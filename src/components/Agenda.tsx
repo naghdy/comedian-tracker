@@ -5,6 +5,7 @@ import type { Comedian, Show } from "../types";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
 import { ShowRow } from "./ShowRow";
 import { CityCombobox } from "./CityCombobox";
+import { AlertSignup } from "./AlertSignup";
 
 type Props = {
   shows: Show[];
@@ -86,14 +87,23 @@ export function Agenda({
         transition={{ duration: 0.2 }}
       >
         {months.length === 0 ? (
-          <p className="empty">
-            {cityFilter.trim()
-              ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
-              : "Nothing matches those filters."}{" "}
-            <button type="button" className="text-btn" onClick={onClearFilters}>
-              Clear filters
-            </button>
-          </p>
+          <div className="empty-state">
+            <p className="empty">
+              {cityFilter.trim()
+                ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
+                : "Nothing matches those filters."}{" "}
+              <button type="button" className="text-btn" onClick={onClearFilters}>
+                Clear filters
+              </button>
+            </p>
+            {cityFilter.trim() ? (
+              <AlertSignup
+                label={`Get an email if a comedian adds ${cityFilter.trim()}`}
+                source="agenda_empty"
+                city={cityFilter.trim()}
+              />
+            ) : null}
+          </div>
         ) : (
           months.map((month) => (
             <div key={month.key} className="month">

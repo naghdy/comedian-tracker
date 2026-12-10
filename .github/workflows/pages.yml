@@ -42,6 +42,8 @@ jobs:
           VITE_GA_MEASUREMENT_ID: ${{ secrets.VITE_GA_MEASUREMENT_ID || 'G-7674VEF3BQ' }}
           # Clarity project ID is public (it ships in the page). A repo secret of the same name overrides it.
           VITE_CLARITY_PROJECT_ID: ${{ secrets.VITE_CLARITY_PROJECT_ID || 'zf9s1pvnn4' }}
+          # Hosted email signup form action URL (public form endpoint; empty disables signup forms).
+          VITE_ALERT_FORM_ACTION: ${{ secrets.VITE_ALERT_FORM_ACTION }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

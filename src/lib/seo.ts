@@ -4,6 +4,7 @@
 // so they can be tested without a browser.
 
 import type { Comedian, Show } from "../types";
+import { alertFormAction, buildAlertTags } from "./alerts";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
@@ -18,6 +19,7 @@ export type SeoOptions = {
   today: string;
   gaId?: string;
   clarityId?: string;
+  alertFormAction?: string;
 };
 
 export function comedianPath(id: string) {
@@ -102,6 +104,11 @@ function analyticsTags(opts: SeoOptions) {
       `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>`,
       `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${ga}");</script>`,
     );
+    if (alertFormAction(opts.alertFormAction)) {
+      tags.push(
+        `<script>document.addEventListener("submit",function(e){var f=e.target;if(f&&f.dataset&&f.dataset.alertComedian&&typeof window.gtag==="function"){window.gtag("event","alert_signup",{signup_source:"comedian_page",comedian_id:f.dataset.alertComedian});}});</script>`,
+      );
+    }
   }
   const clarity = clarityTagUrl(opts.clarityId);
   if (clarity) {
@@ -117,8 +124,8 @@ function analyticsTags(opts: SeoOptions) {
 // a serif for names and headings, dark by default, light if the visitor
 // picked it on the main page (shared localStorage key).
 const PAGE_CSS = `
-:root,:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1630;--ink:#eef2fb;--ink-2:#b6bfd8;--ink-3:#8994b3;--accent:#8cafff;--rule:rgba(238,242,251,.12);--rule-strong:rgba(238,242,251,.28);--btn-bg:#eef2fb;--btn-fg:#0e1630}
-:root[data-theme="light"]{color-scheme:light;--bg:#fff;--ink:#0e1630;--ink-2:#47506f;--ink-3:#69728f;--accent:#2148b8;--rule:rgba(14,22,48,.12);--rule-strong:rgba(14,22,48,.3);--btn-bg:#0e1630;--btn-fg:#fff}
+:root,:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1630;--field:#111a37;--ink:#eef2fb;--ink-2:#b6bfd8;--ink-3:#8994b3;--accent:#8cafff;--rule:rgba(238,242,251,.12);--rule-strong:rgba(238,242,251,.28);--btn-bg:#eef2fb;--btn-fg:#0e1630}
+:root[data-theme="light"]{color-scheme:light;--bg:#fff;--field:#fff;--ink:#0e1630;--ink-2:#47506f;--ink-3:#69728f;--accent:#2148b8;--rule:rgba(14,22,48,.12);--rule-strong:rgba(14,22,48,.3);--btn-bg:#0e1630;--btn-fg:#fff}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
@@ -130,8 +137,19 @@ a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
 h1{font:600 clamp(34px,6vw,56px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:36px 0 12px}
 .lede{color:var(--ink-2);max-width:36em;margin:0 0 20px;font:400 19px/1.4 "Source Serif 4",Georgia,serif}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:0 0 32px}
-.btn{display:inline-block;padding:10px 18px;border-radius:2px;background:var(--btn-bg);color:var(--btn-fg);font-weight:600;text-decoration:none}
-.btn-quiet{padding:0;background:none;color:var(--ink-2);font-weight:500;text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border:1px solid var(--btn-bg);border-radius:2px;background:var(--btn-bg);color:var(--btn-fg);font:600 14.5px/1 "Public Sans",ui-sans-serif,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:var(--btn-fg)}
+.btn-quiet{min-height:0;padding:0;border:0;background:none;color:var(--ink-2);font-weight:500;text-decoration:underline}
+.btn-quiet:hover{background:none;color:var(--ink)}
+.alert-signup{margin:0 0 24px;max-width:460px}
+.alert-signup--below{margin:32px 0 0}
+.alert-label{display:block;margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.alert-row{display:flex;gap:10px;align-items:stretch}
+.alert-input{flex:1;min-width:0;min-height:42px;padding:9px 12px;border:1px solid var(--rule-strong);border-radius:2px;background:var(--field);color:var(--ink);font:inherit}
+.alert-input::placeholder{color:var(--ink-3)}
+.alert-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.alert-note{margin:8px 0 0;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:520px){.alert-row{flex-direction:column}.alert-row .btn{width:100%}}
 h2{position:sticky;top:0;background:var(--bg);font:600 19px/1.2 "Source Serif 4",Georgia,serif;margin:32px 0 0;padding:10px 0 8px;border-bottom:1px solid var(--rule-strong)}
 h2 span{font-weight:400;color:var(--ink-3)}
 ol{list-style:none;margin:0;padding:0}
@@ -277,6 +295,28 @@ ${rows}
     .join("\n");
 }
 
+function alertFormHtml(comedian: Comedian, opts: SeoOptions, placement: "prominent" | "below") {
+  const endpoint = alertFormAction(opts.alertFormAction);
+  if (!endpoint) return "";
+  const name = escapeHtml(comedian.name);
+  const idAttr = escapeHtml(comedian.id);
+  const tags = buildAlertTags({ comedianId: comedian.id })
+    .map((tag) => `<input type="hidden" name="tag" value="${escapeHtml(tag)}" />`)
+    .join("");
+  const cls = placement === "below" ? "alert-signup alert-signup--below" : "alert-signup";
+  return `        <div class="${cls}">
+          <form action="${escapeHtml(endpoint)}" method="post" data-alert-comedian="${idAttr}">
+            <label class="alert-label" for="comedian-alert-email">Get an email when ${name} announces new dates</label>
+            <div class="alert-row">
+              <input id="comedian-alert-email" class="alert-input" type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+              ${tags}
+              <button class="btn" type="submit">Notify me</button>
+            </div>
+          </form>
+          <p class="alert-note">Weekly check. Unsubscribe in one click.</p>
+        </div>`;
+}
+
 /** One comedian's page: their upcoming nights as HTML plus event data. */
 export function comedianPageHtml(
   comedian: Comedian,
@@ -306,13 +346,16 @@ export function comedianPageHtml(
     .filter(Boolean)
     .join("\n        ");
 
+  const prominentAlert = !shows.length ? alertFormHtml(comedian, opts, "prominent") : "";
+  const belowAlert = shows.length ? alertFormHtml(comedian, opts, "below") : "";
+
   const body = `      <main>
         <h1>${name} tour dates</h1>
-        <p class="lede">${lede}</p>
+        <p class="lede">${lede}</p>${prominentAlert ? `\n${prominentAlert}` : ""}
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now.</p>`}
+${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now.</p>`}${belowAlert ? `\n${belowAlert}` : ""}
       </main>
 ${othersBlock(roster, comedian.id)}`;
 

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "tsx --test src/lib/*.test.ts",
     "refresh-tours": "tsx scripts/refresh-tours.ts",
+    "format-seed": "tsx scripts/format-seed.ts",
     "verify-live": "tsx scripts/verify-live.ts",
     "audit-links": "tsx scripts/audit-links.ts"
   },

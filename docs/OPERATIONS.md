@@ -22,26 +22,30 @@ Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the JSON seed file directly, add cities if needed, run `npm run format-seed`, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
-Writer scripts, when you change their hardcoded rows:
+After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate and format it with:
 
 ```bash
-npx tsx scripts/write-chris-delia-seed.ts   # overwrites data/chris-delia-shows.json
-npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows.json
+npm run format-seed            # validates and writes canonical JSON
+npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
 `npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
 
 `hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v23` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
-## Deploy
+## CI and deploy
 
-Push or merge to `main` runs **Deploy GitHub Pages** (`.github/workflows/pages.yml`). `workflow_dispatch` can re-run it. Concurrency group `pages` cancels an in-progress deploy.
+Pull requests targeting `main` run **CI** (`.github/workflows/ci.yml`) with read-only permissions (`contents: read`), Node 22, `npm ci`, `npm test`, and `npm run build`. PR runs do not receive Pages deploy permissions or repository secrets and do not join the `pages` concurrency group.
 
-The build job checks out the repo, uses Node 22, `npm ci`, and `npm run build` with:
+Push or merge to `main` runs **Deploy GitHub Pages** (`.github/workflows/pages.yml`). `workflow_dispatch` and the daily `schedule` (`23 9 * * *`) run the same workflow. Concurrency group `pages` cancels an in-progress deploy.
+
+Before building or uploading `dist`, the `verify` job calls `.github/workflows/ci.yml` via `workflow_call` to run `npm test`. If any test fails, `build` and `deploy` do not run.
+
+After `verify` passes, the `build` job checks out the repo, uses Node 22, `npm ci`, and `npm run build` with:
 
 - `VITE_GOOGLE_MAPS_API_KEY`
 - `VITE_TICKETMASTER_API_KEY`
@@ -49,7 +53,9 @@ The build job checks out the repo, uses Node 22, `npm ci`, and `npm run build` w
 - `VITE_GA_MEASUREMENT_ID`
 - `VITE_CLARITY_PROJECT_ID`
 
-from Actions secrets, then uploads `dist`. The deploy job uses `actions/deploy-pages`.
+from Actions secrets, then uploads `dist`. The `deploy` job uses `actions/deploy-pages`.
+
+Recommended owner setup: under **Settings → Branches** (or **Settings → Rules → Rulesets**), protect `main` by requiring pull requests and requiring the **CI / test** status check to pass before merging.
 
 If the live URL 404s: **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the workflow.
 
@@ -80,7 +86,7 @@ To turn it off, remove the default from `pages.yml` (and the secret, if set) and
 
 ### Verify the live bundle
 
-Post-deploy verification runs automatically in the `verify` job of `.github/workflows/pages.yml` after `deploy` finishes. It retries up to 5 times with exponential backoff to absorb GitHub Pages CDN propagation and checks:
+Post-deploy verification runs automatically in the `verify-live` job of `.github/workflows/pages.yml` after `deploy` finishes. It retries up to 5 times with exponential backoff to absorb GitHub Pages CDN propagation and checks:
 
 1. `https://comediantracker.com/` loads with HTTP 200 and its `./assets/` module bundle contains the current `KEY` from `src/lib/storage.ts` (currently `comedian-tracker:v23`) and at least one current show ID from `src/lib/seedData.ts`.
 2. `sitemap.xml`, `/comedians/`, and all 14 `/comedians/<id>/` routes from `data/comedians.json` return HTTP 200.
@@ -110,13 +116,13 @@ Each checked URL is classified into one of three buckets:
 
 ### Monitoring issues and triage
 
-When either the `verify` job in `pages.yml` or the `audit` job in `health-audit.yml` fails, a separate `notify-failure` job (the only job granted `issues: write`) opens a single GitHub Issue labeled `monitoring` with the failing URLs, HTTP statuses/errors, and a link to the workflow run. Subsequent failures comment on that same open issue instead of creating duplicates.
+When either the `verify-live` job in `pages.yml` or the `audit` job in `health-audit.yml` fails, a separate `notify-failure` job (the only job granted `issues: write`) opens a single GitHub Issue labeled `monitoring` with the failing URLs, HTTP statuses/errors, and a link to the workflow run. Subsequent failures comment on that same open issue instead of creating duplicates.
 
 To resolve a `monitoring` issue:
 
 1. Open the linked Actions run and check whether the failure came from `verify-live` or `audit-links`.
 2. For `verify-live` failures:
-   - If the bundle key or SEO event dates were stale due to transient Pages CDN caching, re-run **Deploy GitHub Pages** (`workflow_dispatch`) and confirm `verify` turns green.
+   - If the bundle key or SEO event dates were stale due to transient Pages CDN caching, re-run **Deploy GitHub Pages** (`workflow_dispatch`) and confirm `verify-live` turns green.
    - If a comedian route returned 404 or a JSON-LD date preceded the UTC build date, inspect `scripts/build-seo.ts` / `data/comedians.json`, fix on a branch, and merge to `main`.
 3. For `audit-links` `hard_failure` alerts:
    - Open each reported URL in a browser to confirm whether the show was moved, rescheduled, or removed from the venue/ticketer.

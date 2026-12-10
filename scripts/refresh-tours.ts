@@ -90,6 +90,9 @@ function keyOf(show: Pick<Show, "comedianId" | "date" | "venue" | "city">) {
   return [show.comedianId, show.date, (show.venue ?? "").toLowerCase(), show.city.toLowerCase()].join("|");
 }
 
+const MAX_HTML_BYTES = 5 * 1024 * 1024;
+const MAX_LAYLO_JSON_BYTES = 1 * 1024 * 1024;
+
 async function fetchPage(url: string) {
   return fetchTextWithTimeout(url, {
     headers: {
@@ -97,6 +100,7 @@ async function fetchPage(url: string) {
       "User-Agent": USER_AGENT,
     },
     timeoutMs: FETCH_TIMEOUT_MS,
+    maxBytes: MAX_HTML_BYTES,
   });
 }
 
@@ -110,6 +114,7 @@ async function scrapeLaylo() {
           "User-Agent": USER_AGENT,
         },
         timeoutMs: FETCH_TIMEOUT_MS,
+        maxBytes: MAX_LAYLO_JSON_BYTES,
       });
       const nights = parseLayloDrop(json);
       console.log(`  Laylo ${drop.name}: ${nights.map((n) => n.date).join(", ")}`);

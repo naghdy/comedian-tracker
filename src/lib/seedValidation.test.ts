@@ -166,4 +166,48 @@ describe("HTTP timeout and status helpers", () => {
       (err: unknown) => err instanceof Error && /timeout|abort/i.test(err.name + " " + err.message),
     );
   });
+
+  it("enforces maxBytes on Content-Length and streamed response bodies", async () => {
+    const oversizedHeaderFetch: typeof fetch = async () =>
+      new Response("ok", {
+        status: 200,
+        headers: { "content-length": "1024" },
+      });
+
+    await assert.rejects(
+      fetchTextWithTimeout("https://example.com/big.html", {
+        maxBytes: 100,
+        fetchImpl: oversizedHeaderFetch,
+      }),
+      /Response too large/,
+    );
+
+    const oversizedStreamFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: "x".repeat(200) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+
+    await assert.rejects(
+      fetchJsonWithTimeout("https://example.com/big.json", {
+        maxBytes: 100,
+        fetchImpl: oversizedStreamFetch,
+      }),
+      /exceeded 100 byte limit/,
+    );
+
+    const smallJsonFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+
+    assert.deepEqual(
+      await fetchJsonWithTimeout("https://example.com/small.json", {
+        maxBytes: 100,
+        fetchImpl: smallJsonFetch,
+      }),
+      { ok: true },
+    );
+  });
 });

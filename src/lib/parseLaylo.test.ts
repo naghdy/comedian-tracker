@@ -17,6 +17,33 @@ describe("nightsFromLayloTitle", () => {
       dates: ["2026-09-11", "2026-09-12"],
     });
   });
+  it("handles mixed-case months and multiple ' - ' separators", () => {
+    assert.deepEqual(
+      nightsFromLayloTitle("Comedy Club - Downtown - sEpTeMbEr 11-12, 2026 - SOLD OUT"),
+      {
+        venue: "Comedy Club - Downtown",
+        dates: ["2026-09-11", "2026-09-12"],
+      },
+    );
+  });
+
+  it("rejects titles exceeding the maximum length guard", () => {
+    const overlong = `${"A".repeat(520)} - Sept 11-12, 2026`;
+    assert.equal(nightsFromLayloTitle(overlong), null);
+  });
+
+  it("runs in linear time on repeated trailing whitespace without a separator", () => {
+    const start = performance.now();
+    const nights = parseLayloDrop({
+      orderedSubProducts: [{ title: "a" + " ".repeat(40000) }],
+    });
+    const elapsedMs = performance.now() - start;
+    assert.deepEqual(nights, []);
+    assert.ok(
+      elapsedMs < 50,
+      `Expected linear-time parse (< 50 ms), took ${elapsedMs.toFixed(1)} ms`,
+    );
+  });
 });
 
 describe("parseLayloDrop", () => {

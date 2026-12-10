@@ -111,12 +111,61 @@ export const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 export type FetchOptions = {
   headers?: Record<string, string>;
   timeoutMs?: number;
+  maxBytes?: number;
   fetchImpl?: typeof fetch;
 };
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder("utf-8");
+
+async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
+  const contentLengthHeader = response.headers?.get?.("content-length") ?? null;
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      await response.body?.cancel();
+      throw new Error(`Response too large (${contentLength} bytes > ${maxBytes} byte limit)`);
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (textEncoder.encode(text).byteLength > maxBytes) {
+      throw new Error(`Response exceeded ${maxBytes} byte limit`);
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error(`Response exceeded ${maxBytes} byte limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return textDecoder.decode(merged);
+}
+
 export async function fetchTextWithTimeout(
   url: string,
-  { headers, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, fetchImpl = fetch }: FetchOptions = {},
+  { headers, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, maxBytes, fetchImpl = fetch }: FetchOptions = {},
 ): Promise<string> {
   const response = await fetchImpl(url, {
     headers,
@@ -125,12 +174,12 @@ export async function fetchTextWithTimeout(
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
   }
-  return response.text();
+  return maxBytes !== undefined ? readTextWithLimit(response, maxBytes) : response.text();
 }
 
 export async function fetchJsonWithTimeout(
   url: string,
-  { headers, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, fetchImpl = fetch }: FetchOptions = {},
+  { headers, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, maxBytes, fetchImpl = fetch }: FetchOptions = {},
 ): Promise<unknown> {
   const response = await fetchImpl(url, {
     headers,
@@ -138,6 +187,10 @@ export async function fetchJsonWithTimeout(
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
+  }
+  if (maxBytes !== undefined) {
+    const text = await readTextWithLimit(response, maxBytes);
+    return JSON.parse(text) as unknown;
   }
   return response.json();
 }

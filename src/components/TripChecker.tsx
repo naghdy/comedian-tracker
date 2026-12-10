@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
@@ -28,9 +28,21 @@ export function TripChecker({
   onClear,
   active,
 }: Props) {
-  const [city, setCity] = useState("");
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(() => addDays(today, 7));
+  const [city, setCity] = useState(() => active?.city ?? "");
+  const [start, setStart] = useState(() => active?.start ?? today);
+  const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
+
+  useEffect(() => {
+    if (active) {
+      setCity(active.city);
+      setStart(active.start);
+      setEnd(active.end);
+    } else {
+      setCity("");
+      setStart(today);
+      setEnd(addDays(today, 7));
+    }
+  }, [active, today]);
   const [from, to] = start <= end ? [start, end] : [end, start];
   // Suggest only places with someone playing in the chosen dates.
   const inDates = useMemo(

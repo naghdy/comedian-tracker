@@ -1,0 +1,103 @@
+name: Weekly Tour Refresh
+
+on:
+  schedule:
+    # Every Monday at 07:57 UTC (08:57 CET / 09:57 CEST)
+    - cron: "57 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-tours
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tour refresh adapters
+        run: >
+          npm run refresh-tours --
+          --report-file /tmp/refresh-report.md
+          --summary-json /tmp/refresh-summary.json
+        env:
+          VITE_TICKETMASTER_API_KEY: ${{ secrets.VITE_TICKETMASTER_API_KEY }}
+          VITE_SEATGEEK_CLIENT_ID: ${{ secrets.VITE_SEATGEEK_CLIENT_ID }}
+
+      - name: Publish job summary
+        if: always()
+        run: |
+          if [ -f /tmp/refresh-report.md ]; then
+            cat /tmp/refresh-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check for seed JSON changes
+        id: changes
+        run: |
+          if git diff --quiet data/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No verified tour date changes detected."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Seed JSON files changed:"
+            git status --short data/
+          fi
+
+      - name: Bump localStorage seed key
+        if: steps.changes.outputs.changed == 'true'
+        run: npm run bump-seed-key
+
+      - name: Run unit tests
+        if: steps.changes.outputs.changed == 'true'
+        run: npm test
+
+      - name: Run production build
+        if: steps.changes.outputs.changed == 'true'
+        run: npm run build
+
+      - name: Create or update Pull Request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="automated/weekly-tour-refresh"
+          TODAY="$(date -u +%Y-%m-%d)"
+          TITLE="chore(data): weekly tour refresh (${TODAY})"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          git add data/ src/lib/storage.ts
+          git commit -m "$TITLE"
+          git push --force-with-lease origin "$BRANCH"
+
+          REVIEW_REQUIRED="$(node -e 'const s = JSON.parse(require("fs").readFileSync("/tmp/refresh-summary.json","utf8")); console.log(s.requiresCuratorReview ? "true" : "false");')"
+          if [ "$REVIEW_REQUIRED" = "true" ]; then
+            printf "\n> **Curator review required:** Missing city pins in \`data/cities.json\` or adapter fetch errors were reported. Do not auto-merge until reviewed.\n" >> /tmp/refresh-report.md
+          fi
+
+          EXISTING_PR="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$TITLE" --body-file /tmp/refresh-report.md
+            echo "Updated PR #$EXISTING_PR"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/refresh-report.md
+          fi

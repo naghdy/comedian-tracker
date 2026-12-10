@@ -117,7 +117,7 @@ Lookup rows from Ticketmaster or SeatGeek can carry venue lat/lng, so those pins
 1. Curated seed rows still on or after today (`seedListedShows` in `src/lib/listedCalendar.ts`), marked `source: "listed"`.
 2. Ticketmaster Discovery, if `VITE_TICKETMASTER_API_KEY` is set (`source: "lookup"`, cancelled and date-TBA events dropped).
 3. SeatGeek, if `VITE_SEATGEEK_CLIENT_ID` is set.
-4. Official Laylo drop JSON from `data/laylo-drops.json`, **only when `window` is undefined** (Node). The CloudFront file has no CORS headers, so the browser must not fetch it.
+4. Official Laylo drop JSON from `data/tour-sources.json`, **only when `window` is undefined** (Node). The CloudFront file has no CORS headers, so the browser must not fetch it.
 
 Multiple showtimes on the same night at the same venue collapse to one row (`collapseByNight`): earliest `time` wins; if times tie, the row that has a `ticketUrl` wins. Dedupe key is comedian + date + normalized venue + normalized city.
 
@@ -125,15 +125,13 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 
 ## refresh-tours
 
-`npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS):
+`npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS) using the unified source manifest `data/tour-sources.json`:
 
-- Fetches each Laylo URL in `data/laylo-drops.json`, parses `orderedSubProducts` titles into one night per calendar day (`src/lib/parseLaylo.ts`), and **replaces** Andrew Schulz rows in `data/shows.json` when that fetch returns at least one night. A failed fetch leaves the existing Schulz rows in place. Rebuilt ids use the script’s slug, so `as-2026-09-25-westnyack` would become `as-2026-09-25-west-nyack`.
-- Fetches Helium / Improv / SeatEngine pages in `data/venue-pages.json`, parses unique calendar days (`src/lib/parseVenueHtml.ts`), and **merges** Jeff Arcuri hits into `data/jeff-arcuri-shows.json` (existing rows kept).
-- Pages that fail or parse to zero nights are skipped. The script does not invent dates.
-- Rewrites `generatedAt` on a file it changes.
-- Exits 1 unless Andrew Schulz has exactly 15 nights, or if a show is missing `id` / `comedianId` / `city` / `date`, or if `comedianId` is not on the roster. A real change to the Schulz count has to update that assertion and `src/lib/storage.test.ts`.
-
-It does not bump the localStorage key, open a PR, or deploy. Chris D'Elia is regenerated separately by `npx tsx scripts/write-chris-delia-seed.ts`. Jeff’s hand-verified list is `npx tsx scripts/write-jeff-arcuri-seed.ts` (that script overwrites `data/jeff-arcuri-shows.json`).
+- Runs typed adapters (`laylo`, `seated`, `ticketmaster`, `seatgeek`, `html`, `venue-pages`, `manual`) for every comedian in `data/tour-sources.json`.
+- Merges verified nights into `data/shows.json` and per-comedian seed files while preserving stable existing IDs (including hand-written legacy IDs), start times, and curator notes (`src/lib/tourMerge.ts`).
+- Skips ambiguous rows lacking an explicit 4-digit year and reports them alongside manual/unsupported sources.
+- Runs structural validation (required fields, valid `YYYY-MM-DD` dates, unique comedian-date pairs, valid `comedianId`, zero `sample` rows, and city-pin lookup against `data/cities.json`).
+- `.github/workflows/refresh-tours.yml` runs this weekly on Mondays at 07:57 UTC, bumps the `localStorage` seed key via `npm run bump-seed-key` when seed files change, verifies `npm test` and `npm run build`, and opens or updates a pull request.
 
 ## Favicon and Open Graph
 

@@ -3,7 +3,7 @@ import { slugify } from "./filters";
 import { namesMatch, normalizePersonName } from "./names";
 import { seedListedShows } from "./listedCalendar";
 import { parseLayloDrop } from "./parseLaylo";
-import layloDrops from "../../data/laylo-drops.json";
+import { getLayloDrops } from "./tourSources";
 
 export type LookupStatus = "ok" | "no-key" | "empty" | "error";
 
@@ -43,7 +43,12 @@ type Json = Record<string, unknown>;
 
 function readViteEnv(name: "VITE_TICKETMASTER_API_KEY" | "VITE_SEATGEEK_CLIENT_ID") {
   const env = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env;
-  return env?.[name]?.trim() || "";
+  const fromVite = env?.[name]?.trim();
+  if (fromVite) return fromVite;
+  const nodeEnv = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env;
+  return nodeEnv?.[name]?.trim() || "";
 }
 
 export function ticketmasterKey() {
@@ -158,7 +163,7 @@ function lookupShowId(show: Omit<Show, "id">) {
   ].join("-");
 }
 
-function collapseByNight(shows: Show[]) {
+export function collapseByNight(shows: Show[]) {
   const best = new Map<string, Show>();
   for (const show of shows) {
     const key = showDedupeKey(show);
@@ -272,8 +277,11 @@ function tmEventToShow(query: LookupQuery, event: Json): Show | null {
   return { ...show, id: lookupShowId(show) };
 }
 
-async function lookupTicketmaster(query: LookupQuery): Promise<Show[]> {
-  const attractionId = await ticketmasterAttractionId(query).catch(() => "");
+export async function lookupTicketmaster(
+  query: LookupQuery & { attractionId?: string },
+): Promise<Show[]> {
+  const attractionId =
+    query.attractionId || (await ticketmasterAttractionId(query).catch(() => ""));
   const events: Json[] = [];
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const params: Record<string, string> = {
@@ -339,7 +347,7 @@ function seatgeekEventToShow(query: LookupQuery, event: Json): Show | null {
   return { ...show, id: lookupShowId(show) };
 }
 
-async function lookupSeatgeek(query: LookupQuery): Promise<Show[]> {
+export async function lookupSeatgeek(query: LookupQuery): Promise<Show[]> {
   const url = new URL(SG_ROOT);
   url.searchParams.set("client_id", seatgeekClientId());
   url.searchParams.set("q", query.name);
@@ -357,15 +365,8 @@ async function lookupSeatgeek(query: LookupQuery): Promise<Show[]> {
   );
 }
 
-type LayloDrop = {
-  comedianId: string;
-  name: string;
-  dropId: string;
-  url: string;
-};
-
 async function lookupLaylo(query: LookupQuery): Promise<Show[]> {
-  const drops = (layloDrops as LayloDrop[]).filter(
+  const drops = getLayloDrops().filter(
     (drop) =>
       drop.comedianId === query.comedianId || namesMatch(query.name, drop.name),
   );
@@ -394,7 +395,7 @@ async function lookupLaylo(query: LookupQuery): Promise<Show[]> {
 }
 
 function hasLayloDrop(query: LookupQuery) {
-  return (layloDrops as LayloDrop[]).some(
+  return getLayloDrops().some(
     (drop) =>
       drop.comedianId === query.comedianId || namesMatch(query.name, drop.name),
   );

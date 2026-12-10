@@ -22,15 +22,15 @@ Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the JSON seed file directly, add cities if needed, run `npm run format-seed`, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
-Writer scripts, when you change their hardcoded rows:
+After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate and format it with:
 
 ```bash
-npx tsx scripts/write-chris-delia-seed.ts   # overwrites data/chris-delia-shows.json
-npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows.json
+npm run format-seed            # validates and writes canonical JSON
+npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
 `npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.

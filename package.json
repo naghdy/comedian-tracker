@@ -10,7 +10,8 @@
     "test": "tsx --test src/lib/*.test.ts",
     "validate-data": "tsx scripts/validate-data.ts",
     "verify-deploy": "tsx scripts/verify-deploy.ts",
-    "refresh-tours": "tsx scripts/refresh-tours.ts"
+    "refresh-tours": "tsx scripts/refresh-tours.ts",
+    "format-seed": "tsx scripts/format-seed.ts"
   },
   "dependencies": {
     "@react-google-maps/api": "^2.20.8",

@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -12,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-test-build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,7 +27,8 @@ jobs:
         run: npm ci
       - name: Validate seed data
         run: npm run validate-data
-      - name: Run unit tests
+      - name: Test
         run: npm test
-      - name: Build production bundle
+      - name: Build
+        if: github.event_name == 'pull_request'
         run: npm run build

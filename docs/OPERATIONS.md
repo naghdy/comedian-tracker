@@ -22,28 +22,30 @@ Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the JSON seed file directly, add cities if needed, run `npm run format-seed`, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
-Writer scripts, when you change their hardcoded rows:
+After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate and format it with:
 
 ```bash
-npx tsx scripts/write-chris-delia-seed.ts   # overwrites data/chris-delia-shows.json
-npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows.json
+npm run format-seed            # validates and writes canonical JSON
+npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
 `npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
 
 `hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v23` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
-## Deploy
+## CI and deploy
 
-Pull requests against `main` run **CI** (`.github/workflows/ci.yml`) with read-only permissions (`contents: read`) and no production secrets required. It runs `npm ci`, `npm run validate-data`, `npm test`, and `npm run build` on Node 22.
+Pull requests targeting `main` run **CI** (`.github/workflows/ci.yml`) with read-only permissions (`contents: read`), Node 22, `npm ci`, `npm run validate-data`, `npm test`, and `npm run build`. PR runs do not receive Pages deploy permissions or repository secrets and do not join the `pages` concurrency group.
 
-Push or merge to `main` runs **Deploy GitHub Pages** (`.github/workflows/pages.yml`). `workflow_dispatch` can re-run it. Concurrency group `pages` cancels an in-progress deploy.
+Push or merge to `main` runs **Deploy GitHub Pages** (`.github/workflows/pages.yml`). `workflow_dispatch` and the daily `schedule` (`23 9 * * *`) run the same workflow. Concurrency group `pages` cancels an in-progress deploy.
 
-The `build` job checks out the repo, uses Node 22, runs `npm ci`, `npm run validate-data`, `npm test`, and `npm run build` with:
+Before building or uploading `dist`, the `check` job calls `.github/workflows/ci.yml` via `workflow_call` to run `npm run validate-data` and `npm test`. If validation or any test fails, `build` and `deploy` do not run.
+
+After `check` passes, the `build` job checks out the repo, uses Node 22, `npm ci`, and `npm run build` with:
 
 - `VITE_GOOGLE_MAPS_API_KEY`
 - `VITE_TICKETMASTER_API_KEY`
@@ -51,7 +53,9 @@ The `build` job checks out the repo, uses Node 22, runs `npm ci`, `npm run valid
 - `VITE_GA_MEASUREMENT_ID`
 - `VITE_CLARITY_PROJECT_ID`
 
-from Actions secrets, then uploads `dist` only if validation, tests, and build all pass. The `deploy` job uses `actions/deploy-pages`, and the `verify` job runs the post-deploy smoke test automatically after deployment completes.
+from Actions secrets, then uploads `dist`. The `deploy` job uses `actions/deploy-pages`, and the `verify` job runs the post-deploy smoke test (`npm run verify-deploy`) automatically after deployment completes.
+
+Recommended owner setup: under **Settings → Branches** (or **Settings → Rules → Rulesets**), protect `main` by requiring pull requests and requiring the **CI / test** status check to pass before merging.
 
 If the live URL 404s: **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the workflow.
 

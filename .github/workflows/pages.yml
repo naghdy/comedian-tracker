@@ -18,7 +18,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,10 +36,6 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Install
         run: npm ci
-      - name: Validate seed data
-        run: npm run validate-data
-      - name: Run unit tests
-        run: npm test
       - name: Build
         run: npm run build
         env:

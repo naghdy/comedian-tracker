@@ -1,4 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type Ref,
+} from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
@@ -16,6 +25,9 @@ type Props = {
   placeholder?: string;
   type?: "text" | "search";
   className?: string;
+  required?: boolean;
+  error?: string;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 /**
@@ -34,11 +46,25 @@ export function CityCombobox({
   placeholder,
   type = "text",
   className = "field",
+  required,
+  error,
+  inputRef: externalInputRef,
 }: Props) {
   const id = useId();
   const listId = `${id}-list`;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = `${id}-error`;
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+
+  function setInputEl(el: HTMLInputElement | null) {
+    inputRef.current = el;
+    if (!externalInputRef) return;
+    if (typeof externalInputRef === "function") {
+      externalInputRef(el);
+    } else {
+      (externalInputRef as MutableRefObject<HTMLInputElement | null>).current = el;
+    }
+  }
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
@@ -115,12 +141,22 @@ export function CityCombobox({
     <div className={`${className} combo`}>
       <label htmlFor={id} className={hideLabel ? "visually-hidden" : undefined}>
         {label}
+        {required ? (
+          <span className="field-required" aria-hidden="true">
+            {" "}
+            *
+          </span>
+        ) : null}
       </label>
       <input
-        ref={inputRef}
+        ref={setInputEl}
         id={id}
         type={type}
         role="combobox"
+        required={required}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         aria-autocomplete="list"
         aria-expanded={expanded}
         aria-controls={listId}
@@ -139,7 +175,9 @@ export function CityCombobox({
           // just lists the busiest places with nothing chosen.
           setActive(e.target.value.trim() ? 0 : -1);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          if (!error) setOpen(true);
+        }}
         onClick={() => setOpen(true)}
         onBlur={() => {
           setOpen(false);
@@ -147,6 +185,11 @@ export function CityCombobox({
         }}
         onKeyDown={onKeyDown}
       />
+      {error ? (
+        <p id={errorId} className="field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <AnimatePresence>
         {expanded ? (
           <m.ul

@@ -96,8 +96,8 @@ export function CityCombobox({
         }
         break;
       case "Escape":
-        if (expanded) {
-          // Close the list first; a second Escape clears a search box as usual.
+        if (open) {
+          // Close the combobox first; a second Escape clears a search box as usual.
           event.preventDefault();
           setOpen(false);
           setActive(-1);
@@ -110,6 +110,13 @@ export function CityCombobox({
   }
 
   const typed = value.trim().toLowerCase();
+  const statusMessage = !open
+    ? ""
+    : expanded
+      ? `${suggestions.length} ${suggestions.length === 1 ? "city suggestion" : "city suggestions"} available`
+      : typed && suggestions.length === 0
+        ? "No matching cities"
+        : "";
 
   return (
     <div className={`${className} combo`}>
@@ -123,7 +130,7 @@ export function CityCombobox({
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={expanded}
-        aria-controls={listId}
+        aria-controls={expanded ? listId : undefined}
         aria-activedescendant={expanded && active >= 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         autoCorrect="off"
@@ -198,6 +205,9 @@ export function CityCombobox({
           </m.ul>
         ) : null}
       </AnimatePresence>
+      <div role="status" aria-live="polite" aria-atomic="true" className="visually-hidden">
+        {statusMessage}
+      </div>
     </div>
   );
 }

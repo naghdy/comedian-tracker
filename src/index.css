@@ -239,6 +239,74 @@ code {
   text-wrap: balance;
 }
 
+/* ---------- Weekly updates / Subscribe strip ---------- */
+
+.subscribe-strip {
+  margin-top: 26px;
+  padding: 13px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.86rem;
+}
+
+.subscribe-strip + .lineup {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.subscribe-strip-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.subscribe-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.subscribe-label {
+  color: var(--ink-3);
+}
+
+.subscribe-sep {
+  color: var(--ink-3);
+}
+
+.subscribe-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: opacity 0.15s var(--ease);
+}
+
+.subscribe-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.subscribe-note {
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.subscribe-install-hint {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.foot .subscribe-strip {
+  margin-top: 0;
+}
+
 /* ---------- The lineup ---------- */
 
 .lineup {
@@ -332,8 +400,24 @@ code {
   color: var(--ink-3);
 }
 
-.resting a {
+.resting a:not(.subscribe-link) {
   color: var(--ink-2);
+}
+
+.resting-calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.84rem;
+  color: var(--ink-3);
+}
+
+.resting-cal-name {
+  color: var(--ink-2);
+  font-weight: 500;
 }
 
 /* ---------- Map ---------- */
@@ -852,6 +936,12 @@ code {
   font-family: var(--serif);
   font-size: 1.15rem;
   font-weight: 600;
+}
+
+.empty-subscribe {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  color: var(--ink-2);
 }
 
 .trip .day-weekday {

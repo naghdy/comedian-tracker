@@ -4,6 +4,7 @@ import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 const loadMotionFeatures = () =>
   import("./lib/motionFeatures").then((mod) => mod.default);
 import { Roster } from "./components/Roster";
+import { SubscribeStrip } from "./components/SubscribeStrip";
 import { TripChecker } from "./components/TripChecker";
 import { ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
@@ -35,6 +36,11 @@ function comedianFromUrl(): string[] {
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 export default function App() {
   const [state, setState] = useTrackerState();
   const [theme, setTheme] = useState<Theme>(() =>
@@ -44,10 +50,36 @@ export default function App() {
   const [cityFilter, setCityFilter] = useState("");
   const [trip, setTrip] = useState<TripQuery | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [footerSubscribeOpen, setFooterSubscribeOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installHintVisible, setInstallHintVisible] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    function onBeforeInstallPrompt(event: Event) {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    }
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+  }, []);
+
+  async function handleInstall() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+        setInstallHintVisible(false);
+      }
+      return;
+    }
+    setInstallHintVisible((visible) => !visible);
+  }
 
   // Past nights stay in storage but are hidden everywhere: map, agenda,
   // trip checker and roster counts all start from today.
@@ -71,6 +103,13 @@ export default function App() {
   );
 
   const comedianIds = selectedIds.length ? selectedIds : undefined;
+  const selectedComedian = useMemo(
+    () =>
+      selectedIds.length === 1
+        ? state.comedians.find((c) => c.id === selectedIds[0]) ?? null
+        : null,
+    [selectedIds, state.comedians],
+  );
 
   // What the dates' city box suggests from: every filter but the city itself.
   const cityPool = useMemo(
@@ -143,6 +182,7 @@ export default function App() {
             totalNights={upcoming.length}
             totalCities={totalCities}
             selectedIds={selectedIds}
+            selectedComedian={selectedComedian}
             onToggle={toggleComedian}
             onClear={() => setSelectedIds([])}
             theme={theme}
@@ -151,6 +191,11 @@ export default function App() {
               persistTheme(next);
               setTheme(next);
             }}
+            subscribeOpen={subscribeOpen}
+            onToggleSubscribe={() => setSubscribeOpen((open) => !open)}
+            canInstall={installPrompt !== null}
+            onInstall={handleInstall}
+            installHintVisible={installHintVisible}
           />
           <main className="main">
             <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
@@ -158,6 +203,7 @@ export default function App() {
               shows={visibleShows}
               cityPool={cityPool}
               comedians={state.comedians}
+              selectedComedian={selectedComedian}
               today={today}
               cityFilter={cityFilter}
               onCityFilter={setCityFilter}
@@ -168,6 +214,7 @@ export default function App() {
             />
             <TripChecker
               comedians={state.comedians}
+              selectedComedian={selectedComedian}
               pool={tripPool}
               matches={tripHits}
               today={today}
@@ -194,6 +241,16 @@ export default function App() {
               </ul>
             </nav>
             <p className="foot-tools">
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => setFooterSubscribeOpen((open) => !open)}
+                aria-expanded={footerSubscribeOpen}
+                aria-controls="footer-subscribe-panel"
+              >
+                Subscribe
+              </button>
+              {" · "}
               <button type="button" className="text-btn" onClick={() => setFormOpen(true)}>
                 Add a night you know about
               </button>
@@ -206,6 +263,15 @@ export default function App() {
                 </>
               ) : null}
             </p>
+            {footerSubscribeOpen ? (
+              <SubscribeStrip
+                id="footer-subscribe-panel"
+                selectedComedian={selectedComedian}
+                canInstall={installPrompt !== null}
+                onInstall={handleInstall}
+                installHintVisible={installHintVisible}
+              />
+            ) : null}
           </footer>
           <AnimatePresence>
             {formOpen ? (

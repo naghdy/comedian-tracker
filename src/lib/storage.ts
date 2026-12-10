@@ -4,8 +4,8 @@ import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
-const KEY = "comedian-tracker:v23";
-const LEGACY_KEYS = [
+export const KEY = "comedian-tracker:v23";
+export const LEGACY_KEYS = [
   "comedian-tracker:v22",
   "comedian-tracker:v21",
   "comedian-tracker:v20",

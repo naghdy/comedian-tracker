@@ -15,8 +15,8 @@ The curator names the person. The agent finds official dates, then:
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
 4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v23`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
 5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
-6. `npm test` and `npm run build`.
-7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
+6. `npm run validate-data`, `npm test`, and `npm run build`.
+7. Open a PR (which automatically runs `.github/workflows/ci.yml`), merge to `main`, and let Pages deploy and verify. Tell Nabil what was added.
 
 Do not add roster UI for add, remove, refresh, or tour links.
 
@@ -39,9 +39,11 @@ npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows
 
 ## Deploy
 
+Pull requests against `main` run **CI** (`.github/workflows/ci.yml`) with read-only permissions (`contents: read`) and no production secrets required. It runs `npm ci`, `npm run validate-data`, `npm test`, and `npm run build` on Node 22.
+
 Push or merge to `main` runs **Deploy GitHub Pages** (`.github/workflows/pages.yml`). `workflow_dispatch` can re-run it. Concurrency group `pages` cancels an in-progress deploy.
 
-The build job checks out the repo, uses Node 22, `npm ci`, and `npm run build` with:
+The `build` job checks out the repo, uses Node 22, runs `npm ci`, `npm run validate-data`, `npm test`, and `npm run build` with:
 
 - `VITE_GOOGLE_MAPS_API_KEY`
 - `VITE_TICKETMASTER_API_KEY`
@@ -49,7 +51,7 @@ The build job checks out the repo, uses Node 22, `npm ci`, and `npm run build` w
 - `VITE_GA_MEASUREMENT_ID`
 - `VITE_CLARITY_PROJECT_ID`
 
-from Actions secrets, then uploads `dist`. The deploy job uses `actions/deploy-pages`.
+from Actions secrets, then uploads `dist` only if validation, tests, and build all pass. The `deploy` job uses `actions/deploy-pages`, and the `verify` job runs the post-deploy smoke test automatically after deployment completes.
 
 If the live URL 404s: **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the workflow.
 
@@ -80,13 +82,13 @@ To turn it off, remove the default from `pages.yml` (and the secret, if set) and
 
 ### Verify the live bundle
 
-After the workflow is green, confirm the new ids and the new seed key are in the published JavaScript, not only in the git tree.
+Post-deploy verification is automated by the `verify` job in **Deploy GitHub Pages** (`.github/workflows/pages.yml`), which runs `npm run verify-deploy` (`scripts/verify-deploy.ts`) after `deploy` succeeds.
 
-1. Open [https://comediantracker.com/](https://comediantracker.com/).
-2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v23`, or the version you just bumped to).
+1. Open the completed **Deploy GitHub Pages** run in the **Actions** tab and inspect the **verify** job logs.
+2. Confirm the `verify` job passed: it fetches the live `index.html`, downloads the referenced `./assets/*.js` module bundle, asserts the current `KEY` from `src/lib/storage.ts` and a deterministic sample of `SEED_SHOWS` IDs are present in the bundle, and checks that `/comedians/` and `/sitemap.xml` return HTTP 200.
+3. Because GitHub Pages CDN propagation can take a few seconds, `verify` retries up to 5 times spaced 10 seconds apart. If it still fails, check the failed step output for the exact missing key, show ID, or HTTP status.
 
-Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
+You can also run the same smoke test locally against production at any time with `npm run verify-deploy` (or `--url https://comediantracker.com/`).
 
 ### Google Analytics
 
@@ -107,7 +109,7 @@ The site has no client-side router, so the page view sent on load is the only on
 
 The build writes per-comedian pages, a sitemap and `robots.txt` (see [ARCHITECTURE.md](ARCHITECTURE.md#search-pages-seo)). Adding a comedian to `data/comedians.json` adds their page and sitemap entry on the next deploy; nothing else to do.
 
-**Deploy GitHub Pages** also runs once a day (09:23 UTC) so past nights drop off the static pages and their event data. GitHub turns scheduled workflows off after 60 days without a commit; re-enable it under **Actions** if that happens.
+**Deploy GitHub Pages** also runs once a day (09:23 UTC) so past nights drop off the static pages and their event data. To prevent GitHub's 60-day inactivity cutoff from disabling the daily cron during quiet periods, **Schedule Keepalive** (`.github/workflows/schedule-keepalive.yml`) runs on the 1st and 15th of each month (08:17 UTC): it checks whether `pages.yml` was disabled for inactivity (re-enabling it via the GitHub API if needed) and pushes an empty keepalive commit to `main` only when 45 or more days have passed since the last commit. If branch protection ever blocks the keepalive push, re-enable **Deploy GitHub Pages** under **Actions** or trigger **Schedule Keepalive** manually via `workflow_dispatch`.
 
 Owner-only setup (once):
 

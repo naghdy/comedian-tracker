@@ -10,6 +10,7 @@ import { downloadIcs, formatShowsIcs } from "../lib/calendar";
 import { setSessionTag, trackEvent, tripWindowDays } from "../lib/telemetry";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
+import { AlertSignup } from "./AlertSignup";
 
 type Props = {
   comedians: Comedian[];
@@ -180,16 +181,24 @@ export function TripChecker({
               ) : null}
             </div>
             {matches.length === 0 ? (
-              <p className="empty-subscribe">
-                Get weekly updates when new dates are added:{" "}
-                <a className="subscribe-link" href={subLinks.webcalUrl}>
-                  Subscribe to calendar
-                </a>
-                {" · "}
-                <a className="subscribe-link" href={subLinks.atomHref}>
-                  Atom feed
-                </a>
-              </p>
+              <>
+                <AlertSignup
+                  label={`Get an email if a comedian adds ${cityName}`}
+                  source="trip_checker"
+                  city={cityName}
+                  tripWindow={`${active.start}/${active.end}`}
+                />
+                <p className="empty-subscribe">
+                  Get weekly updates when new dates are added:{" "}
+                  <a className="subscribe-link" href={subLinks.webcalUrl}>
+                    Subscribe to calendar
+                  </a>
+                  {" · "}
+                  <a className="subscribe-link" href={subLinks.atomHref}>
+                    Atom feed
+                  </a>
+                </p>
+              </>
             ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);

@@ -12,6 +12,7 @@ import {
 } from "../lib/telemetry";
 import { ShowRow } from "./ShowRow";
 import { CityCombobox } from "./CityCombobox";
+import { AlertSignup } from "./AlertSignup";
 
 type Props = {
   shows: Show[];
@@ -178,26 +179,35 @@ export function Agenda({
         transition={{ duration: 0.2 }}
       >
         {months.length === 0 ? (
-          <p className="empty">
-            {savedOnly
-              ? savedCount === 0
-                ? "You haven’t saved any upcoming nights yet. Click Save on any show to build your list."
-                : "None of your saved nights match those filters."
-              : cityFilter.trim()
-                ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
-                : "Nothing matches those filters."}{" "}
-            <button type="button" className="text-btn" onClick={onClearFilters}>
-              {savedOnly ? "Show all" : "Clear filters"}
-            </button>
-            {" · "}
-            <a className="subscribe-link" href={subLinks.webcalUrl}>
-              Subscribe to calendar
-            </a>
-            {" · "}
-            <a className="subscribe-link" href={subLinks.atomHref}>
-              Atom feed
-            </a>
-          </p>
+          <div className="empty-state">
+            <p className="empty">
+              {savedOnly
+                ? savedCount === 0
+                  ? "You haven’t saved any upcoming nights yet. Click Save on any show to build your list."
+                  : "None of your saved nights match those filters."
+                : cityFilter.trim()
+                  ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
+                  : "Nothing matches those filters."}{" "}
+              <button type="button" className="text-btn" onClick={onClearFilters}>
+                {savedOnly ? "Show all" : "Clear filters"}
+              </button>
+              {" · "}
+              <a className="subscribe-link" href={subLinks.webcalUrl}>
+                Subscribe to calendar
+              </a>
+              {" · "}
+              <a className="subscribe-link" href={subLinks.atomHref}>
+                Atom feed
+              </a>
+            </p>
+            {!savedOnly && cityFilter.trim() ? (
+              <AlertSignup
+                label={`Get an email if a comedian adds ${cityFilter.trim()}`}
+                source="agenda_empty"
+                city={cityFilter.trim()}
+              />
+            ) : null}
+          </div>
         ) : (
           months.map((month) => (
             <div key={month.key} className="month">

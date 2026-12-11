@@ -136,6 +136,48 @@ describe("comedianPageHtml", () => {
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
   });
 
+  it("omits the signup form when alertFormAction is absent or invalid", () => {
+    const unset = comedianPageHtml(theo, shows, [ricky, theo], opts);
+    assert.doesNotMatch(unset, /<form\b/);
+    const invalid = comedianPageHtml(theo, shows, [ricky, theo], {
+      ...opts,
+      alertFormAction: "javascript:alert(1)",
+    });
+    assert.doesNotMatch(invalid, /<form\b/);
+  });
+
+  it("places a native signup form prominently above actions on resting comedian pages", () => {
+    const action = "https://buttondown.com/api/emails/embed-subscribe/comediantracker";
+    const html = comedianPageHtml(theo, shows, [ricky, theo], { ...opts, alertFormAction: action });
+    assert.match(html, /<form action="https:\/\/buttondown\.com\/api\/emails\/embed-subscribe\/comediantracker" method="post"/);
+    assert.match(html, /<input[^>]+type="email"[^>]+name="email"/);
+    assert.match(html, /<input type="hidden" name="tag" value="comedian:theo-von" \/>/);
+    assert.match(html, />Notify me<\/button>/);
+    const formPos = html.indexOf("<form ");
+    const actionsPos = html.indexOf('<div class="actions">');
+    assert.ok(formPos > -1 && actionsPos > -1 && formPos < actionsPos);
+  });
+
+  it("places the signup form below listings on touring comedian pages", () => {
+    const action = "https://buttondown.com/api/emails/embed-subscribe/comediantracker";
+    const html = comedianPageHtml(ricky, shows, [ricky, theo], { ...opts, alertFormAction: action });
+    assert.match(html, /<input type="hidden" name="tag" value="comedian:ricky-gervais" \/>/);
+    const listEnd = html.lastIndexOf("</ol>");
+    const formPos = html.indexOf("<form ");
+    assert.ok(listEnd > -1 && formPos > listEnd);
+  });
+
+  it("escapes comedian tags and form action attributes", () => {
+    const tricky: Comedian = { id: 'a"b<c>', name: 'O\'Brien & "Co"', color: "#888" };
+    const html = comedianPageHtml(tricky, shows, [tricky], {
+      ...opts,
+      alertFormAction: "https://example.com/subscribe?a=1&b=2",
+    });
+    assert.match(html, /action="https:\/\/example\.com\/subscribe\?a=1&amp;b=2"/);
+    assert.match(html, /value="comedian:a&quot;b&lt;c&gt;"/);
+    assert.match(html, /Get an email when O&#39;Brien &amp; &quot;Co&quot; announces new dates/);
+  });
+
   it("prints the formatted last-checked date in the footer when provided", () => {
     const html = comedianPageHtml(ricky, shows, [ricky, theo], { ...opts, lastChecked: "2026-12-07" });
     assert.match(html, /last checked Dec 7, 2026\./);

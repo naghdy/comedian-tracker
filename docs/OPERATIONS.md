@@ -14,7 +14,7 @@ The curator names the person. The agent finds official dates, then:
 2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
 4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v23`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
-5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
+5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there.
 6. `npm test` and `npm run build`.
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 
@@ -22,18 +22,18 @@ Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the seed file (or the writer script, then regenerate), add cities if needed, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the JSON seed file directly, add cities if needed, run `npm run format-seed`, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
-Writer scripts, when you change their hardcoded rows:
+After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate and format it with:
 
 ```bash
-npx tsx scripts/write-chris-delia-seed.ts   # overwrites data/chris-delia-shows.json
-npx tsx scripts/write-jeff-arcuri-seed.ts    # overwrites data/jeff-arcuri-shows.json
+npm run format-seed            # validates and writes canonical JSON
+npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
-`npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
+`npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files. It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
 
 `hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v23` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 

@@ -18,4 +18,32 @@ describe("parseVenueNights", () => {
       ["2026-10-23", "2026-10-24"],
     );
   });
+
+  it("parses uppercase single-quoted JSON-LD script tags", () => {
+    const html = `<SCRIPT TYPE='application/ld+json'>{"@type":"Event","startDate":"2026-11-05","location":{"name":"The Improv","address":{"addressLocality":"Houston","addressRegion":"TX"}}}</SCRIPT>`;
+    assert.deepEqual(parseVenueNights(html), [
+      {
+        date: "2026-11-05",
+        venue: "The Improv",
+        city: "Houston",
+        region: "TX",
+      },
+    ]);
+  });
+
+  it("ignores unclosed script tags without throwing", () => {
+    const html = `<script type="application/ld+json">{"@type":"Event","startDate":"2026-11-05"}`;
+    assert.deepEqual(parseVenueNights(html), []);
+  });
+
+  it("runs in linear time on repeated unclosed script tokens", () => {
+    const start = performance.now();
+    const nights = parseVenueNights("<script ".repeat(40000));
+    const elapsedMs = performance.now() - start;
+    assert.deepEqual(nights, []);
+    assert.ok(
+      elapsedMs < 50,
+      `Expected linear-time parse (< 50 ms), took ${elapsedMs.toFixed(1)} ms`,
+    );
+  });
 });

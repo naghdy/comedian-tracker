@@ -40,7 +40,7 @@ One centred column, up to 1200px wide, laid out like a tour poster: header, map,
 
 `src/App.tsx` owns filter state, theme, and show add/remove. Roster membership is not editable in the UI.
 
-Only upcoming nights are shown. `App` runs `upcomingShows` (`src/lib/filters.ts`) on the stored shows before anything else, so the map, agenda, trip checker and roster counts all start from the viewer's local calendar day (`todayISO`). Past nights stay in `localStorage` and the seed JSON; they are hidden, not deleted, so no seed-key bump is involved.
+Only upcoming nights are shown. `App` runs `upcomingShows` (`src/lib/filters.ts`) on the stored shows before anything else, so the map, agenda, trip checker and roster counts all start from the viewer's local calendar day (`todayISO`). Past nights stay in `localStorage` and the seed JSON; they are hidden, not deleted.
 
 ## Google Maps
 
@@ -61,21 +61,24 @@ Default is **dark**.
 
 - Inline script in `index.html` sets `document.documentElement.dataset.theme` before paint. Stored value `comedian-tracker:theme` wins; anything else (including a missing key) becomes `dark`.
 - `src/lib/theme.ts`: `readTheme`, `applyTheme`, `persistTheme`. The roster button flips the value and writes localStorage.
-- This key is independent of the seed key, so a seed bump does not reset the theme.
+- This key is independent of the tracker state key, so seed hydration never resets the theme.
 
 ## localStorage seed
 
-Current key: `comedian-tracker:v23` in `src/lib/storage.ts`.
+Stable key: `comedian-tracker:state` (`STORAGE_KEY` in `src/lib/storage.ts`), storing `{ comedians, shows, seedHash }`.
 
-`LEGACY_KEYS` (newest first): `v19`, `v18`, `v17`, `v16`, `v15`, `v14`, `v13`, `v12`, `v11`, `v10`, `v9`, `v8`, `v7`, `v6`, `v5`, `v4`.
+`SEED_HASH` (`src/lib/seedData.ts`) is a deterministic 64-bit FNV-1a hex digest computed from `SEED_COMEDIANS` and `SEED_SHOWS`. Any edit to the bundled seed JSON changes `SEED_HASH` automatically at build time.
+
+One-time legacy migration list (`LEGACY_KEYS`, newest first) covers historical versioned keys `v24` down to `v4`.
 
 `load()`:
 
-1. If `v23` parses as `{ comedians, shows }`, use it as-is. It is **not** re-merged with the JSON seed.
-2. Otherwise walk `LEGACY_KEYS` and run `hydrateSeedShows` on the first snapshot that parses.
-3. Otherwise clone the bundled seed.
+1. If `comedian-tracker:state` parses as `{ comedians, shows, seedHash }` and `seedHash === SEED_HASH`, reconcile visit tracking (`reconcileVisit`) and return the stored state. Visitor edits (added personal shows, saved watchlist IDs, or removed listed nights) stay intact across reloads until the bundled seed changes.
+2. If `comedian-tracker:state` parses with a missing or mismatched `seedHash`, run `hydrateSeedShows` on it, persist the refreshed state with the current `SEED_HASH` under `comedian-tracker:state`, and return it.
+3. Otherwise walk `LEGACY_KEYS` (`v24` down to `v4`). On the first snapshot that parses, run `hydrateSeedShows`, persist the result with `SEED_HASH` under `comedian-tracker:state`, and return it.
+4. Otherwise return a fresh clone of the bundled seed.
 
-`useTrackerState` writes the current state back to `v23` on every change, so a legacy migration is persisted once.
+`useTrackerState` writes `{ comedians, shows, seedHash: SEED_HASH }` to `comedian-tracker:state` on every change. All `localStorage` reads and writes are wrapped in `try`/`catch` so private browsing continues working from the bundled seed.
 
 `hydrateSeedShows` (also exported as deprecated `hydrateJeffSeed`) for each seed comedian:
 
@@ -83,9 +86,9 @@ Current key: `comedian-tracker:v23` in `src/lib/storage.ts`.
 - Match: drop that comedian’s rows unless `source` is `user` or `lookup`, then merge the seed rows (`mergeShows`). Remap `comedianId` (and ids) when the stored id differs from the seed id.
 - Fill a missing `tourUrl`, `notes`, or `aliases` from the seed. Replace `tourUrl` when it is in `STALE_TOUR_URLS` (old Ticketmaster artist pages, `theandrewschulz.com` without `www`, and the Jeff site URLs that were replaced by the Live Nation artist page).
 
-Because a populated `v23` is never hydrated again, **any seed change must bump `KEY` and append the previous key to `LEGACY_KEYS`.**
+Because hydration is driven automatically by `SEED_HASH`, **routine seed updates require no changes to `src/lib/storage.ts`.**
 
-**Reset seed** (`resetSeed`) confirms with “Restore the starter roster and seed shows?”, writes a fresh clone of the bundled seed to `v23`, and clears roster, city, comedian, and trip filters in `App`.
+`resetSeed()` writes a fresh clone of the bundled seed (with `SEED_HASH`) to `comedian-tracker:state` and returns it.
 
 ## City geocoding
 
@@ -133,7 +136,7 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 - Rewrites `generatedAt` on a file it changes.
 - Validates all 9 seed files (`SEED_SHOWS` and `SEED_COMEDIANS` from `src/lib/seedData.ts`): exits 1 if any active feed drops below its minimum night floor (default `1`, configurable via `REFRESH_MIN_NIGHTS`), if a show is missing `id` / `comedianId` / `city` / `date`, if `comedianId` is not on the roster, if show `id`s are duplicated, or if any row has a `sample` marker.
 
-It does not bump the localStorage key, open a PR, or deploy. All committed seed JSON files under `data/` are edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
+It does not open a PR or deploy. All committed seed JSON files under `data/` are edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
 
 ## Favicon and Open Graph
 

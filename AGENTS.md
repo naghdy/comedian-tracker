@@ -23,7 +23,7 @@ Node 22 in GitHub Actions (`.github/workflows/pages.yml`). Vite `base` is `./` (
 
 ## Where data lives
 
-Seed JSON is in `data/` and bundled by `src/lib/seedData.ts` (`shows.json` + `jeff-arcuri-shows.json` + `chris-delia-shows.json` + `mo-amer-shows.json` + `aaron-chen-shows.json` + `jimmy-o-yang-shows.json` + `zarna-garg-shows.json` + `andrew-santino-shows.json` + `morgan-jay-shows.json`). City pins come from `data/cities.json`. The browser copy is `localStorage` key `comedian-tracker:v23`. Schema, sources, and ID rules: [docs/DATA.md](docs/DATA.md).
+Seed JSON is in `data/` and bundled by `src/lib/seedData.ts` (`shows.json` + `jeff-arcuri-shows.json` + `chris-delia-shows.json` + `mo-amer-shows.json` + `aaron-chen-shows.json` + `jimmy-o-yang-shows.json` + `zarna-garg-shows.json` + `andrew-santino-shows.json` + `morgan-jay-shows.json`). City pins come from `data/cities.json`. The browser copy is stored under `localStorage` key `comedian-tracker:state` along with a deterministic content hash (`SEED_HASH`) so seed updates hydrate automatically. Schema, sources, and ID rules: [docs/DATA.md](docs/DATA.md).
 
 ## Golden rules
 
@@ -31,7 +31,7 @@ Seed JSON is in `data/` and bundled by `src/lib/seedData.ts` (`shows.json` + `je
 - Never invent dates. Prefer official sources, and prefer fewer confirmed dates over guesses.
 - Standing preference: verified new tour dates go straight to prod (PR, then merge, then Pages) without asking for confirmation. Still tell the owner what changed.
 - Roster is curator-managed. Don't add UI controls for add/remove/refresh.
-- Always bump the localStorage seed key when seed data changes.
+- Seed hydration is automatic via `SEED_HASH` (computed from the bundled seed data); no manual `localStorage` key bump is needed when seed data changes.
 - Keep the layout (map top, trip checker bottom) and the dark default.
 
 ## Docs

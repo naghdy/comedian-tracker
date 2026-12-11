@@ -4,10 +4,11 @@ import { todayISO } from "./filters";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
 import { safeHttpUrl } from "./safeUrl";
-import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
+import { SEED_COMEDIANS, SEED_HASH, SEED_SHOWS } from "./seedData";
 
-const KEY = "comedian-tracker:v24";
-const LEGACY_KEYS = [
+export const STORAGE_KEY = "comedian-tracker:state";
+export const LEGACY_KEYS = [
+  "comedian-tracker:v24",
   "comedian-tracker:v23",
   "comedian-tracker:v22",
   "comedian-tracker:v21",
@@ -28,7 +29,7 @@ const LEGACY_KEYS = [
   "comedian-tracker:v6",
   "comedian-tracker:v5",
   "comedian-tracker:v4",
-];
+] as const;
 const STALE_TOUR_URLS = [
   "https://www.ticketmaster.com/jeff-arcuri-tickets/artist/2569710",
   "https://www.ticketmaster.com/dave-chappelle-tickets/artist/803682",
@@ -214,6 +215,9 @@ export function parseState(raw: string | null): StoredState | null {
     if (typeof parsed.lastVisitDate === "string") {
       next.lastVisitDate = parsed.lastVisitDate;
     }
+    if (typeof parsed.seedHash === "string" && parsed.seedHash.length > 0) {
+      next.seedHash = parsed.seedHash;
+    }
     return next;
   } catch {
     return null;
@@ -240,7 +244,7 @@ function removeKey(key: string) {
   }
 }
 
-export function pruneLegacyKeys(activeKey = KEY) {
+export function pruneLegacyKeys(activeKey = STORAGE_KEY) {
   const keysToRemove = new Set<string>(
     LEGACY_KEYS.filter((legacyKey) => legacyKey !== activeKey),
   );
@@ -279,6 +283,13 @@ export function writeKey(key: string, value: string) {
   }
 }
 
+function serializeState(state: StoredState, seedHash: string) {
+  return JSON.stringify({
+    ...state,
+    seedHash,
+  });
+}
+
 function initialSeed(today: string = todayISO()): StoredState {
   return {
     ...structuredClone(seed),
@@ -286,12 +297,26 @@ function initialSeed(today: string = todayISO()): StoredState {
   };
 }
 
-export function load(today: string = todayISO()): StoredState {
-  const current = parseState(readKey(KEY));
-  if (current) return reconcileVisit(current, today);
+export function load(
+  expectedSeedHash: string = SEED_HASH,
+  today: string = todayISO(),
+): StoredState {
+  const current = parseState(readKey(STORAGE_KEY));
+  if (current) {
+    if (current.seedHash === expectedSeedHash) {
+      return reconcileVisit(current, today);
+    }
+    const hydrated = hydrateSeedShows(current, today);
+    writeKey(STORAGE_KEY, serializeState(hydrated, expectedSeedHash));
+    return hydrated;
+  }
   for (const legacyKey of LEGACY_KEYS) {
     const legacy = parseState(readKey(legacyKey));
-    if (legacy) return hydrateSeedShows(legacy, today);
+    if (legacy) {
+      const hydrated = hydrateSeedShows(legacy, today);
+      writeKey(STORAGE_KEY, serializeState(hydrated, expectedSeedHash));
+      return hydrated;
+    }
   }
   return initialSeed(today);
 }
@@ -302,7 +327,7 @@ export function useTrackerState() {
   );
 
   useEffect(() => {
-    writeKey(KEY, JSON.stringify(state));
+    writeKey(STORAGE_KEY, serializeState(state, SEED_HASH));
   }, [state]);
 
   return [state, setState] as const;
@@ -310,6 +335,6 @@ export function useTrackerState() {
 
 export function resetSeed(): StoredState {
   const next = initialSeed();
-  writeKey(KEY, JSON.stringify(next));
+  writeKey(STORAGE_KEY, serializeState(next, SEED_HASH));
   return next;
 }

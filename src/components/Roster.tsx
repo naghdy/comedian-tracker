@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Comedian } from "../types";
+import { formatCheckedDate } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
 import { MicIcon } from "./MicIcon";
 import { SubscribeStrip } from "./SubscribeStrip";
@@ -9,10 +10,16 @@ type Props = {
   showCounts: Record<string, number>;
   totalNights: number;
   totalCities: number;
+  lastChecked?: string;
   selectedIds: string[];
   selectedComedian: Comedian | null;
   onToggle: (id: string) => void;
   onClear: () => void;
+  savedCount: number;
+  onOpenSaved: () => void;
+  savedInBrowser: boolean;
+  copied: boolean;
+  onCopyLink: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   subscribeOpen: boolean;
@@ -32,10 +39,16 @@ export function Roster({
   showCounts,
   totalNights,
   totalCities,
+  lastChecked,
   selectedIds,
   selectedComedian,
   onToggle,
   onClear,
+  savedCount,
+  onOpenSaved,
+  savedInBrowser,
+  copied,
+  onCopyLink,
   theme,
   onToggleTheme,
   subscribeOpen,
@@ -61,6 +74,11 @@ export function Roster({
           Comedian Tracker
         </h1>
         <div className="masthead-links">
+          {savedCount > 0 ? (
+            <a href="#listings" className="masthead-saved" onClick={onOpenSaved}>
+              Saved ({savedCount})
+            </a>
+          ) : null}
           <a href="#trip">Travelling?</a>
           <button
             type="button"
@@ -84,8 +102,8 @@ export function Roster({
 
       <p className="standfirst">
         Where {touring.length} comics are playing next: {totalNights} nights in {totalCities}{" "}
-        {totalCities === 1 ? "city" : "cities"}, taken from their own tour pages and checked
-        every week.
+        {totalCities === 1 ? "city" : "cities"}, taken from their own tour pages and{" "}
+        {lastChecked ? `last checked ${formatCheckedDate(lastChecked)}` : "checked every week"}.
       </p>
 
       {subscribeOpen ? (
@@ -102,9 +120,30 @@ export function Roster({
         <div className="lineup-head">
           <h2 id="lineup-title">The lineup</h2>
           {filtering ? (
-            <button type="button" className="text-btn" onClick={onClear}>
-              Show everyone
-            </button>
+            <div className="lineup-controls">
+              {savedInBrowser ? (
+                <>
+                  <span>Saved in this browser</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onClear}
+              >
+                Show everyone
+              </button>
+            </div>
           ) : (
             <p>Pick a name to see just their nights.</p>
           )}

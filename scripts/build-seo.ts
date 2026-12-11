@@ -1,13 +1,17 @@
 // Runs after `vite build` (see package.json). Writes the search pages into dist/:
-// /comedians/<id>/ for each comedian, /comedians/, 404.html and sitemap.xml, and
-// adds structured data, a fuller description and crawlable links to dist/index.html.
+// /comedians/<id>/ for each comedian, /comedians/, /cities/<slug>/ for each
+// thresholded city, /cities/, 404.html and sitemap.xml, and adds structured
+// data, a fuller description and crawlable links to dist/index.html.
 // Nights before the build day are left out, so the Pages workflow rebuilds daily.
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
+import { CATALOG_LAST_CHECKED, SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
 import {
+  citiesByNights,
+  citiesIndexHtml,
+  cityPageHtml,
   comedianPageHtml,
   comediansIndexHtml,
   escapeHtml,
@@ -40,17 +44,21 @@ function dataLastModified() {
   return newest;
 }
 
+const lastModified = dataLastModified() || CATALOG_LAST_CHECKED;
 const today = process.env.SEO_TODAY ?? new Date().toISOString().slice(0, 10);
 const opts: SeoOptions = {
   today,
+  lastChecked: lastModified || undefined,
   gaId: process.env.VITE_GA_MEASUREMENT_ID,
   clarityId: process.env.VITE_CLARITY_PROJECT_ID,
   alertFormAction: process.env.VITE_ALERT_FORM_ACTION,
 };
 const roster = SEED_COMEDIANS;
 const shows = SEED_SHOWS;
+const cities = citiesByNights(shows, roster, today);
+const indexedCities = cities.filter((city) => city.indexed);
 
-const updated = dataLastModified() || today;
+const updated = lastModified || today;
 
 for (const comedian of roster) {
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));
@@ -66,8 +74,13 @@ for (const comedian of roster) {
 write("feed.xml", atomFeedXml({ shows, roster, today, updated }));
 write("calendar.ics", calendarIcs({ shows, roster, today, updated }));
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
-write("404.html", notFoundHtml(roster, opts));
-write("sitemap.xml", sitemapXml(roster, updated));
+for (const city of indexedCities) {
+  write(`cities/${city.slug}/index.html`, cityPageHtml(city, cities, roster, opts));
+}
+write("cities/index.html", citiesIndexHtml(cities, roster, opts));
+
+write("404.html", notFoundHtml(roster, opts, cities));
+write("sitemap.xml", sitemapXml(roster, updated, cities));
 
 // The app's own page: fuller description, structured data, links for crawlers
 // that don't run JavaScript. The visible app is untouched.
@@ -81,4 +94,6 @@ index = index.replace("</head>", `  ${home.jsonLd}\n  </head>`);
 index = index.replace('<div id="root"></div>', `${home.noscript}\n    <div id="root"></div>`);
 writeFileSync(indexFile, index);
 
-console.log(`SEO pages, Atom feeds & iCal: ${roster.length} comedians, sitemap, 404 (dates from ${today})`);
+console.log(
+  `SEO pages, Atom feeds & iCal: ${roster.length} comedians, ${indexedCities.length} cities (${cities.length} active), sitemap, 404 (dates from ${today})`,
+);

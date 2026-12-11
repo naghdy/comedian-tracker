@@ -109,6 +109,16 @@ export function cityAndRegion(show: Pick<Show, "city" | "region">) {
   return show.region ? `${city}, ${show.region}` : city;
 }
 
+/** "Dec 7, 2026" from an ISO date "2026-12-07". */
+export function formatCheckedDate(iso: string) {
+  return utcDate(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** "18 – 25 Nov" style range for the trip checker headline. */
 export function formatRange(start: string, end: string) {
   const a = utcDate(start);

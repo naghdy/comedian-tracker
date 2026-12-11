@@ -3,6 +3,7 @@ import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
+import { safeHttpUrl } from "../lib/safeUrl";
 
 type Props = {
   show: Show;
@@ -19,6 +20,7 @@ export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove 
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
+  const ticketHref = safeHttpUrl(show.ticketUrl);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
 
@@ -64,8 +66,8 @@ export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove 
           >
             Calendar
           </button>
-          {show.ticketUrl ? (
-            <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
+          {ticketHref ? (
+            <a className="tickets" href={ticketHref} target="_blank" rel="noopener noreferrer">
               Tickets
               <span className="visually-hidden">
                 {" "}

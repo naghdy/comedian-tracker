@@ -11,6 +11,7 @@ import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
+import { safeHttpUrl } from "../lib/safeUrl";
 import {
   registerGmAuthFailure,
   scheduleMapLoadTimeout,
@@ -183,6 +184,7 @@ function GoogleMapCanvas({
   }
 
   const active = markers.find((m) => m.show.id === activeId);
+  const activeTicketHref = active ? safeHttpUrl(active.show.ticketUrl) : undefined;
 
   return (
     <GoogleMap
@@ -243,8 +245,8 @@ function GoogleMapCanvas({
               >
                 Calendar
               </button>
-              {active.show.ticketUrl ? (
-                <a href={active.show.ticketUrl} target="_blank" rel="noreferrer">
+              {activeTicketHref ? (
+                <a href={activeTicketHref} target="_blank" rel="noopener noreferrer">
                   Tickets
                 </a>
               ) : null}

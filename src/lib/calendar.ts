@@ -1,6 +1,7 @@
 import type { Comedian, Show } from "../types";
 import { addDays, placeLabel, tourTitle } from "./display";
 import { slugify } from "./filters";
+import { safeHttpUrl } from "./safeUrl";
 
 const SITE_URL = "https://comediantracker.com";
 const DEFAULT_DURATION_HOURS = 2;
@@ -113,7 +114,8 @@ function eventDescription(show: Show, comedian?: Comedian): string {
   const name = comedian?.name ?? "Comedy Show";
   const tour = tourTitle(name, show.title);
   const lines: string[] = [tour ? `${name} — ${tour}` : name, eventLocation(show)];
-  if (show.ticketUrl) lines.push(`Tickets: ${show.ticketUrl}`);
+  const ticketHref = safeHttpUrl(show.ticketUrl);
+  if (ticketHref) lines.push(`Tickets: ${ticketHref}`);
   lines.push(`More dates on Comedian Tracker: ${comedianBacklink(show.comedianId)}`);
   return lines.join("\n");
 }

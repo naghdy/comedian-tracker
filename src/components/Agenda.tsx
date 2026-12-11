@@ -19,6 +19,8 @@ type Props = {
   /** True when a comedian, city, or saved filter is picked: a short list shows in full. */
   filtered: boolean;
   onClearFilters: () => void;
+  copied: boolean;
+  onCopyLink: () => void;
   onRemove: (id: string) => void;
   savedIds: Set<string>;
   savedCount: number;
@@ -43,6 +45,8 @@ export function Agenda({
   onCityFilter,
   filtered,
   onClearFilters,
+  copied,
+  onCopyLink,
   onRemove,
   savedIds,
   savedCount,
@@ -108,6 +112,11 @@ export function Agenda({
         ) : null}
         {filtered ? (
           <>
+            {" "}
+            ·{" "}
+            <button type="button" className="text-btn" onClick={onCopyLink}>
+              {copied ? "Copied" : "Copy link"}
+            </button>
             {" "}
             ·{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>

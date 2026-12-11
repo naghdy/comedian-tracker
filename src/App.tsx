@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Roster } from "./components/Roster";
@@ -16,6 +16,8 @@ import {
   readTheme,
   type Theme,
 } from "./lib/theme";
+import { formatRange } from "./lib/display";
+import { findCity } from "./lib/geo";
 import {
   filterShows,
   slugify,
@@ -24,17 +26,55 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
-import { SEED_COMEDIANS } from "./lib/seedData";
 import { downloadIcs, formatShowsIcs } from "./lib/calendar";
-import { parseUrlState, serializeUrlState } from "./lib/urlState";
+import {
+  emptyViewState,
+  loadInitialViewState,
+  parseViewStateFromSearch,
+  syncViewStateToUrl,
+  writeStoredViewState,
+  type ViewState,
+  type ViewStateSource,
+} from "./lib/viewState";
+import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
+import { citiesByNights } from "./lib/seo";
 import type { Show, TripQuery } from "./types";
+
+const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
+const CITY_SYNC_DEBOUNCE_MS = 250;
 
 const loadMotionFeatures = () =>
   loadMotionFeaturesWithFallback(() =>
     import("./lib/motionFeatures").then((mod) => mod.default),
   );
 
-const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
+function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true)
+      .catch(() => fallbackCopyText(text));
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+function fallbackCopyText(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -47,18 +87,31 @@ export default function App() {
     () => new Set(state.comedians.map((c) => c.id)),
     [state.comedians],
   );
-  const [initialUrl] = useState(() =>
-    typeof window === "undefined"
-      ? { selectedIds: [], cityFilter: "", trip: null }
-      : parseUrlState(window.location.search, validComedianIds),
-  );
   const [theme, setTheme] = useState<Theme>(() =>
     typeof window === "undefined" ? "dark" : readTheme(),
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(initialUrl.selectedIds);
-  const [cityFilter, setCityFilter] = useState(initialUrl.cityFilter);
+  // Past nights stay in storage but are hidden everywhere: map, agenda,
+  // trip checker and roster counts all start from today.
+  const today = todayISO();
+
+  const [initialLoad] = useState(() =>
+    loadInitialViewState({
+      search: typeof window === "undefined" ? "" : window.location.search,
+      validIds: validComedianIds,
+      today,
+    }),
+  );
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
+  const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [trip, setTrip] = useState<TripQuery | null>(initialUrl.trip);
+  const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
+  const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
+  const [savedInBrowser, setSavedInBrowser] = useState(initialLoad.source === "storage");
+  const [restored, setRestored] = useState(
+    initialLoad.source === "storage" || initialLoad.source === "url",
+  );
+  const [copied, setCopied] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [footerSubscribeOpen, setFooterSubscribeOpen] = useState(false);
@@ -67,9 +120,58 @@ export default function App() {
   const appRef = useRef<HTMLDivElement>(null);
   const addShowTriggerRef = useRef<HTMLButtonElement>(null);
 
+  const userEditedRef = useRef(false);
+  const cityTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const latestViewRef = useRef<ViewState>({ selectedIds, cityFilter, trip });
+  latestViewRef.current = { selectedIds, cityFilter, trip };
+
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // When state is restored from localStorage, sync it into the URL right away
+  // so `window.location.href` is immediately shareable and any pruned expired
+  // trips are also cleaned up in storage. Shared URLs do not overwrite storage
+  // until the visitor edits a filter.
+  useEffect(() => {
+    if (initialLoad.source === "storage") {
+      syncViewStateToUrl(initialLoad.state);
+      setSavedInBrowser(writeStoredViewState(initialLoad.state));
+    }
+    return () => {
+      if (cityTimerRef.current !== null) window.clearTimeout(cityTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, [initialLoad]);
+
+  const commitViewState = useCallback(
+    (next: ViewState, opts?: { debounce?: boolean }) => {
+      if (cityTimerRef.current !== null) {
+        window.clearTimeout(cityTimerRef.current);
+        cityTimerRef.current = null;
+      }
+      userEditedRef.current = true;
+      setRestored(false);
+
+      const apply = () => {
+        syncViewStateToUrl(next);
+        const saved = writeStoredViewState(next);
+        setSavedInBrowser(saved);
+        setViewSource(saved ? "storage" : "default");
+      };
+
+      if (opts?.debounce && typeof window !== "undefined") {
+        cityTimerRef.current = window.setTimeout(() => {
+          cityTimerRef.current = null;
+          apply();
+        }, CITY_SYNC_DEBOUNCE_MS);
+      } else {
+        apply();
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     function onBeforeInstallPrompt(event: Event) {
@@ -115,32 +217,17 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const nextSearch = serializeUrlState(
-      { selectedIds, cityFilter, trip },
-      window.location.search,
-    );
-    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
-  }, [selectedIds, cityFilter, trip]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
     function handlePopState() {
-      const parsed = parseUrlState(window.location.search, validComedianIds);
+      const parsed =
+        parseViewStateFromSearch(window.location.search, validComedianIds, today) ??
+        emptyViewState();
       setSelectedIds(parsed.selectedIds);
       setCityFilter(parsed.cityFilter);
       setTrip(parsed.trip);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [validComedianIds]);
-
-  // Past nights stay in storage but are hidden everywhere: map, agenda,
-  // trip checker and roster counts all start from today.
-  const today = todayISO();
+  }, [validComedianIds, today]);
   const upcoming = useMemo(
     () => upcomingShows(state.shows, today),
     [state.shows, today],
@@ -157,6 +244,14 @@ export default function App() {
   const totalCities = useMemo(
     () => new Set(upcoming.map((show) => show.city.trim().toLowerCase())).size,
     [upcoming],
+  );
+
+  const topCities = useMemo(
+    () =>
+      citiesByNights(SEED_SHOWS, SEED_COMEDIANS, today)
+        .filter((city) => city.indexed)
+        .slice(0, 12),
+    [today],
   );
 
   const comedianIds = selectedIds.length ? selectedIds : undefined;
@@ -208,9 +303,31 @@ export default function App() {
   }, [tripPool, trip]);
 
   function toggleComedian(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
+    const nextIds = selectedIds.includes(id)
+      ? selectedIds.filter((x) => x !== id)
+      : [...selectedIds, id];
+    setSelectedIds(nextIds);
+    commitViewState({ selectedIds: nextIds, cityFilter, trip });
+  }
+
+  function clearComedians() {
+    setSelectedIds([]);
+    commitViewState({ selectedIds: [], cityFilter, trip });
+  }
+
+  function handleCityFilter(value: string) {
+    setCityFilter(value);
+    commitViewState({ selectedIds, cityFilter: value, trip }, { debounce: true });
+  }
+
+  function handleTripSearch(nextTrip: TripQuery) {
+    setTrip(nextTrip);
+    commitViewState({ selectedIds, cityFilter, trip: nextTrip });
+  }
+
+  function clearTrip() {
+    setTrip(null);
+    commitViewState({ selectedIds, cityFilter, trip: null });
   }
 
   function addShow(show: Omit<Show, "id">) {
@@ -255,6 +372,7 @@ export default function App() {
     setSavedOnly(true);
     setSelectedIds([]);
     setCityFilter("");
+    commitViewState({ selectedIds: [], cityFilter: "", trip });
   }
 
   const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
@@ -265,6 +383,30 @@ export default function App() {
     setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
+    commitViewState({ selectedIds: [], cityFilter: "", trip });
+  }
+
+  function handleCopyLink() {
+    if (typeof window === "undefined") return;
+    if (cityTimerRef.current !== null) {
+      window.clearTimeout(cityTimerRef.current);
+      cityTimerRef.current = null;
+      syncViewStateToUrl(latestViewRef.current);
+      if (userEditedRef.current) {
+        setSavedInBrowser(writeStoredViewState(latestViewRef.current));
+      }
+    } else if (viewSource !== "url") {
+      syncViewStateToUrl(latestViewRef.current);
+    }
+
+    void copyTextToClipboard(window.location.href).then(() => {
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied(false);
+      }, 2000);
+    });
   }
 
   function clearAdded() {
@@ -281,6 +423,10 @@ export default function App() {
     });
   }
 
+  const trimmedCity = cityFilter.trim();
+  const tripCityName = trip ? (findCity(trip.city)?.city ?? trip.city) : "";
+  const tripRange = trip ? formatRange(trip.start, trip.end) : "";
+
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
@@ -296,9 +442,12 @@ export default function App() {
             selectedIds={selectedIds}
             selectedComedian={selectedComedian}
             onToggle={toggleComedian}
-            onClear={() => setSelectedIds([])}
+            onClear={clearComedians}
             savedCount={savedUpcoming.length}
             onOpenSaved={openSaved}
+            savedInBrowser={savedInBrowser}
+            copied={copied}
+            onCopyLink={handleCopyLink}
             theme={theme}
             onToggleTheme={() => {
               const next = theme === "dark" ? "light" : "dark";
@@ -312,6 +461,37 @@ export default function App() {
             installHintVisible={installHintVisible}
           />
           <main className="main">
+            {trimmedCity || trip ? (
+              <div className="view-summary" aria-live="polite">
+                <p className="view-summary-text">
+                  {trimmedCity ? (
+                    <span>
+                      {restored ? "Restored filter: " : "Filter: "}
+                      <strong>{trimmedCity}</strong>
+                    </span>
+                  ) : null}
+                  {trimmedCity && trip ? (
+                    <span className="view-summary-sep" aria-hidden="true">
+                      ·
+                    </span>
+                  ) : null}
+                  {trip ? (
+                    <span>
+                      Trip:{" "}
+                      <strong>
+                        {tripCityName}, {tripRange} ({tripHits.length}{" "}
+                        {tripHits.length === 1 ? "night" : "nights"})
+                      </strong>
+                    </span>
+                  ) : null}
+                </p>
+                {trip ? (
+                  <a className="view-summary-link" href="#trip">
+                    Jump to trip
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
             <ErrorBoundary
               fallback={
                 <section className="map-section" aria-label="Map of upcoming nights">
@@ -336,9 +516,11 @@ export default function App() {
               selectedComedian={selectedComedian}
               today={today}
               cityFilter={cityFilter}
-              onCityFilter={setCityFilter}
+              onCityFilter={handleCityFilter}
               filtered={filtered}
               onClearFilters={clearFilters}
+              copied={copied}
+              onCopyLink={handleCopyLink}
               onRemove={removeShow}
               savedIds={savedIds}
               savedCount={savedUpcoming.length}
@@ -355,10 +537,12 @@ export default function App() {
               matches={tripHits}
               today={today}
               active={trip}
-              onSearch={setTrip}
-              onClear={() => setTrip(null)}
+              onSearch={handleTripSearch}
+              onClear={clearTrip}
               savedIds={savedIds}
               onToggleSave={toggleSaved}
+              copied={copied}
+              onCopyLink={handleCopyLink}
             />
           </main>
           <footer className="foot">
@@ -376,6 +560,19 @@ export default function App() {
                       <a href={`comedians/${c.id}/`}>{c.name}</a>
                     </li>
                   ))}
+              </ul>
+            </nav>
+            <nav className="foot-links" aria-label="Comedy shows by city">
+              <h2>Comedy shows by city</h2>
+              <ul>
+                {topCities.map((city) => (
+                  <li key={city.slug}>
+                    <a href={`cities/${city.slug}/`}>{city.city}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href="cities/">All cities</a>
+                </li>
               </ul>
             </nav>
             <p className="foot-tools">

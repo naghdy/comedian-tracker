@@ -15,6 +15,9 @@ type Props = {
   onClear: () => void;
   savedCount: number;
   onOpenSaved: () => void;
+  savedInBrowser: boolean;
+  copied: boolean;
+  onCopyLink: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   subscribeOpen: boolean;
@@ -40,6 +43,9 @@ export function Roster({
   onClear,
   savedCount,
   onOpenSaved,
+  savedInBrowser,
+  copied,
+  onCopyLink,
   theme,
   onToggleTheme,
   subscribeOpen,
@@ -111,9 +117,30 @@ export function Roster({
         <div className="lineup-head">
           <h2 id="lineup-title">The lineup</h2>
           {filtering ? (
-            <button type="button" className="text-btn" onClick={onClear}>
-              Show everyone
-            </button>
+            <div className="lineup-controls">
+              {savedInBrowser ? (
+                <>
+                  <span>Saved in this browser</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onClear}
+              >
+                Show everyone
+              </button>
+            </div>
           ) : (
             <p>Pick a name to see just their nights.</p>
           )}

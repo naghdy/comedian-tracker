@@ -8,7 +8,8 @@ import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { calendarPath, feedPath, webcalUrl } from "./feeds";
-import { formatShowDate, sortChronological, upcomingShows } from "./filters";
+import { formatShowDate, slugify, sortChronological, upcomingShows } from "./filters";
+import { placeForShow } from "./geo";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -27,6 +28,76 @@ export function comedianPath(id: string) {
 
 export function comedianUrl(id: string) {
   return `${SITE_URL}${comedianPath(id)}`;
+}
+
+export function cityPath(slug: string) {
+  return `/cities/${slug}/`;
+}
+
+export function cityUrl(slug: string) {
+  return `${SITE_URL}${cityPath(slug)}`;
+}
+
+export function cityMapPath(city: string) {
+  return `/?city=${encodeURIComponent(city)}`;
+}
+
+export const CITY_MIN_COMEDIANS = 2;
+export const CITY_MIN_NIGHTS = 3;
+
+export type CitySummary = {
+  city: string;
+  slug: string;
+  shows: Show[];
+  comedianIds: string[];
+  indexed: boolean;
+};
+
+export function canonicalCity(show: Pick<Show, "city" | "region">) {
+  return placeForShow(show)?.city ?? show.city.trim();
+}
+
+/** Upcoming, real (non-sample) shows grouped by canonical city, busiest first. */
+export function citiesByNights(shows: Show[], roster: Comedian[], today: string): CitySummary[] {
+  const rosterIds = new Set(roster.map((c) => c.id));
+  const groups = new Map<string, { city: string; shows: Show[]; comedians: Set<string> }>();
+  for (const show of upcomingShows(shows, today)) {
+    if (show.sample || !rosterIds.has(show.comedianId)) continue;
+    const city = canonicalCity(show);
+    if (!city) continue;
+    const key = city.toLowerCase();
+    let group = groups.get(key);
+    if (!group) {
+      group = { city, shows: [], comedians: new Set() };
+      groups.set(key, group);
+    }
+    group.shows.push(show);
+    group.comedians.add(show.comedianId);
+  }
+
+  const ordered = [...groups.values()].sort(
+    (a, b) => b.shows.length - a.shows.length || a.city.localeCompare(b.city),
+  );
+
+  const usedSlugs = new Set<string>();
+  return ordered.map((group) => {
+    const base = slugify(group.city) || "city";
+    let slug = base;
+    let suffix = 2;
+    while (usedSlugs.has(slug)) {
+      slug = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    usedSlugs.add(slug);
+    const comedianIds = [...group.comedians];
+    return {
+      city: group.city,
+      slug,
+      shows: sortChronological(group.shows),
+      comedianIds,
+      indexed: comedianIds.length >= CITY_MIN_COMEDIANS || group.shows.length >= CITY_MIN_NIGHTS,
+    };
+  });
 }
 
 export function escapeHtml(value: string) {
@@ -129,9 +200,10 @@ main:focus{outline:none}
 .skip-link{position:absolute;left:clamp(16px,4vw,48px);top:8px;z-index:30;padding:8px 12px;background:var(--btn-bg);color:var(--btn-fg);font-weight:600;text-decoration:none;transform:translateY(-160%)}
 .skip-link:focus{transform:none}
 .wrap{max-width:880px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 64px}
-.bar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:22px 0 14px;border-bottom:1px solid var(--rule-strong)}
+.bar{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;padding:22px 0 14px;border-bottom:1px solid var(--rule-strong)}
 .brand{display:inline-flex;align-items:center;gap:8px;font:650 22px/1.1 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;text-decoration:none}
 .brand svg{width:1.05em;height:1.05em;color:var(--accent)}
+.bar-nav{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
 .bar a.home{color:var(--ink-2);font-size:14px}
 h1{font:600 clamp(34px,6vw,56px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:36px 0 12px}
 .lede{color:var(--ink-2);max-width:36em;margin:0 0 20px;font:400 19px/1.4 "Source Serif 4",Georgia,serif}
@@ -147,6 +219,9 @@ li.row{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:bas
 .date strong{font:500 26px/1 "Source Serif 4",Georgia,serif}
 .where p{margin:0}
 .venue{font-weight:500}
+.comedian-link{text-decoration:none}
+.comedian-link:hover{text-decoration:underline}
+.sep{color:var(--ink-3);font-weight:400}
 .place{color:var(--ink-2);font-size:14px}
 .tickets{font-weight:600;font-size:14px;white-space:nowrap;color:var(--accent);text-decoration:underline}
 .empty{color:var(--ink-2)}
@@ -215,7 +290,10 @@ function page(parts: PageParts, opts: SeoOptions) {
       <a class="skip-link" href="#main">Skip to main content</a>
       <header class="bar">
         <a class="brand" href="/">${MIC_SVG}${SITE_NAME}</a>
-        <a class="home" href="/">All dates and the map</a>
+        <nav class="bar-nav" aria-label="Primary">
+          <a class="home" href="/cities/">All cities</a>
+          <a class="home" href="/">All dates and the map</a>
+        </nav>
       </header>
       <main id="main" tabindex="-1">
 ${parts.main}
@@ -263,7 +341,7 @@ function othersBlock(all: Comedian[], currentId: string | null) {
       </nav>`;
 }
 
-function rowsHtml(comedian: Comedian, shows: Show[]) {
+function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, CitySummary>) {
   return groupByMonth(shows)
     .map((group) => {
       const rows = group.shows
@@ -271,6 +349,11 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const { day, weekday } = dayParts(show.date);
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
+          const cityMatch = indexedCities.get(canonicalCity(show).toLowerCase());
+          const placeText = escapeHtml(placeLabel(show));
+          const place = cityMatch
+            ? `<a href="${cityPath(cityMatch.slug)}">${placeText}</a>`
+            : placeText;
           const tickets = show.ticketUrl
             ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
@@ -278,7 +361,7 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
             <div class="where">
               <p class="venue">${escapeHtml(show.venue)}</p>
-              <p class="place">${escapeHtml(placeLabel(show))}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
+              <p class="place">${place}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
             </div>
             ${tickets}
           </li>`;
@@ -301,6 +384,11 @@ export function comedianPageHtml(
   opts: SeoOptions,
 ) {
   const shows = upcomingFor(allShows, comedian.id, opts.today);
+  const indexedCities = new Map(
+    citiesByNights(allShows, roster, opts.today)
+      .filter((c) => c.indexed)
+      .map((c) => [c.city.toLowerCase(), c]),
+  );
   const years = yearsLabel(shows);
   const title = `${comedian.name} Tour Dates${years ? ` ${years}` : ""} | ${SITE_NAME}`;
   const description = comedianDescription(comedian, shows);
@@ -331,7 +419,7 @@ export function comedianPageHtml(
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}`;
+${shows.length ? rowsHtml(comedian, shows, indexedCities) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -399,25 +487,204 @@ ${items}
   );
 }
 
-export function notFoundHtml(roster: Comedian[], opts: SeoOptions) {
+function moreCitiesBlock(cities: CitySummary[], currentSlug: string | null, limit = 10) {
+  const links = cities
+    .filter((c) => c.indexed && c.slug !== currentSlug)
+    .slice(0, limit)
+    .map((c) => `<li><a href="${cityPath(c.slug)}">${escapeHtml(c.city)}</a></li>`)
+    .join("");
+  if (!links) return "";
+  return `      <nav class="others" aria-labelledby="more-cities-title">
+        <h2 id="more-cities-title">${currentSlug ? "More cities" : "Popular cities"}</h2>
+        <ul>${links}</ul>
+      </nav>`;
+}
+
+export function cityDescription(city: CitySummary, comedianMap: Map<string, Comedian>) {
+  const n = city.shows.length;
+  const names = city.comedianIds
+    .map((id) => comedianMap.get(id)?.name)
+    .filter((name): name is string => Boolean(name));
+  const featured = names.slice(0, 3);
+  const who = names.length > featured.length ? `${featured.join(", ")} and more` : joinNames(featured);
+  return `Upcoming comedy shows in ${city.city}: ${n} ${n === 1 ? "night" : "nights"} from ${who}. Venues, times and ticket links, checked weekly against official tour pages.`;
+}
+
+function cityRowsHtml(shows: Show[], comedianMap: Map<string, Comedian>) {
+  return groupByMonth(shows)
+    .map((group) => {
+      const rows = group.shows
+        .map((show) => {
+          const comedian = comedianMap.get(show.comedianId);
+          if (!comedian) return "";
+          const { day, weekday } = dayParts(show.date);
+          const time = formatTime(show.time);
+          const tour = tourTitle(comedian.name, show.title);
+          const meta = [time, tour ? escapeHtml(tour) : null].filter(Boolean).join(" · ");
+          const tickets = show.ticketUrl
+            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+            : "";
+          return `          <li class="row">
+            <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
+            <div class="where">
+              <p class="venue"><a class="comedian-link" href="${comedianPath(comedian.id)}">${escapeHtml(comedian.name)}</a> <span class="sep">·</span> ${escapeHtml(show.venue)}</p>
+              ${meta ? `<p class="place">${meta}</p>` : ""}
+            </div>
+            ${tickets}
+          </li>`;
+        })
+        .filter(Boolean)
+        .join("\n");
+      const [month, year] = [group.label.replace(/ \d{4}$/, ""), group.label.slice(-4)];
+      return `      <h2>${month} <span>${year}</span></h2>
+      <ol>
+${rows}
+      </ol>`;
+    })
+    .join("\n");
+}
+
+/** One city's page: upcoming nights grouped by month plus BreadcrumbList and ComedyEvent JSON-LD. */
+export function cityPageHtml(
+  city: CitySummary,
+  allCities: CitySummary[],
+  roster: Comedian[],
+  opts: SeoOptions,
+) {
+  const comedianMap = new Map(roster.map((c) => [c.id, c]));
+  const years = yearsLabel(city.shows);
+  const title = `${city.city} Comedy Shows${years ? ` ${years}` : ""} | ${SITE_NAME}`;
+  const description = cityDescription(city, comedianMap);
+  const name = escapeHtml(city.city);
+  const n = city.shows.length;
+  const cCount = city.comedianIds.length;
+  const lede = `${n} upcoming ${n === 1 ? "night" : "nights"} from ${cCount} ${cCount === 1 ? "comedian" : "comedians"}. Every date is from an official tour page or venue listing.`;
+
+  const main = `        <h1>${name} comedy shows</h1>
+        <p class="lede">${lede}</p>
+        <div class="actions">
+          <a class="btn" href="${escapeHtml(cityMapPath(city.city))}">See ${name} on the map</a>
+          <a class="btn btn-quiet" href="/cities/">Browse all cities</a>
+        </div>
+${cityRowsHtml(city.shows, comedianMap)}`;
+
+  const events = city.shows
+    .map((show) => {
+      const comedian = comedianMap.get(show.comedianId);
+      return comedian ? eventJsonLd(comedian, show) : null;
+    })
+    .filter((event): event is Record<string, unknown> => event !== null);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Cities", item: `${SITE_URL}/cities/` },
+          { "@type": "ListItem", position: 3, name: city.city, item: cityUrl(city.slug) },
+        ],
+      },
+      ...events,
+    ],
+  };
+
+  return page(
+    {
+      title,
+      description,
+      canonical: cityUrl(city.slug),
+      main,
+      afterMain: moreCitiesBlock(allCities, city.slug),
+      jsonLd,
+    },
+    opts,
+  );
+}
+
+/** /cities/: directory hub of all active cities ordered by upcoming night count. */
+export function citiesIndexHtml(cities: CitySummary[], roster: Comedian[], opts: SeoOptions) {
+  const comedianMap = new Map(roster.map((c) => [c.id, c]));
+  const items = cities
+    .map((city) => {
+      const n = city.shows.length;
+      const href = city.indexed ? cityPath(city.slug) : escapeHtml(cityMapPath(city.city));
+      const names = city.comedianIds
+        .map((id) => comedianMap.get(id)?.name)
+        .filter((name): name is string => Boolean(name));
+      const summary = names.length > 3 ? `${names.slice(0, 3).join(", ")} and more` : joinNames(names);
+      const cCount = city.comedianIds.length;
+      const detail = `${cCount} ${cCount === 1 ? "comedian" : "comedians"}${summary ? ` · ${escapeHtml(summary)}` : ""}`;
+      return `          <li class="row">
+            <p class="date"><strong>${n}</strong><small>${n === 1 ? "night" : "nights"}</small></p>
+            <div class="where">
+              <p class="venue"><a href="${href}">${escapeHtml(city.city)}</a></p>
+              <p class="place">${detail}</p>
+            </div>
+          </li>`;
+    })
+    .join("\n");
+
+  const topNames = cities.slice(0, 4).map((c) => c.city);
+  const main = `        <h1>Comedy shows by city</h1>
+        <p class="lede">Upcoming stand-up nights across ${cities.length} active ${cities.length === 1 ? "city" : "cities"}, ordered by number of upcoming shows.</p>
+        <ol>
+${items}
+        </ol>`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: "Cities", item: `${SITE_URL}/cities/` },
+    ],
+  };
+
+  return page(
+    {
+      title: `Comedy Shows by City: Upcoming Stand-Up Dates | ${SITE_NAME}`,
+      description: topNames.length
+        ? `Upcoming comedy shows in ${topNames.join(", ")} and ${Math.max(0, cities.length - topNames.length)} more cities, with venues, times and ticket links.`
+        : `Upcoming comedy shows by city, with venues, times and ticket links.`,
+      canonical: `${SITE_URL}/cities/`,
+      main,
+      jsonLd,
+    },
+    opts,
+  );
+}
+
+export function notFoundHtml(roster: Comedian[], opts: SeoOptions, cities?: CitySummary[]) {
+  const citiesBlock = cities ? moreCitiesBlock(cities, null) : "";
   const main = `        <h1>Not on the bill</h1>
         <p class="lede">There's no page at this address. The full list of dates and the map are on the main page.</p>
-        <div class="actions"><a class="btn" href="/">Go to all dates</a></div>`;
+        <div class="actions">
+          <a class="btn" href="/">Go to all dates</a>
+          <a class="btn btn-quiet" href="/cities/">Browse all cities</a>
+        </div>`;
+  const afterMain = `${othersBlock(roster, null)}${citiesBlock ? `\n${citiesBlock}` : ""}`;
   return page(
     {
       title: `Page not found | ${SITE_NAME}`,
       description: SITE_TAGLINE,
       canonical: `${SITE_URL}/`,
       main,
-      afterMain: othersBlock(roster, null),
+      afterMain,
       noindex: true,
     },
     opts,
   );
 }
 
-export function sitemapXml(roster: Comedian[], lastmod: string) {
-  const urls = [`${SITE_URL}/`, `${SITE_URL}/comedians/`, ...roster.map((c) => comedianUrl(c.id))];
+export function sitemapXml(roster: Comedian[], lastmod: string, cities?: CitySummary[]) {
+  const urls = [
+    `${SITE_URL}/`,
+    `${SITE_URL}/comedians/`,
+    ...roster.map((c) => comedianUrl(c.id)),
+    ...(cities ? [`${SITE_URL}/cities/`, ...cities.filter((c) => c.indexed).map((c) => cityUrl(c.slug))] : []),
+  ];
   const entries = urls
     .map((loc) => `  <url><loc>${loc}</loc><lastmod>${lastmod}</lastmod></url>`)
     .join("\n");
@@ -461,7 +728,14 @@ export function homeHeadAndNoscript(roster: Comedian[], shows: Show[], today: st
   const links = ordered
     .map(({ c }) => `<li><a href="${comedianPath(c.id)}">${escapeHtml(c.name)} tour dates</a></li>`)
     .join("");
-  const noscript = `<noscript><p>${escapeHtml(SITE_TAGLINE)}.</p><ul>${links}</ul></noscript>`;
+  const topCities = citiesByNights(shows, roster, today)
+    .filter((c) => c.indexed)
+    .slice(0, 12);
+  const cityLinks = [
+    `<li><a href="/cities/">All cities</a></li>`,
+    ...topCities.map((c) => `<li><a href="${cityPath(c.slug)}">${escapeHtml(c.city)} comedy shows</a></li>`),
+  ].join("");
+  const noscript = `<noscript><p>${escapeHtml(SITE_TAGLINE)}.</p><ul>${links}</ul><ul>${cityLinks}</ul></noscript>`;
 
   return { description, jsonLd, noscript };
 }

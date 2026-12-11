@@ -24,7 +24,8 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
-import { SEED_COMEDIANS } from "./lib/seedData";
+import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
+import { citiesByNights } from "./lib/seo";
 import { parseUrlState, serializeUrlState } from "./lib/urlState";
 import type { Show, TripQuery } from "./types";
 
@@ -155,6 +156,14 @@ export default function App() {
   const totalCities = useMemo(
     () => new Set(upcoming.map((show) => show.city.trim().toLowerCase())).size,
     [upcoming],
+  );
+
+  const topCities = useMemo(
+    () =>
+      citiesByNights(SEED_SHOWS, SEED_COMEDIANS, today)
+        .filter((city) => city.indexed)
+        .slice(0, 12),
+    [today],
   );
 
   const comedianIds = selectedIds.length ? selectedIds : undefined;
@@ -303,6 +312,19 @@ export default function App() {
                       <a href={`comedians/${c.id}/`}>{c.name}</a>
                     </li>
                   ))}
+              </ul>
+            </nav>
+            <nav className="foot-links" aria-label="Comedy shows by city">
+              <h2>Comedy shows by city</h2>
+              <ul>
+                {topCities.map((city) => (
+                  <li key={city.slug}>
+                    <a href={`cities/${city.slug}/`}>{city.city}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href="cities/">All cities</a>
+                </li>
               </ul>
             </nav>
             <p className="foot-tools">

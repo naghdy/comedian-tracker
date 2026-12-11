@@ -6,7 +6,7 @@
 import type { Comedian, Show } from "../types";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
-import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
+import { bareCity, dayParts, formatCheckedDate, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { calendarPath, feedPath, webcalUrl } from "./feeds";
 import { formatShowDate, slugify, sortChronological, upcomingShows } from "./filters";
 import { formatShowsIcs, googleCalendarUrl } from "./calendar";
@@ -21,6 +21,8 @@ export const SITE_TAGLINE = "Upcoming global tour dates for the comedians you lo
 export type SeoOptions = {
   /** Build day, YYYY-MM-DD. Nights before it are left out. */
   today: string;
+  /** Latest seed generatedAt date, YYYY-MM-DD. */
+  lastChecked?: string;
   gaId?: string;
   clarityId?: string;
 };
@@ -311,7 +313,7 @@ function page(parts: PageParts, opts: SeoOptions) {
 ${parts.main}
       </main>${parts.afterMain ? `\n${parts.afterMain}` : ""}
       <footer class="foot">
-        <p>Dates come from official tour pages and venue listings, checked weekly.</p>
+        <p>Dates come from official tour pages and venue listings, ${opts.lastChecked ? `last checked ${escapeHtml(formatCheckedDate(opts.lastChecked))}` : "checked weekly"}.</p>
       </footer>
     </div>
   </body>

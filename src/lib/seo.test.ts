@@ -136,6 +136,12 @@ describe("comedianPageHtml", () => {
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
   });
 
+  it("prints the formatted last-checked date in the footer when provided", () => {
+    const html = comedianPageHtml(ricky, shows, [ricky, theo], { ...opts, lastChecked: "2026-12-07" });
+    assert.match(html, /last checked Dec 7, 2026\./);
+    assert.doesNotMatch(html, /checked weekly\./);
+  });
+
   it("omits non-HTTP ticketUrl and tourUrl schemes in HTML and JSON-LD", () => {
     const dangerousUrls = [
       "javascript:/*inert-marker*/void(0)",

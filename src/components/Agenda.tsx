@@ -28,6 +28,8 @@ type Props = {
   copied: boolean;
   onCopyLink: () => void;
   onRemove: (id: string) => void;
+  /** Upcoming seed show IDs added since the visitor's prior session. */
+  newShowIds?: ReadonlySet<string>;
   savedIds: Set<string>;
   savedCount: number;
   savedOnly: boolean;
@@ -54,6 +56,7 @@ export function Agenda({
   copied,
   onCopyLink,
   onRemove,
+  newShowIds,
   savedIds,
   savedCount,
   savedOnly,
@@ -217,6 +220,7 @@ export function Agenda({
                             key={show.id}
                             show={show}
                             comedian={byId[show.comedianId]}
+                            isNew={Boolean(newShowIds?.has(show.id))}
                             saved={savedIds.has(show.id)}
                             onToggleSave={onToggleSave}
                             onRemove={onRemove}

@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
+import { CATALOG_LAST_CHECKED, SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
 import {
   citiesByNights,
   citiesIndexHtml,
@@ -44,9 +44,11 @@ function dataLastModified() {
   return newest;
 }
 
+const lastModified = dataLastModified() || CATALOG_LAST_CHECKED;
 const today = process.env.SEO_TODAY ?? new Date().toISOString().slice(0, 10);
 const opts: SeoOptions = {
   today,
+  lastChecked: lastModified || undefined,
   gaId: process.env.VITE_GA_MEASUREMENT_ID,
   clarityId: process.env.VITE_CLARITY_PROJECT_ID,
 };
@@ -55,7 +57,7 @@ const shows = SEED_SHOWS;
 const cities = citiesByNights(shows, roster, today);
 const indexedCities = cities.filter((city) => city.indexed);
 
-const updated = dataLastModified() || today;
+const updated = lastModified || today;
 
 for (const comedian of roster) {
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));

@@ -42,4 +42,6 @@ export type StoredState = {
   comedians: Comedian[];
   shows: Show[];
   savedShowIds: string[];
+  seenShowIds?: string[];
+  lastVisitDate?: string;
 };

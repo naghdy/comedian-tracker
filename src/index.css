@@ -447,6 +447,67 @@ code {
   font-weight: 500;
 }
 
+/* ---------- Update strip ---------- */
+
+.update-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  margin-bottom: 20px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.update-summary {
+  color: var(--ink-3);
+}
+
+.update-summary strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.update-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.update-toggle:hover {
+  text-decoration-thickness: 2px;
+}
+
+.update-sep {
+  color: var(--ink-3);
+  user-select: none;
+}
+
+.update-dismiss {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+}
+
+.update-dismiss:hover {
+  color: var(--ink);
+}
+
 /* ---------- Restored / active summary strip ---------- */
 
 .view-summary {

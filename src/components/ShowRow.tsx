@@ -9,6 +9,7 @@ import { trackEvent } from "../lib/telemetry";
 type Props = {
   show: Show;
   comedian?: Comedian;
+  isNew?: boolean;
   saved?: boolean;
   onToggleSave?: (id: string) => void;
   onRemove?: (id: string) => void;
@@ -21,6 +22,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function ShowRow({
   show,
   comedian,
+  isNew,
   saved = false,
   onToggleSave,
   onRemove,
@@ -45,6 +47,7 @@ export function ShowRow({
     >
       <p className="row-who">
         <span className="row-name">{name}</span>
+        {isNew ? <span className="tag">New</span> : null}
         {tour ? <span className="row-tour">{tour}</span> : null}
         {show.sample ? <span className="tag">Sample</span> : null}
         {show.source === "user" ? <span className="tag">Added by you</span> : null}

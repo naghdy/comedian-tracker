@@ -7,9 +7,10 @@ import { TripChecker } from "./components/TripChecker";
 import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { formatCheckedDate } from "./lib/display";
 import { restoreFocus } from "./lib/focus";
 import { loadMotionFeaturesWithFallback } from "./lib/resilience";
-import { useTrackerState } from "./lib/storage";
+import { advanceSeenShows, newSeedShowIds, useTrackerState } from "./lib/storage";
 import {
   applyTheme,
   persistTheme,
@@ -36,7 +37,7 @@ import {
   type ViewState,
   type ViewStateSource,
 } from "./lib/viewState";
-import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
+import { CATALOG_LAST_CHECKED, SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
 import { citiesByNights } from "./lib/seo";
 import { initSessionTelemetry, trackEvent } from "./lib/telemetry";
 import type { Show, TripQuery } from "./types";
@@ -106,6 +107,7 @@ export default function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
   const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [justNew, setJustNew] = useState(false);
   const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
   const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
   const [savedInBrowser, setSavedInBrowser] = useState(initialLoad.source === "storage");
@@ -251,6 +253,13 @@ export default function App() {
     [upcoming],
   );
 
+  const newShowIds = useMemo(
+    () => newSeedShowIds(state, today),
+    [state, today],
+  );
+  const newShowIdSet = useMemo(() => new Set(newShowIds), [newShowIds]);
+  const showingNewOnly = justNew && newShowIds.length > 0;
+
   const topCities = useMemo(
     () =>
       citiesByNights(SEED_SHOWS, SEED_COMEDIANS, today)
@@ -286,9 +295,17 @@ export default function App() {
   const basePool = savedOnly ? savedUpcoming : upcoming;
 
   // What the dates' city box suggests from: every filter but the city itself.
+  const activePool = useMemo(
+    () =>
+      showingNewOnly
+        ? basePool.filter((show) => newShowIdSet.has(show.id))
+        : basePool,
+    [basePool, showingNewOnly, newShowIdSet],
+  );
+
   const cityPool = useMemo(
-    () => filterShows(basePool, { comedianIds }),
-    [basePool, comedianIds],
+    () => filterShows(activePool, { comedianIds }),
+    [activePool, comedianIds],
   );
 
   const visibleShows = useMemo(
@@ -386,13 +403,14 @@ export default function App() {
 
   function openSaved() {
     setSavedOnly(true);
+    setJustNew(false);
     setSelectedIds([]);
     setCityFilter("");
     commitViewState({ selectedIds: [], cityFilter: "", trip });
   }
 
-  const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
-  const filtered = savedOnly || selectedIds.length > 0 || cityFilter.trim() !== "";
+  const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}|${showingNewOnly ? "new" : "all"}`;
+  const filtered = savedOnly || selectedIds.length > 0 || cityFilter.trim() !== "" || showingNewOnly;
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
@@ -404,7 +422,13 @@ export default function App() {
     setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
+    setJustNew(false);
     commitViewState({ selectedIds: [], cityFilter: "", trip });
+  }
+
+  function markSeen() {
+    setJustNew(false);
+    setState((prev) => advanceSeenShows(prev, today));
   }
 
   function handleCopyLink() {
@@ -460,6 +484,7 @@ export default function App() {
             showCounts={showCounts}
             totalNights={upcoming.length}
             totalCities={totalCities}
+            lastChecked={CATALOG_LAST_CHECKED}
             selectedIds={selectedIds}
             selectedComedian={selectedComedian}
             onToggle={toggleComedian}
@@ -483,6 +508,32 @@ export default function App() {
             installHintVisible={installHintVisible}
           />
           <main className="main">
+            {newShowIds.length > 0 ? (
+              <section className="update-strip" aria-label="New tour dates since your last visit">
+                <p className="update-summary">
+                  <strong>
+                    {newShowIds.length} new {newShowIds.length === 1 ? "night" : "nights"}
+                  </strong>{" "}
+                  since your last visit
+                </p>
+                <div className="update-actions">
+                  <button
+                    type="button"
+                    className="update-toggle"
+                    aria-pressed={showingNewOnly}
+                    onClick={() => setJustNew((prev) => !prev)}
+                  >
+                    {showingNewOnly ? "Show all" : `Just new (${newShowIds.length})`}
+                  </button>
+                  <span className="update-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <button type="button" className="update-dismiss" onClick={markSeen}>
+                    Mark seen
+                  </button>
+                </div>
+              </section>
+            ) : null}
             {trimmedCity || trip ? (
               <div className="view-summary" aria-live="polite">
                 <p className="view-summary-text">
@@ -544,6 +595,7 @@ export default function App() {
               copied={copied}
               onCopyLink={handleCopyLink}
               onRemove={removeShow}
+              newShowIds={newShowIdSet}
               savedIds={savedIds}
               savedCount={savedUpcoming.length}
               savedOnly={savedOnly}
@@ -569,8 +621,11 @@ export default function App() {
           </main>
           <footer className="foot">
             <p className="foot-note">
-              Dates come from each comedian’s own tour page or the venue’s listing and are
-              checked every week. If a time here disagrees with the venue, trust the venue.
+              Dates come from each comedian’s own tour page or the venue’s listing
+              {CATALOG_LAST_CHECKED
+                ? `, last checked ${formatCheckedDate(CATALOG_LAST_CHECKED)}`
+                : " and are checked every week"}
+              . If a time here disagrees with the venue, trust the venue.
             </p>
             <nav className="foot-links" aria-label="Tour dates by comedian">
               <h2>Tour dates by comedian</h2>

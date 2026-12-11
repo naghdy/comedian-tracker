@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
@@ -8,6 +8,11 @@ import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange, slugify, tripMatches } from "../lib/filters";
 import { downloadIcs, formatShowsIcs } from "../lib/calendar";
 import { setSessionTag, trackEvent, tripWindowDays } from "../lib/telemetry";
+import {
+  validateTripForm,
+  type TripField,
+  type TripValidationErrors,
+} from "../lib/tripValidation";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
 
@@ -45,6 +50,18 @@ export function TripChecker({
   const [city, setCity] = useState(() => active?.city ?? "");
   const [start, setStart] = useState(() => active?.start ?? today);
   const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
+  const [errors, setErrors] = useState<TripValidationErrors>({});
+  const [focusRequest, setFocusRequest] = useState<{
+    field: TripField;
+    seq: number;
+  } | null>(null);
+  const cityInputRef = useRef<HTMLInputElement>(null);
+  const startInputRef = useRef<HTMLInputElement>(null);
+  const endInputRef = useRef<HTMLInputElement>(null);
+  const startId = useId();
+  const endId = useId();
+  const startErrorId = `${startId}-error`;
+  const endErrorId = `${endId}-error`;
 
   useEffect(() => {
     if (active) {
@@ -56,6 +73,7 @@ export function TripChecker({
       setStart(today);
       setEnd(addDays(today, 7));
     }
+    setErrors({});
   }, [active, today]);
   const [from, to] = start <= end ? [start, end] : [end, start];
   // Suggest only places with someone playing in the chosen dates.
@@ -64,9 +82,37 @@ export function TripChecker({
     [pool, from, to],
   );
 
+  useEffect(() => {
+    if (!focusRequest) return;
+    const target =
+      focusRequest.field === "city"
+        ? cityInputRef.current
+        : focusRequest.field === "start"
+          ? startInputRef.current
+          : endInputRef.current;
+    target?.focus();
+  }, [focusRequest]);
+
+  function clearFieldError(field: TripField) {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!city.trim() || !start || !end) return;
+    const { errors: nextErrors, firstInvalidField } = validateTripForm({
+      city,
+      start,
+      end,
+    });
+    if (firstInvalidField) {
+      setErrors(nextErrors);
+      setFocusRequest((prev) => ({
+        field: firstInvalidField,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+      return;
+    }
+    setErrors({});
     const query: TripQuery = { city: city.trim(), start: from, end: to };
     const resultCount = tripMatches(pool, query).length;
     const isZeroResult = resultCount === 0;
@@ -96,41 +142,92 @@ export function TripChecker({
         Pick a city and the days you’ll be there, and you’ll see who’s on.
       </p>
 
-      <form className="trip-form" onSubmit={submit}>
+      <form className="trip-form" onSubmit={submit} noValidate>
         <CityCombobox
           className="field trip-city"
           shows={inDates}
           comedians={comedians}
           value={city}
-          onChange={setCity}
+          onChange={(value) => {
+            setCity(value);
+            clearFieldError("city");
+          }}
           label="City"
           placeholder="Houston"
+          required
+          error={errors.city}
+          inputRef={cityInputRef}
         />
-        <label className="field">
-          <span>From</span>
+        <div className="field">
+          <label htmlFor={startId}>
+            From{" "}
+            <span className="field-required" aria-hidden="true">
+              *
+            </span>
+          </label>
           <input
+            ref={startInputRef}
+            id={startId}
             type="date"
             value={start}
             min={today}
-            onChange={(e) => setStart(e.target.value)}
+            required
+            aria-required="true"
+            aria-invalid={errors.start ? true : undefined}
+            aria-describedby={errors.start ? startErrorId : undefined}
+            onChange={(e) => {
+              setStart(e.target.value);
+              clearFieldError("start");
+            }}
           />
-        </label>
-        <label className="field">
-          <span>To</span>
+          {errors.start ? (
+            <p id={startErrorId} className="field-error" role="alert">
+              {errors.start}
+            </p>
+          ) : null}
+        </div>
+        <div className="field">
+          <label htmlFor={endId}>
+            To{" "}
+            <span className="field-required" aria-hidden="true">
+              *
+            </span>
+          </label>
           <input
+            ref={endInputRef}
+            id={endId}
             type="date"
             value={end}
             min={start}
-            onChange={(e) => setEnd(e.target.value)}
+            required
+            aria-required="true"
+            aria-invalid={errors.end ? true : undefined}
+            aria-describedby={errors.end ? endErrorId : undefined}
+            onChange={(e) => {
+              setEnd(e.target.value);
+              clearFieldError("end");
+            }}
           />
-        </label>
+          {errors.end ? (
+            <p id={endErrorId} className="field-error" role="alert">
+              {errors.end}
+            </p>
+          ) : null}
+        </div>
         <div className="trip-actions">
           <button className="btn" type="submit">
             Check
           </button>
           {active ? (
             <>
-              <button className="btn btn-quiet" type="button" onClick={onClear}>
+              <button
+                className="btn btn-quiet"
+                type="button"
+                onClick={() => {
+                  setErrors({});
+                  onClear();
+                }}
+              >
                 Clear
               </button>
               <button

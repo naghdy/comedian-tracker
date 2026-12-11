@@ -16,6 +16,8 @@
   --ink-3: #8994b3;
   --accent: #8cafff;
   --accent-soft: rgba(140, 175, 255, 0.14);
+  --error: #f87171;
+  --error-soft: rgba(248, 113, 113, 0.25);
   --rule: rgba(238, 242, 251, 0.12);
   --rule-strong: rgba(238, 242, 251, 0.28);
   --control-border: rgba(238, 242, 251, 0.42);
@@ -36,6 +38,8 @@
   --ink-3: #69728f;
   --accent: #2148b8;
   --accent-soft: rgba(33, 72, 184, 0.08);
+  --error: #b91c1c;
+  --error-soft: rgba(185, 28, 28, 0.18);
   --rule: rgba(14, 22, 48, 0.12);
   --rule-strong: rgba(14, 22, 48, 0.3);
   --control-border: rgba(14, 22, 48, 0.5);
@@ -1040,6 +1044,10 @@ code {
   color: var(--ink-2);
 }
 
+.field-required {
+  color: var(--error);
+}
+
 .field input,
 .field select,
 .field textarea {
@@ -1072,6 +1080,24 @@ code {
 .field textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: 0 0 0 2px var(--error-soft);
+}
+
+.field input[aria-invalid="true"]:focus {
+  border-color: var(--error);
+  box-shadow:
+    0 0 0 1px var(--error),
+    0 0 0 3px var(--error-soft);
+}
+
+.field-error {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--error);
 }
 
 .field input[type="date"] {
@@ -1174,7 +1200,7 @@ code {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 12px;
-  align-items: end;
+  align-items: start;
   margin-top: 18px;
 }
 
@@ -1183,6 +1209,7 @@ code {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
+  margin-top: calc(1.2rem + 5px);
 }
 
 .trip-copy {
@@ -1338,6 +1365,10 @@ code {
   .trip-form .trip-city,
   .trip-actions {
     grid-column: 1 / -1;
+  }
+
+  .trip-actions {
+    margin-top: 0;
   }
 }
 

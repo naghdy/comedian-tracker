@@ -9,6 +9,7 @@ import type { Comedian, Show } from "../types";
 import { coordsForShow } from "../lib/geo";
 import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
+import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
 import { safeHttpUrl } from "../lib/safeUrl";
 import { setSessionTag, trackEvent } from "../lib/telemetry";
@@ -21,6 +22,8 @@ type Props = {
   shows: Show[];
   comedians: Comedian[];
   theme: "dark" | "light";
+  savedIds: Set<string>;
+  onToggleSave: (id: string) => void;
 };
 
 type Plotted = {
@@ -121,6 +124,8 @@ function GoogleMapCanvas({
   shows,
   comedians,
   theme,
+  savedIds,
+  onToggleSave,
 }: Props & { apiKey: string }) {
   const { isLoaded, loadError } = useJsApiLoader({
     id: "comedian-tracker-maps",
@@ -234,8 +239,29 @@ function GoogleMapCanvas({
               {active.show.venue}, {cityAndRegion(active.show)}
             </p>
             <p>{formatShowDate(active.show.date, active.show.time)}</p>
-            {activeTicketHref ? (
-              <p>
+            <p className="popup-actions">
+              <button
+                type="button"
+                className={`popup-action${savedIds.has(active.show.id) ? " is-saved" : ""}`}
+                onClick={() => onToggleSave(active.show.id)}
+                aria-pressed={savedIds.has(active.show.id)}
+              >
+                {savedIds.has(active.show.id) ? "Saved" : "Save"}
+              </button>
+              <button
+                type="button"
+                className="popup-action"
+                onClick={() => {
+                  const comedian = byId[active.show.comedianId];
+                  downloadIcs(
+                    showIcsFilename(active.show, comedian),
+                    formatShowIcs(active.show, comedian),
+                  );
+                }}
+              >
+                Calendar
+              </button>
+              {activeTicketHref ? (
                 <a
                   href={activeTicketHref}
                   target="_blank"
@@ -250,8 +276,8 @@ function GoogleMapCanvas({
                 >
                   Tickets
                 </a>
-              </p>
-            ) : null}
+              ) : null}
+            </p>
           </div>
         </InfoWindow>
       ) : null}
@@ -259,7 +285,7 @@ function GoogleMapCanvas({
   );
 }
 
-export function ShowMap({ shows, comedians, theme }: Props) {
+export function ShowMap({ shows, comedians, theme, savedIds, onToggleSave }: Props) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? "";
 
   useEffect(() => {
@@ -279,6 +305,8 @@ export function ShowMap({ shows, comedians, theme }: Props) {
           shows={shows}
           comedians={comedians}
           theme={theme}
+          savedIds={savedIds}
+          onToggleSave={onToggleSave}
         />
       ) : (
         // Setup steps for the key live in docs/OPERATIONS.md, not on the page.

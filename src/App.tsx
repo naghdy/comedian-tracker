@@ -26,6 +26,7 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
+import { downloadIcs, formatShowsIcs } from "./lib/calendar";
 import {
   emptyViewState,
   loadInitialViewState,
@@ -90,7 +91,6 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     typeof window === "undefined" ? "dark" : readTheme(),
   );
-
   // Past nights stay in storage but are hidden everywhere: map, agenda,
   // trip checker and roster counts all start from today.
   const today = todayISO();
@@ -105,6 +105,7 @@ export default function App() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
   const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
   const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
   const [savedInBrowser, setSavedInBrowser] = useState(initialLoad.source === "storage");
@@ -267,10 +268,27 @@ export default function App() {
     [selectedIds, state.comedians],
   );
 
+  const savedIds = useMemo(
+    () => new Set(state.savedShowIds),
+    [state.savedShowIds],
+  );
+
+  const savedUpcoming = useMemo(
+    () => sortChronological(upcoming.filter((show) => savedIds.has(show.id))),
+    [upcoming, savedIds],
+  );
+
+  const comediansById = useMemo(
+    () => Object.fromEntries(state.comedians.map((c) => [c.id, c])),
+    [state.comedians],
+  );
+
+  const basePool = savedOnly ? savedUpcoming : upcoming;
+
   // What the dates' city box suggests from: every filter but the city itself.
   const cityPool = useMemo(
-    () => filterShows(upcoming, { comedianIds }),
-    [upcoming, comedianIds],
+    () => filterShows(basePool, { comedianIds }),
+    [basePool, comedianIds],
   );
 
   const visibleShows = useMemo(
@@ -279,7 +297,10 @@ export default function App() {
     [cityPool, cityFilter],
   );
 
-  const tripPool = cityPool;
+  const tripPool = useMemo(
+    () => filterShows(upcoming, { comedianIds }),
+    [upcoming, comedianIds],
+  );
 
   const tripHits = useMemo(() => {
     if (!trip) return [];
@@ -338,11 +359,40 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       shows: prev.shows.filter((s) => s.id !== id),
+      savedShowIds: prev.savedShowIds.filter((savedId) => savedId !== id),
     }));
   }
 
-  const filterKey = `${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
-  const filtered = selectedIds.length > 0 || cityFilter.trim() !== "";
+  function toggleSaved(id: string) {
+    setState((prev) => {
+      const exists = prev.savedShowIds.includes(id);
+      return {
+        ...prev,
+        savedShowIds: exists
+          ? prev.savedShowIds.filter((savedId) => savedId !== id)
+          : [...prev.savedShowIds, id],
+      };
+    });
+  }
+
+  function exportSaved() {
+    const target = savedOnly ? visibleShows : savedUpcoming;
+    if (target.length === 0) return;
+    const ics = formatShowsIcs(target, comediansById, {
+      calName: "Comedian Tracker — Saved Shows",
+    });
+    downloadIcs("comedian-tracker-saved.ics", ics);
+  }
+
+  function openSaved() {
+    setSavedOnly(true);
+    setSelectedIds([]);
+    setCityFilter("");
+    commitViewState({ selectedIds: [], cityFilter: "", trip });
+  }
+
+  const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}`;
+  const filtered = savedOnly || selectedIds.length > 0 || cityFilter.trim() !== "";
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
@@ -351,6 +401,7 @@ export default function App() {
       had_comedian_filter: selectedIds.length > 0,
       had_city_filter: cityFilter.trim() !== "",
     });
+    setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
     commitViewState({ selectedIds: [], cityFilter: "", trip });
@@ -381,10 +432,16 @@ export default function App() {
 
   function clearAdded() {
     if (!window.confirm("Take off every night you added in this browser?")) return;
-    setState((prev) => ({
-      ...prev,
-      shows: prev.shows.filter((show) => show.source !== "user"),
-    }));
+    setState((prev) => {
+      const removed = new Set(
+        prev.shows.filter((show) => show.source === "user").map((show) => show.id),
+      );
+      return {
+        ...prev,
+        shows: prev.shows.filter((show) => show.source !== "user"),
+        savedShowIds: prev.savedShowIds.filter((id) => !removed.has(id)),
+      };
+    });
   }
 
   const trimmedCity = cityFilter.trim();
@@ -407,6 +464,8 @@ export default function App() {
             selectedComedian={selectedComedian}
             onToggle={toggleComedian}
             onClear={clearComedians}
+            savedCount={savedUpcoming.length}
+            onOpenSaved={openSaved}
             savedInBrowser={savedInBrowser}
             copied={copied}
             onCopyLink={handleCopyLink}
@@ -464,7 +523,13 @@ export default function App() {
                 </section>
               }
             >
-              <ShowMap shows={visibleShows} comedians={state.comedians} theme={theme} />
+              <ShowMap
+                shows={visibleShows}
+                comedians={state.comedians}
+                theme={theme}
+                savedIds={savedIds}
+                onToggleSave={toggleSaved}
+              />
             </ErrorBoundary>
             <Agenda
               shows={visibleShows}
@@ -479,6 +544,12 @@ export default function App() {
               copied={copied}
               onCopyLink={handleCopyLink}
               onRemove={removeShow}
+              savedIds={savedIds}
+              savedCount={savedUpcoming.length}
+              savedOnly={savedOnly}
+              onToggleSavedOnly={() => setSavedOnly((current) => !current)}
+              onToggleSave={toggleSaved}
+              onExportSaved={exportSaved}
               filterKey={filterKey}
             />
             <TripChecker
@@ -490,6 +561,8 @@ export default function App() {
               active={trip}
               onSearch={handleTripSearch}
               onClear={clearTrip}
+              savedIds={savedIds}
+              onToggleSave={toggleSaved}
               copied={copied}
               onCopyLink={handleCopyLink}
             />

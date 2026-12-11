@@ -7,6 +7,7 @@ import {
   citiesIndexHtml,
   cityPageHtml,
   comedianPageHtml,
+  comedianTourIcs,
   comediansIndexHtml,
   eventJsonLd,
   homeHeadAndNoscript,
@@ -93,6 +94,7 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /2026-11-01/);
     assert.equal(html.match(/"ComedyEvent"/g)?.length, 2);
     assert.match(html, /href="\/\?comedian=ricky-gervais"/);
+    assert.match(html, /calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
     assert.match(html, /href="\/comedians\/theo-von\/"/);
     assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
     assert.match(
@@ -251,6 +253,19 @@ describe("static page accessibility landmarks and focus styles", () => {
       assert.match(html, /\.skip-link:focus\{transform:none\}/);
     });
   }
+});
+
+describe("comedianTourIcs", () => {
+  it("builds an RFC 5545 feed for touring comedians and returns null when none are upcoming", () => {
+    const ics = comedianTourIcs(ricky, shows, opts.today);
+    assert.ok(ics);
+    assert.ok(ics.includes("BEGIN:VCALENDAR\r\n"));
+    assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, 2);
+    assert.ok(ics.includes("DTSTART:20261203T193000\r\n"));
+    assert.ok(ics.includes("DTSTART;VALUE=DATE:20270105\r\n"));
+    assert.ok(ics.includes("https://comediantracker.com/?comedian=ricky-gervais"));
+    assert.equal(comedianTourIcs(theo, shows, opts.today), null);
+  });
 });
 
 describe("notFoundHtml", () => {

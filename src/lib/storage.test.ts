@@ -1081,6 +1081,59 @@ describe("2026-12-07 weekly refresh", () => {
   });
 });
 
+describe("savedShowIds persistence", () => {
+  it("preserves savedShowIds across hydrateSeedShows without pruning", () => {
+    const incoming: StoredState = {
+      comedians: [
+        {
+          id: "jeff-arcuri",
+          name: "Jeff Arcuri",
+          color: "#fff",
+        },
+      ],
+      shows: [
+        {
+          id: "user-austin",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri",
+          venue: "Local Club",
+          city: "Austin",
+          date: "2026-12-01",
+          source: "user",
+        },
+      ],
+      savedShowIds: ["ja-2026-12-17-denver", "user-austin", "ja-2026-12-17-denver", "past-show-id"],
+    };
+    const next = hydrateSeedShows(incoming);
+    assert.deepEqual(next.savedShowIds, [
+      "ja-2026-12-17-denver",
+      "user-austin",
+      "past-show-id",
+    ]);
+  });
+
+  it("defaults missing savedShowIds to an empty array when migrating legacy storage", () => {
+    const legacyJson = JSON.stringify({ comedians: [], shows: [] });
+    const parsed = parseState(legacyJson);
+    assert.ok(parsed);
+    assert.deepEqual(parsed.savedShowIds, []);
+
+    const hydrated = hydrateSeedShows({ comedians: [], shows: [] });
+    assert.deepEqual(hydrated.savedShowIds, []);
+  });
+
+  it("sanitizes savedShowIds in parseState", () => {
+    const raw = JSON.stringify({
+      comedians: [],
+      shows: [],
+      savedShowIds: ["a", "b", "a", 123, "", null],
+    });
+    const parsed = parseState(raw);
+    assert.ok(parsed);
+    assert.deepEqual(parsed.savedShowIds, ["a", "b"]);
+  });
+});
+
 describe("parseState URL allowlist", () => {
   it("strips non-HTTP tourUrl and ticketUrl while keeping valid http and https links", () => {
     const raw = JSON.stringify({
@@ -1317,6 +1370,7 @@ describe("localStorage legacy key pruning", () => {
           source: "lookup",
         },
       ],
+      savedShowIds: [],
     };
     const mock = createMockStorage({
       "comedian-tracker:v22": JSON.stringify(legacySnapshot),

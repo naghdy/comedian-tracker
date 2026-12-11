@@ -13,6 +13,8 @@ type Props = {
   selectedComedian: Comedian | null;
   onToggle: (id: string) => void;
   onClear: () => void;
+  savedCount: number;
+  onOpenSaved: () => void;
   savedInBrowser: boolean;
   copied: boolean;
   onCopyLink: () => void;
@@ -39,6 +41,8 @@ export function Roster({
   selectedComedian,
   onToggle,
   onClear,
+  savedCount,
+  onOpenSaved,
   savedInBrowser,
   copied,
   onCopyLink,
@@ -67,6 +71,11 @@ export function Roster({
           Comedian Tracker
         </h1>
         <div className="masthead-links">
+          {savedCount > 0 ? (
+            <a href="#listings" className="masthead-saved" onClick={onOpenSaved}>
+              Saved ({savedCount})
+            </a>
+          ) : null}
           <a href="#trip">Travelling?</a>
           <button
             type="button"

@@ -10,6 +10,7 @@ import { coordsForShow } from "../lib/geo";
 import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
+import { safeHttpUrl } from "../lib/safeUrl";
 import {
   registerGmAuthFailure,
   scheduleMapLoadTimeout,
@@ -178,6 +179,7 @@ function GoogleMapCanvas({
   }
 
   const active = markers.find((m) => m.show.id === activeId);
+  const activeTicketHref = active ? safeHttpUrl(active.show.ticketUrl) : undefined;
 
   return (
     <GoogleMap
@@ -216,9 +218,9 @@ function GoogleMapCanvas({
               {active.show.venue}, {cityAndRegion(active.show)}
             </p>
             <p>{formatShowDate(active.show.date, active.show.time)}</p>
-            {active.show.ticketUrl ? (
+            {activeTicketHref ? (
               <p>
-                <a href={active.show.ticketUrl} target="_blank" rel="noreferrer">
+                <a href={activeTicketHref} target="_blank" rel="noopener noreferrer">
                   Tickets
                 </a>
               </p>

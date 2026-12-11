@@ -5,6 +5,7 @@ import {
   hydrateJeffSeed,
   hydrateSeedShows,
   load,
+  parseState,
   pruneLegacyKeys,
   resetSeed,
   writeKey,
@@ -1077,6 +1078,74 @@ describe("2026-12-07 weekly refresh", () => {
     assert.equal(at("sa-2027-05-22-sugar-land")?.time, "20:00");
     assert.equal(findCity("Grand Prairie, TX")?.city, "Grand Prairie");
     assert.equal(findCity("Bend, OR")?.city, "Bend");
+  });
+});
+
+describe("parseState URL allowlist", () => {
+  it("strips non-HTTP tourUrl and ticketUrl while keeping valid http and https links", () => {
+    const raw = JSON.stringify({
+      comedians: [
+        { id: "bad-js", name: "Bad JS", color: "#fff", tourUrl: "javascript:/*inert-marker*/void(0)" },
+        { id: "bad-data", name: "Bad Data", color: "#fff", tourUrl: "data:text/plain,inert-marker" },
+        { id: "bad-mixed", name: "Bad Mixed", color: "#fff", tourUrl: "  JaVaScRiPt:void(0)" },
+        { id: "good-http", name: "Good HTTP", color: "#fff", tourUrl: "http://example.com/tour" },
+        { id: "good-https", name: "Good HTTPS", color: "#fff", tourUrl: "https://example.com/tour" },
+      ],
+      shows: [
+        {
+          id: "s-bad-js",
+          comedianId: "bad-js",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-15",
+          ticketUrl: "javascript:/*inert-marker*/void(0)",
+          source: "user",
+        },
+        {
+          id: "s-bad-vbs",
+          comedianId: "bad-data",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-16",
+          ticketUrl: "vbscript:msgbox(1)",
+          source: "user",
+        },
+        {
+          id: "s-good-http",
+          comedianId: "good-http",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-17",
+          ticketUrl: "http://tickets.example.com/1",
+          source: "user",
+        },
+        {
+          id: "s-good-https",
+          comedianId: "good-https",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-18",
+          ticketUrl: "https://tickets.example.com/2",
+          source: "user",
+        },
+      ],
+    });
+    const parsed = parseState(raw);
+    assert.ok(parsed);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-js")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-data")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-mixed")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "good-http")?.tourUrl, "http://example.com/tour");
+    assert.equal(parsed.comedians.find((c) => c.id === "good-https")?.tourUrl, "https://example.com/tour");
+
+    assert.equal(parsed.shows.find((s) => s.id === "s-bad-js")?.ticketUrl, undefined);
+    assert.equal(parsed.shows.find((s) => s.id === "s-bad-vbs")?.ticketUrl, undefined);
+    assert.equal(parsed.shows.find((s) => s.id === "s-good-http")?.ticketUrl, "http://tickets.example.com/1");
+    assert.equal(parsed.shows.find((s) => s.id === "s-good-https")?.ticketUrl, "https://tickets.example.com/2");
   });
 });
 

@@ -10,6 +10,7 @@ import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } f
 import { calendarPath, feedPath, webcalUrl } from "./feeds";
 import { formatShowDate, slugify, sortChronological, upcomingShows } from "./filters";
 import { placeForShow } from "./geo";
+import { safeHttpUrl } from "./safeUrl";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -162,7 +163,8 @@ export function eventJsonLd(comedian: Comedian, show: Show) {
     performer: { "@type": "Person", name: comedian.name },
     url: comedianUrl(comedian.id),
   };
-  if (show.ticketUrl) event.offers = { "@type": "Offer", url: show.ticketUrl };
+  const ticketHref = safeHttpUrl(show.ticketUrl);
+  if (ticketHref) event.offers = { "@type": "Offer", url: ticketHref };
   return event;
 }
 
@@ -354,8 +356,9 @@ function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, 
           const place = cityMatch
             ? `<a href="${cityPath(cityMatch.slug)}">${placeText}</a>`
             : placeText;
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const ticketHref = safeHttpUrl(show.ticketUrl);
+          const tickets = ticketHref
+            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
@@ -399,6 +402,7 @@ export function comedianPageHtml(
     ? `${shows.length} upcoming ${shows.length === 1 ? "night" : "nights"} in ${total} ${total === 1 ? "city" : "cities"}. Every date is from an official tour page or venue listing.`
     : `No upcoming dates are announced right now. New nights show up here once they're on an official tour page.`;
 
+  const tourHref = safeHttpUrl(comedian.tourUrl);
   const subscribeBtnClass = shows.length ? "btn btn-quiet" : "btn";
   const actions = [
     shows.length
@@ -407,8 +411,8 @@ export function comedianPageHtml(
     `<a class="${subscribeBtnClass}" href="${escapeHtml(webcalUrl(comedian.id))}">Subscribe to calendar</a>`,
     `<a class="btn btn-quiet" href="${escapeHtml(calendarPath(comedian.id))}" download="${escapeHtml(comedian.id)}-tour-dates.ics">Download .ics</a>`,
     `<a class="btn btn-quiet" href="${escapeHtml(feedPath(comedian.id))}">Atom feed</a>`,
-    comedian.tourUrl
-      ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
+    tourHref
+      ? `<a class="btn btn-quiet" href="${escapeHtml(tourHref)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
       : "",
   ]
     .filter(Boolean)
@@ -521,8 +525,9 @@ function cityRowsHtml(shows: Show[], comedianMap: Map<string, Comedian>) {
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
           const meta = [time, tour ? escapeHtml(tour) : null].filter(Boolean).join(" · ");
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const ticketHref = safeHttpUrl(show.ticketUrl);
+          const tickets = ticketHref
+            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>

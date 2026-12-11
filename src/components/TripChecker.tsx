@@ -19,6 +19,8 @@ type Props = {
   onSearch: (trip: TripQuery) => void;
   onClear: () => void;
   active: TripQuery | null;
+  copied: boolean;
+  onCopyLink: () => void;
 };
 
 export function TripChecker({
@@ -30,6 +32,8 @@ export function TripChecker({
   onSearch,
   onClear,
   active,
+  copied,
+  onCopyLink,
 }: Props) {
   const subLinks = subscriptionLinks(selectedComedian);
   const [city, setCity] = useState(() => active?.city ?? "");
@@ -106,9 +110,19 @@ export function TripChecker({
             Check
           </button>
           {active ? (
-            <button className="btn btn-quiet" type="button" onClick={onClear}>
-              Clear
-            </button>
+            <>
+              <button className="btn btn-quiet" type="button" onClick={onClear}>
+                Clear
+              </button>
+              <button
+                className="text-btn trip-copy"
+                type="button"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </>
           ) : null}
         </div>
       </form>

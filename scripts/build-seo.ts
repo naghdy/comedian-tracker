@@ -17,6 +17,7 @@ import {
   SITE_TAGLINE,
   type SeoOptions,
 } from "../src/lib/seo";
+import { atomFeedXml, calendarIcs } from "../src/lib/feeds";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -48,12 +49,24 @@ const opts: SeoOptions = {
 const roster = SEED_COMEDIANS;
 const shows = SEED_SHOWS;
 
+const updated = dataLastModified() || today;
+
 for (const comedian of roster) {
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));
+  write(
+    `comedians/${comedian.id}/feed.xml`,
+    atomFeedXml({ shows, roster, today, updated, comedian }),
+  );
+  write(
+    `comedians/${comedian.id}/calendar.ics`,
+    calendarIcs({ shows, roster, today, updated, comedian }),
+  );
 }
+write("feed.xml", atomFeedXml({ shows, roster, today, updated }));
+write("calendar.ics", calendarIcs({ shows, roster, today, updated }));
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
 write("404.html", notFoundHtml(roster, opts));
-write("sitemap.xml", sitemapXml(roster, dataLastModified() || today));
+write("sitemap.xml", sitemapXml(roster, updated));
 
 // The app's own page: fuller description, structured data, links for crawlers
 // that don't run JavaScript. The visible app is untouched.
@@ -67,4 +80,4 @@ index = index.replace("</head>", `  ${home.jsonLd}\n  </head>`);
 index = index.replace('<div id="root"></div>', `${home.noscript}\n    <div id="root"></div>`);
 writeFileSync(indexFile, index);
 
-console.log(`SEO pages: ${roster.length} comedians, sitemap, 404 (dates from ${today})`);
+console.log(`SEO pages, Atom feeds & iCal: ${roster.length} comedians, sitemap, 404 (dates from ${today})`);

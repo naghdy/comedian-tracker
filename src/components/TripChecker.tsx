@@ -1,15 +1,17 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange } from "../lib/filters";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
 
 type Props = {
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   /** Upcoming nights (roster filter applied) the city suggestions come from. */
   pool: Show[];
   matches: Show[];
@@ -21,6 +23,7 @@ type Props = {
 
 export function TripChecker({
   comedians,
+  selectedComedian,
   pool,
   matches,
   today,
@@ -28,9 +31,22 @@ export function TripChecker({
   onClear,
   active,
 }: Props) {
-  const [city, setCity] = useState("");
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(() => addDays(today, 7));
+  const subLinks = subscriptionLinks(selectedComedian);
+  const [city, setCity] = useState(() => active?.city ?? "");
+  const [start, setStart] = useState(() => active?.start ?? today);
+  const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
+
+  useEffect(() => {
+    if (active) {
+      setCity(active.city);
+      setStart(active.start);
+      setEnd(active.end);
+    } else {
+      setCity("");
+      setStart(today);
+      setEnd(addDays(today, 7));
+    }
+  }, [active, today]);
   const [from, to] = start <= end ? [start, end] : [end, start];
   // Suggest only places with someone playing in the chosen dates.
   const inDates = useMemo(
@@ -113,6 +129,18 @@ export function TripChecker({
                 ? `Nobody on the list is in ${cityName}, ${range}. Try a few days either side.`
                 : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
             </h3>
+            {matches.length === 0 ? (
+              <p className="empty-subscribe">
+                Get weekly updates when new dates are added:{" "}
+                <a className="subscribe-link" href={subLinks.webcalUrl}>
+                  Subscribe to calendar
+                </a>
+                {" · "}
+                <a className="subscribe-link" href={subLinks.atomHref}>
+                  Atom feed
+                </a>
+              </p>
+            ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);
               return (

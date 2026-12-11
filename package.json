@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build && tsx scripts/build-seo.ts",
     "preview": "vite preview",
     "test": "tsx --test src/lib/*.test.ts",
+    "test:a11y": "tsx scripts/check-row-actions.ts",
     "validate-data": "tsx scripts/validate-data.ts",
     "verify-deploy": "tsx scripts/verify-deploy.ts",
     "refresh-tours": "tsx scripts/refresh-tours.ts",

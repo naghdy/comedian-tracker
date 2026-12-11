@@ -7,7 +7,8 @@ import type { Comedian, Show } from "../types";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
-import { sortChronological, upcomingShows } from "./filters";
+import { calendarPath, feedPath, webcalUrl } from "./feeds";
+import { formatShowDate, sortChronological, upcomingShows } from "./filters";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -122,6 +123,11 @@ const PAGE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:1px}
+main:focus{outline:none}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:clamp(16px,4vw,48px);top:8px;z-index:30;padding:8px 12px;background:var(--btn-bg);color:var(--btn-fg);font-weight:600;text-decoration:none;transform:translateY(-160%)}
+.skip-link:focus{transform:none}
 .wrap{max-width:880px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 64px}
 .bar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:22px 0 14px;border-bottom:1px solid var(--rule-strong)}
 .brand{display:inline-flex;align-items:center;gap:8px;font:650 22px/1.1 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;text-decoration:none}
@@ -158,15 +164,20 @@ type PageParts = {
   title: string;
   description: string;
   canonical: string;
-  body: string;
+  main: string;
+  afterMain?: string;
   jsonLd?: unknown;
   noindex?: boolean;
+  feedHref?: string;
+  feedTitle?: string;
 };
 
 function page(parts: PageParts, opts: SeoOptions) {
   const t = escapeHtml(parts.title);
   const d = escapeHtml(parts.description);
   const c = escapeHtml(parts.canonical);
+  const atomHref = escapeHtml(parts.feedHref ?? feedPath());
+  const atomTitle = escapeHtml(parts.feedTitle ?? `${SITE_NAME} — Upcoming Tour Dates`);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -179,6 +190,8 @@ function page(parts: PageParts, opts: SeoOptions) {
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/atom+xml" title="${atomTitle}" href="${atomHref}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${SITE_NAME}" />
     <meta property="og:url" content="${c}" />
@@ -199,11 +212,14 @@ function page(parts: PageParts, opts: SeoOptions) {
   </head>
   <body>
     <div class="wrap">
+      <a class="skip-link" href="#main">Skip to main content</a>
       <header class="bar">
         <a class="brand" href="/">${MIC_SVG}${SITE_NAME}</a>
         <a class="home" href="/">All dates and the map</a>
       </header>
-${parts.body}
+      <main id="main" tabindex="-1">
+${parts.main}
+      </main>${parts.afterMain ? `\n${parts.afterMain}` : ""}
       <footer class="foot">
         <p>Dates come from official tour pages and venue listings, checked weekly.</p>
       </footer>
@@ -256,7 +272,7 @@ function rowsHtml(comedian: Comedian, shows: Show[]) {
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
           const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets</a>`
+            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
@@ -295,26 +311,27 @@ export function comedianPageHtml(
     ? `${shows.length} upcoming ${shows.length === 1 ? "night" : "nights"} in ${total} ${total === 1 ? "city" : "cities"}. Every date is from an official tour page or venue listing.`
     : `No upcoming dates are announced right now. New nights show up here once they're on an official tour page.`;
 
+  const subscribeBtnClass = shows.length ? "btn btn-quiet" : "btn";
   const actions = [
     shows.length
       ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
       : "",
+    `<a class="${subscribeBtnClass}" href="${escapeHtml(webcalUrl(comedian.id))}">Subscribe to calendar</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(calendarPath(comedian.id))}" download="${escapeHtml(comedian.id)}-tour-dates.ics">Download .ics</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(feedPath(comedian.id))}">Atom feed</a>`,
     comedian.tourUrl
-      ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page</a>`
+      ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
       : "",
   ]
     .filter(Boolean)
     .join("\n        ");
 
-  const body = `      <main>
-        <h1>${name} tour dates</h1>
+  const main = `        <h1>${name} tour dates</h1>
         <p class="lede">${lede}</p>
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now.</p>`}
-      </main>
-${othersBlock(roster, comedian.id)}`;
+${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -331,7 +348,19 @@ ${othersBlock(roster, comedian.id)}`;
     ],
   };
 
-  return page({ title, description, canonical: comedianUrl(comedian.id), body, jsonLd }, opts);
+  return page(
+    {
+      title,
+      description,
+      canonical: comedianUrl(comedian.id),
+      main,
+      afterMain: othersBlock(roster, comedian.id),
+      jsonLd,
+      feedHref: feedPath(comedian.id),
+      feedTitle: `${comedian.name} Tour Dates — ${SITE_NAME}`,
+    },
+    opts,
+  );
 }
 
 /** Upcoming night counts per comedian, busiest first (ties keep roster order). */
@@ -351,13 +380,11 @@ export function comediansIndexHtml(roster: Comedian[], shows: Show[], opts: SeoO
           </li>`,
     )
     .join("\n");
-  const body = `      <main>
-        <h1>Comedians on tour</h1>
+  const main = `        <h1>Comedians on tour</h1>
         <p class="lede">Upcoming stand-up tour dates for ${roster.length} comedians, from official tour pages and venue listings.</p>
         <ol>
 ${items}
-        </ol>
-      </main>`;
+        </ol>`;
   return page(
     {
       title: `Comedians on Tour: Upcoming Stand-Up Dates | ${SITE_NAME}`,
@@ -366,25 +393,23 @@ ${items}
         .map((e) => e.c.name)
         .join(", ")} and more comedians, with venues, times and ticket links.`,
       canonical: `${SITE_URL}/comedians/`,
-      body,
+      main,
     },
     opts,
   );
 }
 
 export function notFoundHtml(roster: Comedian[], opts: SeoOptions) {
-  const body = `      <main>
-        <h1>Not on the bill</h1>
+  const main = `        <h1>Not on the bill</h1>
         <p class="lede">There's no page at this address. The full list of dates and the map are on the main page.</p>
-        <div class="actions"><a class="btn" href="/">Go to all dates</a></div>
-      </main>
-${othersBlock(roster, null)}`;
+        <div class="actions"><a class="btn" href="/">Go to all dates</a></div>`;
   return page(
     {
       title: `Page not found | ${SITE_NAME}`,
       description: SITE_TAGLINE,
       canonical: `${SITE_URL}/`,
-      body,
+      main,
+      afterMain: othersBlock(roster, null),
       noindex: true,
     },
     opts,

@@ -1,28 +1,85 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
+import { getFocusableElements, getNextFocusTarget, restoreFocus } from "../lib/focus";
 import { knownCities } from "../lib/geo";
 
 type Props = {
   comedians: Comedian[];
   onClose: () => void;
   onSave: (show: Omit<Show, "id">) => void;
+  returnFocusTo?: RefObject<HTMLElement | null>;
 };
 
-export function ShowForm({ comedians, onClose, onSave }: Props) {
+export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
   const [city, setCity] = useState("");
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const firstFieldRef = useRef<HTMLSelectElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const isPresent = useIsPresent();
   const cities = knownCities();
   const known = cities.some(
     (c) => c.toLowerCase() === city.trim().toLowerCase(),
   );
 
   useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const dialog = dialogRef.current;
+    const initialTarget =
+      firstFieldRef.current ??
+      (dialog ? getFocusableElements(dialog)[0] : undefined);
+    initialTarget?.focus();
+
+    return () => {
+      const active = document.activeElement;
+      const shouldRestore =
+        !active ||
+        active === document.body ||
+        (dialog !== null && dialog.contains(active));
+      if (shouldRestore) {
+        restoreFocus(returnFocusTo?.current, previousFocusRef.current);
+      }
+    };
+  }, [returnFocusTo]);
+
+  useEffect(() => {
+    if (!isPresent) return;
+
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const active =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      const next = getNextFocusTarget(focusables, active, event.shiftKey);
+      if (next) {
+        event.preventDefault();
+        next.focus();
+      }
     }
+
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [isPresent, onClose]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +106,7 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
 
   return (
     <m.div
+      ref={dialogRef}
       className="modal"
       role="dialog"
       aria-modal="true"
@@ -73,7 +131,12 @@ export function ShowForm({ comedians, onClose, onSave }: Props) {
         <p className="section-lede">It stays in this browser and nobody else sees it.</p>
         <label className="field">
           <span>Comedian</span>
-          <select name="comedianId" required defaultValue={comedians[0]?.id}>
+          <select
+            ref={firstFieldRef}
+            name="comedianId"
+            required
+            defaultValue={comedians[0]?.id}
+          >
             {comedians.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

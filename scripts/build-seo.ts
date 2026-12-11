@@ -21,6 +21,7 @@ import {
   SITE_TAGLINE,
   type SeoOptions,
 } from "../src/lib/seo";
+import { atomFeedXml, calendarIcs } from "../src/lib/feeds";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -54,18 +55,29 @@ const shows = SEED_SHOWS;
 const cities = citiesByNights(shows, roster, today);
 const indexedCities = cities.filter((city) => city.indexed);
 
+const updated = dataLastModified() || today;
+
 for (const comedian of roster) {
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));
+  write(
+    `comedians/${comedian.id}/feed.xml`,
+    atomFeedXml({ shows, roster, today, updated, comedian }),
+  );
+  write(
+    `comedians/${comedian.id}/calendar.ics`,
+    calendarIcs({ shows, roster, today, updated, comedian }),
+  );
 }
+write("feed.xml", atomFeedXml({ shows, roster, today, updated }));
+write("calendar.ics", calendarIcs({ shows, roster, today, updated }));
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
-
 for (const city of indexedCities) {
   write(`cities/${city.slug}/index.html`, cityPageHtml(city, cities, roster, opts));
 }
 write("cities/index.html", citiesIndexHtml(cities, roster, opts));
 
 write("404.html", notFoundHtml(roster, opts, cities));
-write("sitemap.xml", sitemapXml(roster, dataLastModified() || today, cities));
+write("sitemap.xml", sitemapXml(roster, updated, cities));
 
 // The app's own page: fuller description, structured data, links for crawlers
 // that don't run JavaScript. The visible app is untouched.
@@ -80,5 +92,5 @@ index = index.replace('<div id="root"></div>', `${home.noscript}\n    <div id="r
 writeFileSync(indexFile, index);
 
 console.log(
-  `SEO pages: ${roster.length} comedians, ${indexedCities.length} cities (${cities.length} active), sitemap, 404 (dates from ${today})`,
+  `SEO pages, Atom feeds & iCal: ${roster.length} comedians, ${indexedCities.length} cities (${cities.length} active), sitemap, 404 (dates from ${today})`,
 );

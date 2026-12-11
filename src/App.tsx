@@ -38,6 +38,7 @@ import {
 } from "./lib/viewState";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
 import { citiesByNights } from "./lib/seo";
+import { initSessionTelemetry, trackEvent } from "./lib/telemetry";
 import type { Show, TripQuery } from "./types";
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
@@ -135,6 +136,10 @@ export default function App() {
   // trips are also cleaned up in storage. Shared URLs do not overwrite storage
   // until the visitor edits a filter.
   useEffect(() => {
+    initSessionTelemetry({
+      entryComedian:
+        initialLoad.source === "url" ? initialLoad.state.selectedIds[0] : undefined,
+    });
     if (initialLoad.source === "storage") {
       syncViewStateToUrl(initialLoad.state);
       setSavedInBrowser(writeStoredViewState(initialLoad.state));
@@ -303,14 +308,25 @@ export default function App() {
   }, [tripPool, trip]);
 
   function toggleComedian(id: string) {
-    const nextIds = selectedIds.includes(id)
-      ? selectedIds.filter((x) => x !== id)
-      : [...selectedIds, id];
+    const selected = !selectedIds.includes(id);
+    const nextIds = selected
+      ? [...selectedIds, id]
+      : selectedIds.filter((x) => x !== id);
+    trackEvent("comedian_filter_toggle", {
+      comedian_id: id,
+      selected,
+      selected_count: nextIds.length,
+    });
     setSelectedIds(nextIds);
     commitViewState({ selectedIds: nextIds, cityFilter, trip });
   }
 
   function clearComedians() {
+    trackEvent("filter_clear", {
+      source: "roster",
+      had_comedian_filter: selectedIds.length > 0,
+      had_city_filter: cityFilter.trim() !== "",
+    });
     setSelectedIds([]);
     commitViewState({ selectedIds: [], cityFilter, trip });
   }
@@ -380,6 +396,11 @@ export default function App() {
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
+    trackEvent("filter_clear", {
+      source: "agenda",
+      had_comedian_filter: selectedIds.length > 0,
+      had_city_filter: cityFilter.trim() !== "",
+    });
     setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
@@ -453,6 +474,7 @@ export default function App() {
               const next = theme === "dark" ? "light" : "dark";
               persistTheme(next);
               setTheme(next);
+              trackEvent("theme_toggle", { theme: next });
             }}
             subscribeOpen={subscribeOpen}
             onToggleSubscribe={() => setSubscribeOpen((open) => !open)}

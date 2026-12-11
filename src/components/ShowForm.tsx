@@ -5,6 +5,7 @@ import type { Comedian, Show } from "../types";
 import { getFocusableElements, getNextFocusTarget, restoreFocus } from "../lib/focus";
 import { knownCities } from "../lib/geo";
 import { safeHttpUrl } from "../lib/safeUrl";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   comedians: Comedian[];
@@ -100,6 +101,13 @@ export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
       return;
     }
     setTicketUrlError(null);
+    const isPinnedCity = cities.some(
+      (c) => c.toLowerCase() === cityValue.toLowerCase(),
+    );
+    trackEvent("user_show_saved", {
+      comedian_id: comedianId,
+      is_pinned_city: isPinnedCity,
+    });
     onSave({
       comedianId,
       title,

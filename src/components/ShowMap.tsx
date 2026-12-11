@@ -12,6 +12,7 @@ import { formatShowDate } from "../lib/filters";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
 import { safeHttpUrl } from "../lib/safeUrl";
+import { setSessionTag, trackEvent } from "../lib/telemetry";
 import {
   registerGmAuthFailure,
   scheduleMapLoadTimeout,
@@ -167,7 +168,15 @@ function GoogleMapCanvas({
     map.setOptions(mapOptions(theme));
   }, [map, theme]);
 
-  if (loadError || authFailed || timedOut) {
+  const mapLoadFailed = Boolean(loadError || authFailed || timedOut);
+
+  useEffect(() => {
+    if (mapLoadFailed) {
+      trackEvent("map_load_error", { reason: "load_error" });
+    }
+  }, [mapLoadFailed]);
+
+  if (mapLoadFailed) {
     return (
       <MapFallback title="The map didn’t load">
         <p>Every night is still in the listings below.</p>
@@ -204,7 +213,14 @@ function GoogleMapCanvas({
             position={{ lat: marker.lat, lng: marker.lng }}
             icon={pinIcon(theme)}
             title={`${comedian?.name ?? "Unknown"}, ${marker.show.venue}`}
-            onClick={() => setActiveId(marker.show.id)}
+            onClick={() => {
+              setActiveId(marker.show.id);
+              trackEvent("map_pin_click", {
+                comedian_id: marker.show.comedianId,
+                city: marker.show.city,
+              });
+              setSessionTag("used_map_pin", true);
+            }}
           />
         );
       })}
@@ -246,7 +262,18 @@ function GoogleMapCanvas({
                 Calendar
               </button>
               {activeTicketHref ? (
-                <a href={activeTicketHref} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={activeTicketHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("ticket_click", {
+                      surface: "map_popup",
+                      comedian_id: active.show.comedianId,
+                      city: active.show.city,
+                    })
+                  }
+                >
                   Tickets
                 </a>
               ) : null}
@@ -260,6 +287,12 @@ function GoogleMapCanvas({
 
 export function ShowMap({ shows, comedians, theme, savedIds, onToggleSave }: Props) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? "";
+
+  useEffect(() => {
+    if (!apiKey) {
+      trackEvent("map_load_error", { reason: "missing_api_key" });
+    }
+  }, [apiKey]);
   const plotted = plotShows(shows);
   const missing = shows.length - plotted.length;
   const cities = new Set(plotted.map((p) => p.show.city.toLowerCase())).size;

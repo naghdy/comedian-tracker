@@ -4,6 +4,7 @@ import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { safeHttpUrl } from "../lib/safeUrl";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   show: Show;
@@ -11,12 +12,20 @@ type Props = {
   saved?: boolean;
   onToggleSave?: (id: string) => void;
   onRemove?: (id: string) => void;
+  surface?: "agenda" | "trip_checker";
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One night in the listings: who, the tour, where, when, and the ticket link. */
-export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove }: Props) {
+export function ShowRow({
+  show,
+  comedian,
+  saved = false,
+  onToggleSave,
+  onRemove,
+  surface = "agenda",
+}: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
@@ -67,7 +76,19 @@ export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove 
             Calendar
           </button>
           {ticketHref ? (
-            <a className="tickets" href={ticketHref} target="_blank" rel="noopener noreferrer">
+            <a
+              className="tickets"
+              href={ticketHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackEvent("ticket_click", {
+                  surface,
+                  comedian_id: show.comedianId,
+                  city: show.city,
+                })
+              }
+            >
               Tickets
               <span className="visually-hidden">
                 {" "}

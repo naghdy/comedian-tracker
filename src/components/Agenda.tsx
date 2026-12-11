@@ -4,6 +4,12 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
+import {
+  createDebouncedTask,
+  normalizeCity,
+  setSessionTag,
+  trackEvent,
+} from "../lib/telemetry";
 import { ShowRow } from "./ShowRow";
 import { CityCombobox } from "./CityCombobox";
 
@@ -69,6 +75,42 @@ export function Agenda({
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
+  }, []);
+
+  const lastCityEvent = useRef<string>("");
+  const debouncedCityTrack = useRef(
+    createDebouncedTask<{ city: string; resultCount: number }>(({ city, resultCount }) => {
+      const normalized = normalizeCity(city);
+      if (!normalized) return;
+      const sig = `${normalized}|${resultCount}`;
+      if (lastCityEvent.current === sig) return;
+      lastCityEvent.current = sig;
+      const isZeroResult = resultCount === 0;
+      trackEvent("city_filter_applied", {
+        city: normalized,
+        result_count: resultCount,
+        is_zero_result: isZeroResult,
+      });
+      setSessionTag("used_city_filter", true);
+      if (isZeroResult) {
+        setSessionTag("has_zero_result_search", true);
+      }
+    }, 500),
+  );
+
+  useEffect(() => {
+    const trimmed = cityFilter.trim();
+    if (!trimmed) {
+      debouncedCityTrack.current.cancel();
+      lastCityEvent.current = "";
+      return;
+    }
+    debouncedCityTrack.current.schedule({ city: trimmed, resultCount: shows.length });
+  }, [cityFilter, shows.length]);
+
+  useEffect(() => {
+    const task = debouncedCityTrack.current;
+    return () => task.cancel();
   }, []);
 
   return (
@@ -178,6 +220,7 @@ export function Agenda({
                             saved={savedIds.has(show.id)}
                             onToggleSave={onToggleSave}
                             onRemove={onRemove}
+                            surface="agenda"
                           />
                         ))}
                       </AnimatePresence>
@@ -190,7 +233,17 @@ export function Agenda({
         )}
         {hidden > 0 ? (
           <p className="more">
-            <button type="button" className="btn btn-quiet" onClick={() => setExpanded(true)}>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => {
+                trackEvent("agenda_expand", {
+                  hidden_count: hidden,
+                  total_count: shows.length,
+                });
+                setExpanded(true);
+              }}
+            >
               Show the other {hidden} nights
             </button>
           </p>

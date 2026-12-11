@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Roster } from "./components/Roster";
@@ -7,12 +7,8 @@ import { TripChecker } from "./components/TripChecker";
 import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { restoreFocus } from "./lib/focus";
 import { loadMotionFeaturesWithFallback } from "./lib/resilience";
-
-const loadMotionFeatures = () =>
-  loadMotionFeaturesWithFallback(() =>
-    import("./lib/motionFeatures").then((mod) => mod.default),
-  );
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -31,6 +27,11 @@ import {
 import { SEED_COMEDIANS } from "./lib/seedData";
 import { parseUrlState, serializeUrlState } from "./lib/urlState";
 import type { Show, TripQuery } from "./types";
+
+const loadMotionFeatures = () =>
+  loadMotionFeaturesWithFallback(() =>
+    import("./lib/motionFeatures").then((mod) => mod.default),
+  );
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
 
@@ -61,6 +62,8 @@ export default function App() {
   const [footerSubscribeOpen, setFooterSubscribeOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installHintVisible, setInstallHintVisible] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
+  const addShowTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -87,6 +90,26 @@ export default function App() {
     }
     setInstallHintVisible((visible) => !visible);
   }
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (!formOpen || !app) return;
+
+    const siblings = Array.from(app.children).filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.getAttribute("role") !== "dialog",
+    );
+    for (const el of siblings) {
+      el.inert = true;
+    }
+
+    return () => {
+      for (const el of siblings) {
+        el.inert = false;
+      }
+      restoreFocus(addShowTriggerRef.current);
+    };
+  }, [formOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -204,7 +227,7 @@ export default function App() {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <div className="app">
+        <div className="app" ref={appRef}>
           <a className="skip-link" href="#listings">
             Skip to the listings
           </a>
@@ -293,7 +316,12 @@ export default function App() {
                 Subscribe
               </button>
               {" · "}
-              <button type="button" className="text-btn" onClick={() => setFormOpen(true)}>
+              <button
+                ref={addShowTriggerRef}
+                type="button"
+                className="text-btn"
+                onClick={() => setFormOpen(true)}
+              >
                 Add a night you know about
               </button>
               {addedByVisitor ? (
@@ -320,6 +348,7 @@ export default function App() {
               <ShowForm
                 key="add-show"
                 comedians={state.comedians}
+                returnFocusTo={addShowTriggerRef}
                 onClose={() => setFormOpen(false)}
                 onSave={addShow}
               />

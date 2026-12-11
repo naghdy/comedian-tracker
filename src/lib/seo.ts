@@ -8,6 +8,7 @@ import { alertFormAction, buildAlertTags } from "./alerts";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
+import { calendarPath, feedPath, webcalUrl } from "./feeds";
 import { formatShowDate, sortChronological, upcomingShows } from "./filters";
 
 export const SITE_URL = "https://comediantracker.com";
@@ -186,12 +187,16 @@ type PageParts = {
   afterMain?: string;
   jsonLd?: unknown;
   noindex?: boolean;
+  feedHref?: string;
+  feedTitle?: string;
 };
 
 function page(parts: PageParts, opts: SeoOptions) {
   const t = escapeHtml(parts.title);
   const d = escapeHtml(parts.description);
   const c = escapeHtml(parts.canonical);
+  const atomHref = escapeHtml(parts.feedHref ?? feedPath());
+  const atomTitle = escapeHtml(parts.feedTitle ?? `${SITE_NAME} — Upcoming Tour Dates`);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -204,6 +209,8 @@ function page(parts: PageParts, opts: SeoOptions) {
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/atom+xml" title="${atomTitle}" href="${atomHref}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${SITE_NAME}" />
     <meta property="og:url" content="${c}" />
@@ -345,10 +352,14 @@ export function comedianPageHtml(
     ? `${shows.length} upcoming ${shows.length === 1 ? "night" : "nights"} in ${total} ${total === 1 ? "city" : "cities"}. Every date is from an official tour page or venue listing.`
     : `No upcoming dates are announced right now. New nights show up here once they're on an official tour page.`;
 
+  const subscribeBtnClass = shows.length ? "btn btn-quiet" : "btn";
   const actions = [
     shows.length
       ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
       : "",
+    `<a class="${subscribeBtnClass}" href="${escapeHtml(webcalUrl(comedian.id))}">Subscribe to calendar</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(calendarPath(comedian.id))}" download="${escapeHtml(comedian.id)}-tour-dates.ics">Download .ics</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(feedPath(comedian.id))}">Atom feed</a>`,
     comedian.tourUrl
       ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
       : "",
@@ -364,7 +375,7 @@ export function comedianPageHtml(
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now.</p>`}${belowAlert ? `\n${belowAlert}` : ""}`;
+${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}${belowAlert ? `\n${belowAlert}` : ""}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -382,7 +393,16 @@ ${shows.length ? rowsHtml(comedian, shows) : `      <p class="empty">No dates an
   };
 
   return page(
-    { title, description, canonical: comedianUrl(comedian.id), main, afterMain: othersBlock(roster, comedian.id), jsonLd },
+    {
+      title,
+      description,
+      canonical: comedianUrl(comedian.id),
+      main,
+      afterMain: othersBlock(roster, comedian.id),
+      jsonLd,
+      feedHref: feedPath(comedian.id),
+      feedTitle: `${comedian.name} Tour Dates — ${SITE_NAME}`,
+    },
     opts,
   );
 }

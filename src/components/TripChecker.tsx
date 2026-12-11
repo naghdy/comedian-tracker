@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange } from "../lib/filters";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
@@ -11,6 +12,7 @@ import { AlertSignup } from "./AlertSignup";
 
 type Props = {
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   /** Upcoming nights (roster filter applied) the city suggestions come from. */
   pool: Show[];
   matches: Show[];
@@ -22,6 +24,7 @@ type Props = {
 
 export function TripChecker({
   comedians,
+  selectedComedian,
   pool,
   matches,
   today,
@@ -29,6 +32,7 @@ export function TripChecker({
   onClear,
   active,
 }: Props) {
+  const subLinks = subscriptionLinks(selectedComedian);
   const [city, setCity] = useState(() => active?.city ?? "");
   const [start, setStart] = useState(() => active?.start ?? today);
   const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
@@ -127,12 +131,24 @@ export function TripChecker({
                 : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
             </h3>
             {matches.length === 0 ? (
-              <AlertSignup
-                label={`Get an email if a comedian adds ${cityName}`}
-                source="trip_checker"
-                city={cityName}
-                tripWindow={`${active.start}/${active.end}`}
-              />
+              <>
+                <AlertSignup
+                  label={`Get an email if a comedian adds ${cityName}`}
+                  source="trip_checker"
+                  city={cityName}
+                  tripWindow={`${active.start}/${active.end}`}
+                />
+                <p className="empty-subscribe">
+                  Get weekly updates when new dates are added:{" "}
+                  <a className="subscribe-link" href={subLinks.webcalUrl}>
+                    Subscribe to calendar
+                  </a>
+                  {" · "}
+                  <a className="subscribe-link" href={subLinks.atomHref}>
+                    Atom feed
+                  </a>
+                </p>
+              </>
             ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,6 +25,8 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
+      - name: Validate seed data
+        run: npm run validate-data
       - name: Test
         run: npm test
       - name: Build

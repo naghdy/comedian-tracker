@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { AFFILIATE_DISCLOSURE } from "../lib/affiliate";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import { ShowRow } from "./ShowRow";
 import { CityCombobox } from "./CityCombobox";
 
@@ -12,6 +13,7 @@ type Props = {
   /** Nights the city suggestions come from: the comedian filter, but not the city one. */
   cityPool: Show[];
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   today: string;
   cityFilter: string;
   onCityFilter: (value: string) => void;
@@ -30,6 +32,7 @@ export function Agenda({
   shows,
   cityPool,
   comedians,
+  selectedComedian,
   today,
   cityFilter,
   onCityFilter,
@@ -39,6 +42,7 @@ export function Agenda({
   filterKey,
 }: Props) {
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
+  const subLinks = subscriptionLinks(selectedComedian);
   const [expanded, setExpanded] = useState(false);
   const cut = filtered || expanded ? shows.length : foldIndex(shows, FIRST_FOLD);
   const listed = shows.slice(0, cut);
@@ -95,6 +99,14 @@ export function Agenda({
             <button type="button" className="text-btn" onClick={onClearFilters}>
               Clear filters
             </button>
+            {" · "}
+            <a className="subscribe-link" href={subLinks.webcalUrl}>
+              Subscribe to calendar
+            </a>
+            {" · "}
+            <a className="subscribe-link" href={subLinks.atomHref}>
+              Atom feed
+            </a>
           </p>
         ) : (
           months.map((month) => (

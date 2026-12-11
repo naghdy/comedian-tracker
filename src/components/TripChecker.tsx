@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange, tripMatches } from "../lib/filters";
 import { setSessionTag, trackEvent, tripWindowDays } from "../lib/telemetry";
 import { CityCombobox } from "./CityCombobox";
@@ -11,6 +12,7 @@ import { ShowRow } from "./ShowRow";
 
 type Props = {
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   /** Upcoming nights (roster filter applied) the city suggestions come from. */
   pool: Show[];
   matches: Show[];
@@ -18,17 +20,23 @@ type Props = {
   onSearch: (trip: TripQuery) => void;
   onClear: () => void;
   active: TripQuery | null;
+  copied: boolean;
+  onCopyLink: () => void;
 };
 
 export function TripChecker({
   comedians,
+  selectedComedian,
   pool,
   matches,
   today,
   onSearch,
   onClear,
   active,
+  copied,
+  onCopyLink,
 }: Props) {
+  const subLinks = subscriptionLinks(selectedComedian);
   const [city, setCity] = useState(() => active?.city ?? "");
   const [start, setStart] = useState(() => active?.start ?? today);
   const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
@@ -116,9 +124,19 @@ export function TripChecker({
             Check
           </button>
           {active ? (
-            <button className="btn btn-quiet" type="button" onClick={onClear}>
-              Clear
-            </button>
+            <>
+              <button className="btn btn-quiet" type="button" onClick={onClear}>
+                Clear
+              </button>
+              <button
+                className="text-btn trip-copy"
+                type="button"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </>
           ) : null}
         </div>
       </form>
@@ -139,6 +157,18 @@ export function TripChecker({
                 ? `Nobody on the list is in ${cityName}, ${range}. Try a few days either side.`
                 : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
             </h3>
+            {matches.length === 0 ? (
+              <p className="empty-subscribe">
+                Get weekly updates when new dates are added:{" "}
+                <a className="subscribe-link" href={subLinks.webcalUrl}>
+                  Subscribe to calendar
+                </a>
+                {" · "}
+                <a className="subscribe-link" href={subLinks.atomHref}>
+                  Atom feed
+                </a>
+              </p>
+            ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);
               return (

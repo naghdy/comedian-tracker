@@ -1,17 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Roster } from "./components/Roster";
+import { SubscribeStrip } from "./components/SubscribeStrip";
 import { TripChecker } from "./components/TripChecker";
 import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
+import { restoreFocus } from "./lib/focus";
 import { loadMotionFeaturesWithFallback } from "./lib/resilience";
-
-const loadMotionFeatures = () =>
-  loadMotionFeaturesWithFallback(() =>
-    import("./lib/motionFeatures").then((mod) => mod.default),
-  );
 import { useTrackerState } from "./lib/storage";
 import {
   applyTheme,
@@ -19,6 +16,8 @@ import {
   readTheme,
   type Theme,
 } from "./lib/theme";
+import { formatRange } from "./lib/display";
+import { findCity } from "./lib/geo";
 import {
   filterShows,
   slugify,
@@ -27,12 +26,60 @@ import {
   tripMatches,
   upcomingShows,
 } from "./lib/filters";
-import { SEED_COMEDIANS } from "./lib/seedData";
+import {
+  emptyViewState,
+  loadInitialViewState,
+  parseViewStateFromSearch,
+  syncViewStateToUrl,
+  writeStoredViewState,
+  type ViewState,
+  type ViewStateSource,
+} from "./lib/viewState";
+import { SEED_COMEDIANS, SEED_SHOWS } from "./lib/seedData";
+import { citiesByNights } from "./lib/seo";
 import { initSessionTelemetry, trackEvent } from "./lib/telemetry";
-import { parseUrlState, serializeUrlState } from "./lib/urlState";
 import type { Show, TripQuery } from "./types";
 
 const PAGED_IDS = new Set(SEED_COMEDIANS.map((c) => c.id));
+const CITY_SYNC_DEBOUNCE_MS = 250;
+
+const loadMotionFeatures = () =>
+  loadMotionFeaturesWithFallback(() =>
+    import("./lib/motionFeatures").then((mod) => mod.default),
+  );
+
+function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true)
+      .catch(() => fallbackCopyText(text));
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+function fallbackCopyText(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 export default function App() {
   const [state, setState] = useTrackerState();
@@ -40,55 +87,151 @@ export default function App() {
     () => new Set(state.comedians.map((c) => c.id)),
     [state.comedians],
   );
-  const [initialUrl] = useState(() =>
-    typeof window === "undefined"
-      ? { selectedIds: [], cityFilter: "", trip: null }
-      : parseUrlState(window.location.search, validComedianIds),
-  );
   const [theme, setTheme] = useState<Theme>(() =>
     typeof window === "undefined" ? "dark" : readTheme(),
   );
-  const [selectedIds, setSelectedIds] = useState<string[]>(initialUrl.selectedIds);
-  const [cityFilter, setCityFilter] = useState(initialUrl.cityFilter);
-  const [trip, setTrip] = useState<TripQuery | null>(initialUrl.trip);
+
+  // Past nights stay in storage but are hidden everywhere: map, agenda,
+  // trip checker and roster counts all start from today.
+  const today = todayISO();
+
+  const [initialLoad] = useState(() =>
+    loadInitialViewState({
+      search: typeof window === "undefined" ? "" : window.location.search,
+      validIds: validComedianIds,
+      today,
+    }),
+  );
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
+  const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
+  const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
+  const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
+  const [savedInBrowser, setSavedInBrowser] = useState(initialLoad.source === "storage");
+  const [restored, setRestored] = useState(
+    initialLoad.source === "storage" || initialLoad.source === "url",
+  );
+  const [copied, setCopied] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [footerSubscribeOpen, setFooterSubscribeOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installHintVisible, setInstallHintVisible] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
+  const addShowTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const userEditedRef = useRef(false);
+  const cityTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const latestViewRef = useRef<ViewState>({ selectedIds, cityFilter, trip });
+  latestViewRef.current = { selectedIds, cityFilter, trip };
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
+  // When state is restored from localStorage, sync it into the URL right away
+  // so `window.location.href` is immediately shareable and any pruned expired
+  // trips are also cleaned up in storage. Shared URLs do not overwrite storage
+  // until the visitor edits a filter.
   useEffect(() => {
-    initSessionTelemetry({ entryComedian: initialUrl.selectedIds[0] });
-  }, [initialUrl]);
+    initSessionTelemetry({
+      entryComedian:
+        initialLoad.source === "url" ? initialLoad.state.selectedIds[0] : undefined,
+    });
+    if (initialLoad.source === "storage") {
+      syncViewStateToUrl(initialLoad.state);
+      setSavedInBrowser(writeStoredViewState(initialLoad.state));
+    }
+    return () => {
+      if (cityTimerRef.current !== null) window.clearTimeout(cityTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, [initialLoad]);
+
+  const commitViewState = useCallback(
+    (next: ViewState, opts?: { debounce?: boolean }) => {
+      if (cityTimerRef.current !== null) {
+        window.clearTimeout(cityTimerRef.current);
+        cityTimerRef.current = null;
+      }
+      userEditedRef.current = true;
+      setRestored(false);
+
+      const apply = () => {
+        syncViewStateToUrl(next);
+        const saved = writeStoredViewState(next);
+        setSavedInBrowser(saved);
+        setViewSource(saved ? "storage" : "default");
+      };
+
+      if (opts?.debounce && typeof window !== "undefined") {
+        cityTimerRef.current = window.setTimeout(() => {
+          cityTimerRef.current = null;
+          apply();
+        }, CITY_SYNC_DEBOUNCE_MS);
+      } else {
+        apply();
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const nextSearch = serializeUrlState(
-      { selectedIds, cityFilter, trip },
-      window.location.search,
-    );
-    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(window.history.state, "", nextUrl);
+    function onBeforeInstallPrompt(event: Event) {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
     }
-  }, [selectedIds, cityFilter, trip]);
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+  }, []);
+
+  async function handleInstall() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+        setInstallHintVisible(false);
+      }
+      return;
+    }
+    setInstallHintVisible((visible) => !visible);
+  }
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (!formOpen || !app) return;
+
+    const siblings = Array.from(app.children).filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.getAttribute("role") !== "dialog",
+    );
+    for (const el of siblings) {
+      el.inert = true;
+    }
+
+    return () => {
+      for (const el of siblings) {
+        el.inert = false;
+      }
+      restoreFocus(addShowTriggerRef.current);
+    };
+  }, [formOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     function handlePopState() {
-      const parsed = parseUrlState(window.location.search, validComedianIds);
+      const parsed =
+        parseViewStateFromSearch(window.location.search, validComedianIds, today) ??
+        emptyViewState();
       setSelectedIds(parsed.selectedIds);
       setCityFilter(parsed.cityFilter);
       setTrip(parsed.trip);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [validComedianIds]);
-
-  // Past nights stay in storage but are hidden everywhere: map, agenda,
-  // trip checker and roster counts all start from today.
-  const today = todayISO();
+  }, [validComedianIds, today]);
   const upcoming = useMemo(
     () => upcomingShows(state.shows, today),
     [state.shows, today],
@@ -107,7 +250,22 @@ export default function App() {
     [upcoming],
   );
 
+  const topCities = useMemo(
+    () =>
+      citiesByNights(SEED_SHOWS, SEED_COMEDIANS, today)
+        .filter((city) => city.indexed)
+        .slice(0, 12),
+    [today],
+  );
+
   const comedianIds = selectedIds.length ? selectedIds : undefined;
+  const selectedComedian = useMemo(
+    () =>
+      selectedIds.length === 1
+        ? state.comedians.find((c) => c.id === selectedIds[0]) ?? null
+        : null,
+    [selectedIds, state.comedians],
+  );
 
   // What the dates' city box suggests from: every filter but the city itself.
   const cityPool = useMemo(
@@ -130,15 +288,41 @@ export default function App() {
 
   function toggleComedian(id: string) {
     const selected = !selectedIds.includes(id);
-    const selectedCount = selected ? selectedIds.length + 1 : selectedIds.length - 1;
+    const nextIds = selected
+      ? [...selectedIds, id]
+      : selectedIds.filter((x) => x !== id);
     trackEvent("comedian_filter_toggle", {
       comedian_id: id,
       selected,
-      selected_count: selectedCount,
+      selected_count: nextIds.length,
     });
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
+    setSelectedIds(nextIds);
+    commitViewState({ selectedIds: nextIds, cityFilter, trip });
+  }
+
+  function clearComedians() {
+    trackEvent("filter_clear", {
+      source: "roster",
+      had_comedian_filter: selectedIds.length > 0,
+      had_city_filter: cityFilter.trim() !== "",
+    });
+    setSelectedIds([]);
+    commitViewState({ selectedIds: [], cityFilter, trip });
+  }
+
+  function handleCityFilter(value: string) {
+    setCityFilter(value);
+    commitViewState({ selectedIds, cityFilter: value, trip }, { debounce: true });
+  }
+
+  function handleTripSearch(nextTrip: TripQuery) {
+    setTrip(nextTrip);
+    commitViewState({ selectedIds, cityFilter, trip: nextTrip });
+  }
+
+  function clearTrip() {
+    setTrip(null);
+    commitViewState({ selectedIds, cityFilter, trip: null });
   }
 
   function addShow(show: Omit<Show, "id">) {
@@ -169,6 +353,30 @@ export default function App() {
     });
     setSelectedIds([]);
     setCityFilter("");
+    commitViewState({ selectedIds: [], cityFilter: "", trip });
+  }
+
+  function handleCopyLink() {
+    if (typeof window === "undefined") return;
+    if (cityTimerRef.current !== null) {
+      window.clearTimeout(cityTimerRef.current);
+      cityTimerRef.current = null;
+      syncViewStateToUrl(latestViewRef.current);
+      if (userEditedRef.current) {
+        setSavedInBrowser(writeStoredViewState(latestViewRef.current));
+      }
+    } else if (viewSource !== "url") {
+      syncViewStateToUrl(latestViewRef.current);
+    }
+
+    void copyTextToClipboard(window.location.href).then(() => {
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied(false);
+      }, 2000);
+    });
   }
 
   function clearAdded() {
@@ -179,10 +387,14 @@ export default function App() {
     }));
   }
 
+  const trimmedCity = cityFilter.trim();
+  const tripCityName = trip ? (findCity(trip.city)?.city ?? trip.city) : "";
+  const tripRange = trip ? formatRange(trip.start, trip.end) : "";
+
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <div className="app">
+        <div className="app" ref={appRef}>
           <a className="skip-link" href="#listings">
             Skip to the listings
           </a>
@@ -192,15 +404,12 @@ export default function App() {
             totalNights={upcoming.length}
             totalCities={totalCities}
             selectedIds={selectedIds}
+            selectedComedian={selectedComedian}
             onToggle={toggleComedian}
-            onClear={() => {
-              trackEvent("filter_clear", {
-                source: "roster",
-                had_comedian_filter: selectedIds.length > 0,
-                had_city_filter: cityFilter.trim() !== "",
-              });
-              setSelectedIds([]);
-            }}
+            onClear={clearComedians}
+            savedInBrowser={savedInBrowser}
+            copied={copied}
+            onCopyLink={handleCopyLink}
             theme={theme}
             onToggleTheme={() => {
               const next = theme === "dark" ? "light" : "dark";
@@ -208,8 +417,44 @@ export default function App() {
               setTheme(next);
               trackEvent("theme_toggle", { theme: next });
             }}
+            subscribeOpen={subscribeOpen}
+            onToggleSubscribe={() => setSubscribeOpen((open) => !open)}
+            canInstall={installPrompt !== null}
+            onInstall={handleInstall}
+            installHintVisible={installHintVisible}
           />
           <main className="main">
+            {trimmedCity || trip ? (
+              <div className="view-summary" aria-live="polite">
+                <p className="view-summary-text">
+                  {trimmedCity ? (
+                    <span>
+                      {restored ? "Restored filter: " : "Filter: "}
+                      <strong>{trimmedCity}</strong>
+                    </span>
+                  ) : null}
+                  {trimmedCity && trip ? (
+                    <span className="view-summary-sep" aria-hidden="true">
+                      ·
+                    </span>
+                  ) : null}
+                  {trip ? (
+                    <span>
+                      Trip:{" "}
+                      <strong>
+                        {tripCityName}, {tripRange} ({tripHits.length}{" "}
+                        {tripHits.length === 1 ? "night" : "nights"})
+                      </strong>
+                    </span>
+                  ) : null}
+                </p>
+                {trip ? (
+                  <a className="view-summary-link" href="#trip">
+                    Jump to trip
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
             <ErrorBoundary
               fallback={
                 <section className="map-section" aria-label="Map of upcoming nights">
@@ -225,22 +470,28 @@ export default function App() {
               shows={visibleShows}
               cityPool={cityPool}
               comedians={state.comedians}
+              selectedComedian={selectedComedian}
               today={today}
               cityFilter={cityFilter}
-              onCityFilter={setCityFilter}
+              onCityFilter={handleCityFilter}
               filtered={filtered}
               onClearFilters={clearFilters}
+              copied={copied}
+              onCopyLink={handleCopyLink}
               onRemove={removeShow}
               filterKey={filterKey}
             />
             <TripChecker
               comedians={state.comedians}
+              selectedComedian={selectedComedian}
               pool={tripPool}
               matches={tripHits}
               today={today}
               active={trip}
-              onSearch={setTrip}
-              onClear={() => setTrip(null)}
+              onSearch={handleTripSearch}
+              onClear={clearTrip}
+              copied={copied}
+              onCopyLink={handleCopyLink}
             />
           </main>
           <footer className="foot">
@@ -260,8 +511,36 @@ export default function App() {
                   ))}
               </ul>
             </nav>
+            <nav className="foot-links" aria-label="Comedy shows by city">
+              <h2>Comedy shows by city</h2>
+              <ul>
+                {topCities.map((city) => (
+                  <li key={city.slug}>
+                    <a href={`cities/${city.slug}/`}>{city.city}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href="cities/">All cities</a>
+                </li>
+              </ul>
+            </nav>
             <p className="foot-tools">
-              <button type="button" className="text-btn" onClick={() => setFormOpen(true)}>
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => setFooterSubscribeOpen((open) => !open)}
+                aria-expanded={footerSubscribeOpen}
+                aria-controls="footer-subscribe-panel"
+              >
+                Subscribe
+              </button>
+              {" · "}
+              <button
+                ref={addShowTriggerRef}
+                type="button"
+                className="text-btn"
+                onClick={() => setFormOpen(true)}
+              >
                 Add a night you know about
               </button>
               {addedByVisitor ? (
@@ -273,12 +552,22 @@ export default function App() {
                 </>
               ) : null}
             </p>
+            {footerSubscribeOpen ? (
+              <SubscribeStrip
+                id="footer-subscribe-panel"
+                selectedComedian={selectedComedian}
+                canInstall={installPrompt !== null}
+                onInstall={handleInstall}
+                installHintVisible={installHintVisible}
+              />
+            ) : null}
           </footer>
           <AnimatePresence>
             {formOpen ? (
               <ShowForm
                 key="add-show"
                 comedians={state.comedians}
+                returnFocusTo={addShowTriggerRef}
                 onClose={() => setFormOpen(false)}
                 onSave={addShow}
               />

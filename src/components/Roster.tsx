@@ -1,5 +1,8 @@
+import { useState } from "react";
 import type { Comedian } from "../types";
+import { subscriptionLinks } from "../lib/feeds";
 import { MicIcon } from "./MicIcon";
+import { SubscribeStrip } from "./SubscribeStrip";
 
 type Props = {
   comedians: Comedian[];
@@ -7,10 +10,19 @@ type Props = {
   totalNights: number;
   totalCities: number;
   selectedIds: string[];
+  selectedComedian: Comedian | null;
   onToggle: (id: string) => void;
   onClear: () => void;
+  savedInBrowser: boolean;
+  copied: boolean;
+  onCopyLink: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
+  subscribeOpen: boolean;
+  onToggleSubscribe: () => void;
+  canInstall: boolean;
+  onInstall: () => void;
+  installHintVisible: boolean;
 };
 
 /**
@@ -24,11 +36,21 @@ export function Roster({
   totalNights,
   totalCities,
   selectedIds,
+  selectedComedian,
   onToggle,
   onClear,
+  savedInBrowser,
+  copied,
+  onCopyLink,
   theme,
   onToggleTheme,
+  subscribeOpen,
+  onToggleSubscribe,
+  canInstall,
+  onInstall,
+  installHintVisible,
 }: Props) {
+  const [restingCalendarsOpen, setRestingCalendarsOpen] = useState(false);
   const filtering = selectedIds.length > 0;
   // Busiest first; ties keep the curator's order.
   const ordered = comedians
@@ -54,6 +76,15 @@ export function Roster({
           >
             {theme === "dark" ? "Lights up" : "Lights down"}
           </button>
+          <button
+            type="button"
+            className="text-btn"
+            onClick={onToggleSubscribe}
+            aria-expanded={subscribeOpen}
+            aria-controls="subscribe-panel"
+          >
+            Subscribe
+          </button>
         </div>
       </div>
 
@@ -63,13 +94,44 @@ export function Roster({
         every week.
       </p>
 
+      {subscribeOpen ? (
+        <SubscribeStrip
+          id="subscribe-panel"
+          selectedComedian={selectedComedian}
+          canInstall={canInstall}
+          onInstall={onInstall}
+          installHintVisible={installHintVisible}
+        />
+      ) : null}
+
       <div className="lineup" role="group" aria-labelledby="lineup-title">
         <div className="lineup-head">
           <h2 id="lineup-title">The lineup</h2>
           {filtering ? (
-            <button type="button" className="text-btn" onClick={onClear}>
-              Show everyone
-            </button>
+            <div className="lineup-controls">
+              {savedInBrowser ? (
+                <>
+                  <span>Saved in this browser</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="text-btn text-btn-accent"
+                onClick={onClear}
+              >
+                Show everyone
+              </button>
+            </div>
           ) : (
             <p>Pick a name to see just their nights.</p>
           )}
@@ -101,16 +163,55 @@ export function Roster({
           </ul>
         )}
         {resting.length ? (
-          <p className="resting">
-            Not touring right now:{" "}
-            {resting.map(({ comedian }, i) => (
-              <span key={comedian.id}>
-                {i > 0 ? (i === resting.length - 1 ? " and " : ", ") : null}
-                <a href={`comedians/${comedian.id}/`}>{comedian.name}</a>
-              </span>
-            ))}
-            .
-          </p>
+          <>
+            <p className="resting">
+              Not touring right now:{" "}
+              {resting.map(({ comedian }, i) => (
+                <span key={comedian.id}>
+                  {i > 0 ? (i === resting.length - 1 ? " and " : ", ") : null}
+                  <a href={`comedians/${comedian.id}/`}>{comedian.name}</a>
+                </span>
+              ))}
+              .{" "}
+              <span aria-hidden="true">·</span>{" "}
+              <button
+                type="button"
+                className="subscribe-link"
+                onClick={() => setRestingCalendarsOpen((open) => !open)}
+                aria-expanded={restingCalendarsOpen}
+                aria-controls="resting-calendars"
+              >
+                Follow their calendars
+              </button>
+            </p>
+            {restingCalendarsOpen ? (
+              <ul id="resting-calendars" className="resting-calendars">
+                {resting.map(({ comedian }) => {
+                  const links = subscriptionLinks(comedian);
+                  return (
+                    <li key={comedian.id}>
+                      <span className="resting-cal-name">{comedian.name}:</span>{" "}
+                      <a className="subscribe-link" href={links.webcalUrl}>
+                        iCal
+                      </a>
+                      {" · "}
+                      <a
+                        className="subscribe-link"
+                        href={links.icsHref}
+                        download={links.icsDownloadName}
+                      >
+                        .ics
+                      </a>
+                      {" · "}
+                      <a className="subscribe-link" href={links.atomHref}>
+                        Atom
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </>
         ) : null}
       </div>
     </header>

@@ -3,6 +3,7 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import {
   createDebouncedTask,
   normalizeCity,
@@ -17,12 +18,15 @@ type Props = {
   /** Nights the city suggestions come from: the comedian filter, but not the city one. */
   cityPool: Show[];
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   today: string;
   cityFilter: string;
   onCityFilter: (value: string) => void;
   /** True when a comedian or city is picked: a short list shows in full. */
   filtered: boolean;
   onClearFilters: () => void;
+  copied: boolean;
+  onCopyLink: () => void;
   onRemove: (id: string) => void;
   /** Changes whenever the visible set is re-filtered, so the list can ease in. */
   filterKey: string;
@@ -35,15 +39,19 @@ export function Agenda({
   shows,
   cityPool,
   comedians,
+  selectedComedian,
   today,
   cityFilter,
   onCityFilter,
   filtered,
   onClearFilters,
+  copied,
+  onCopyLink,
   onRemove,
   filterKey,
 }: Props) {
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
+  const subLinks = subscriptionLinks(selectedComedian);
   const [expanded, setExpanded] = useState(false);
   const cut = filtered || expanded ? shows.length : foldIndex(shows, FIRST_FOLD);
   const listed = shows.slice(0, cut);
@@ -114,6 +122,11 @@ export function Agenda({
           <>
             {" "}
             ·{" "}
+            <button type="button" className="text-btn" onClick={onCopyLink}>
+              {copied ? "Copied" : "Copy link"}
+            </button>
+            {" "}
+            ·{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>
               clear filters
             </button>
@@ -135,6 +148,14 @@ export function Agenda({
             <button type="button" className="text-btn" onClick={onClearFilters}>
               Clear filters
             </button>
+            {" · "}
+            <a className="subscribe-link" href={subLinks.webcalUrl}>
+              Subscribe to calendar
+            </a>
+            {" · "}
+            <a className="subscribe-link" href={subLinks.atomHref}>
+              Atom feed
+            </a>
           </p>
         ) : (
           months.map((month) => (

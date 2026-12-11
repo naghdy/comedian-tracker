@@ -63,29 +63,21 @@ Default is **dark**.
 - `src/lib/theme.ts`: `readTheme`, `applyTheme`, `persistTheme`. The roster button flips the value and writes localStorage.
 - This key is independent of the seed key, so a seed bump does not reset the theme.
 
-## localStorage seed
+## localStorage delta persistence
 
-Current key: `comedian-tracker:v23` in `src/lib/storage.ts`.
+Current key: `comedian-tracker:user-shows` in `src/lib/storage.ts`.
 
-`LEGACY_KEYS` (newest first): `v19`, `v18`, `v17`, `v16`, `v15`, `v14`, `v13`, `v12`, `v11`, `v10`, `v9`, `v8`, `v7`, `v6`, `v5`, `v4`.
+`LEGACY_KEYS` (newest first): `v23` down to `v4`.
 
 `load()`:
 
-1. If `v23` parses as `{ comedians, shows }`, use it as-is. It is **not** re-merged with the JSON seed.
-2. Otherwise walk `LEGACY_KEYS` and run `hydrateSeedShows` on the first snapshot that parses.
-3. Otherwise clone the bundled seed.
+1. If `comedian-tracker:user-shows` exists, validate and keep only valid `user` and `lookup` shows.
+2. Otherwise perform a one-time migration by scanning `LEGACY_KEYS` (`v23` down to `v4`), extracting valid `user` and `lookup` shows from the first parseable legacy snapshot, persisting them to `comedian-tracker:user-shows` if non-empty, and removing all `comedian-tracker:v*` keys (while preserving `comedian-tracker:theme`).
+3. Clone the bundled `SEED_COMEDIANS` and `SEED_SHOWS` and merge validated delta shows via `mergeShows`.
 
-`useTrackerState` writes the current state back to `v23` on every change, so a legacy migration is persisted once.
+`useTrackerState` persists only `user` and `lookup` shows to `comedian-tracker:user-shows` and removes the key when none remain. Because bundled seed data is always loaded fresh at runtime, seed updates take effect immediately on deploy without a storage key bump.
 
-`hydrateSeedShows` (also exported as deprecated `hydrateJeffSeed`) for each seed comedian:
-
-- No roster match (same `id`, or `namesMatch` on the name): append the comedian and their seed shows.
-- Match: drop that comedian’s rows unless `source` is `user` or `lookup`, then merge the seed rows (`mergeShows`). Remap `comedianId` (and ids) when the stored id differs from the seed id.
-- Fill a missing `tourUrl`, `notes`, or `aliases` from the seed. Replace `tourUrl` when it is in `STALE_TOUR_URLS` (old Ticketmaster artist pages, `theandrewschulz.com` without `www`, and the Jeff site URLs that were replaced by the Live Nation artist page).
-
-Because a populated `v23` is never hydrated again, **any seed change must bump `KEY` and append the previous key to `LEGACY_KEYS`.**
-
-**Reset seed** (`resetSeed`) confirms with “Restore the starter roster and seed shows?”, writes a fresh clone of the bundled seed to `v23`, and clears roster, city, comedian, and trip filters in `App`.
+`hydrateSeedShows` (also exported as deprecated `hydrateJeffSeed`) remains exported for seed/migration verification tests.
 
 ## City geocoding
 

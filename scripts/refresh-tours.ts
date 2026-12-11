@@ -6,12 +6,18 @@
  * Usage:
  *   npm run refresh-tours
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Show } from "../src/types.ts";
 import { parseVenueNights } from "../src/lib/parseVenueHtml.ts";
-import { mergeLayloShows, parseLayloDrop } from "../src/lib/parseLaylo.ts";
-import { SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData.ts";
+import { parseLayloDrop } from "../src/lib/parseLaylo.ts";
+import {
+  isShowFileName,
+  keyOf,
+  mergeLayloShows,
+  validateSeedShows,
+} from "../src/lib/refreshTours.ts";
 import {
   DEFAULT_FETCH_TIMEOUT_MS,
   fetchJsonWithTimeout,
@@ -20,22 +26,6 @@ import {
 } from "../src/lib/seedValidation.ts";
 import venuePages from "../data/venue-pages.json";
 import layloDrops from "../data/laylo-drops.json";
-
-type Show = {
-  id: string;
-  comedianId: string;
-  title?: string;
-  venue?: string;
-  city: string;
-  region?: string;
-  country?: string;
-  date: string;
-  time?: string;
-  ticketUrl?: string;
-  notes?: string;
-  sample?: boolean;
-  source?: string;
-};
 
 type ShowsFile = {
   generatedAt?: string;
@@ -54,8 +44,10 @@ type VenuePage = {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const showsPath = resolve(root, "data/shows.json");
-const jeffPath = resolve(root, "data/jeff-arcuri-shows.json");
+const dataDir = resolve(root, "data");
+const showsPath = resolve(dataDir, "shows.json");
+const jeffPath = resolve(dataDir, "jeff-arcuri-shows.json");
+const comediansPath = resolve(dataDir, "comedians.json");
 const USER_AGENT =
   "comedian-tracker/1.0 (tour refresh; +https://github.com/naghdy/comedian-tracker)";
 
@@ -84,10 +76,6 @@ function showId(show: Pick<Show, "comedianId" | "date" | "city">) {
     return `ja-${show.date}-${slug(show.city)}`;
   }
   return `${show.comedianId}-${show.date}-${slug(show.city)}`;
-}
-
-function keyOf(show: Pick<Show, "comedianId" | "date" | "venue" | "city">) {
-  return [show.comedianId, show.date, (show.venue ?? "").toLowerCase(), show.city.toLowerCase()].join("|");
 }
 
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
@@ -195,6 +183,9 @@ function mergeScraped(existing: Show[], incoming: Show[]) {
 }
 
 async function main() {
+  const comedians = JSON.parse(readFileSync(comediansPath, "utf8")) as {
+    comedians: { id: string; name: string }[];
+  };
   const data = JSON.parse(readFileSync(showsPath, "utf8")) as ShowsFile;
   const jeff = JSON.parse(readFileSync(jeffPath, "utf8")) as ShowsFile;
 
@@ -206,10 +197,11 @@ async function main() {
   const schulzLaylo = fromLaylo.filter((s) => s.comedianId === "andrew-schulz");
   const jeffVenue = fromVenue.filter((s) => s.comedianId === "jeff-arcuri");
 
-  let schulzUpdated = false;
   if (schulzLaylo.length >= MIN_ACTIVE_FEED_NIGHTS) {
     // Official homepage embed is the Schulz source of truth (TM/LN miss most nights).
-    const existingSchulz = data.shows.filter((s) => s.comedianId === "andrew-schulz");
+    const existingSchulz = data.shows.filter(
+      (s) => s.comedianId === "andrew-schulz",
+    );
     const mergedSchulz = mergeLayloShows(existingSchulz, schulzLaylo);
     const without = data.shows.filter((s) => s.comedianId !== "andrew-schulz");
     const insertAt = data.shows.findIndex((s) => s.comedianId === "andrew-schulz");
@@ -217,78 +209,61 @@ async function main() {
     data.shows = [...without.slice(0, at), ...mergedSchulz, ...without.slice(at)];
     data.generatedAt = new Date().toISOString().slice(0, 10);
     writeFileSync(showsPath, `${JSON.stringify(data, null, 2)}\n`);
-    schulzUpdated = true;
   } else if (schulzLaylo.length > 0) {
     console.log(
       `  skip writing Andrew Schulz: feed returned ${schulzLaylo.length} nights (minimum ${MIN_ACTIVE_FEED_NIGHTS})`,
     );
   }
 
-  let jeffUpdated = false;
   if (jeffVenue.length) {
     const mergedJeff = mergeScraped(jeff.shows, jeffVenue);
     if (mergedJeff !== jeff.shows) {
       jeff.shows = mergedJeff;
       jeff.generatedAt = new Date().toISOString().slice(0, 10);
       writeFileSync(jeffPath, `${JSON.stringify(jeff, null, 2)}\n`);
-      jeffUpdated = true;
     }
   }
 
-  let allShows: Show[] = [...SEED_SHOWS];
-  if (schulzUpdated) {
-    const updatedSchulz = data.shows.filter((s) => s.comedianId === "andrew-schulz");
-    allShows = [
-      ...allShows.filter((s) => s.comedianId !== "andrew-schulz"),
-      ...updatedSchulz,
-    ];
-  }
-  if (jeffUpdated) {
-    allShows = [
-      ...allShows.filter((s) => s.comedianId !== "jeff-arcuri"),
-      ...jeff.shows,
-    ];
-  }
-
+  const showFiles = readdirSync(dataDir).filter(isShowFileName).sort();
+  const shows = showFiles.flatMap((file) => {
+    const parsed = JSON.parse(
+      readFileSync(resolve(dataDir, file), "utf8"),
+    ) as ShowsFile;
+    return parsed.shows;
+  });
+  const ids = new Set(comedians.comedians.map((c) => c.id));
+  const showValidation = validateSeedShows(shows, ids);
   const activeFeedComedianIds = (layloDrops as { comedianId: string }[]).map((d) => d.comedianId);
-  const validation = validateSeedData({
-    comedians: SEED_COMEDIANS,
-    shows: allShows,
+  const seedValidation = validateSeedData({
+    comedians: comedians.comedians,
+    shows,
     activeFeedComedianIds,
     minActiveFeedNights: MIN_ACTIVE_FEED_NIGHTS,
   });
-  const schulzNights = allShows.filter((s) => s.comedianId === "andrew-schulz");
 
   console.log(`shows.json generatedAt: ${data.generatedAt ?? "(none)"}`);
-  console.log(`Seed shows (all 9 files): ${allShows.length}`);
-  console.log(`Sample / placeholder shows: ${validation.sampleRows.length}`);
-  console.log(`Andrew Schulz nights: ${schulzNights.length} (min ${MIN_ACTIVE_FEED_NIGHTS})`);
-  console.log(`Comedians on roster (${SEED_COMEDIANS.length}):`);
-  for (const c of SEED_COMEDIANS) {
-    const n = allShows.filter((s) => s.comedianId === c.id).length;
+  console.log(`Seed shows: ${shows.length} (${showFiles.length} files)`);
+  console.log(`Sample / placeholder shows: ${seedValidation.sampleRows.length}`);
+  console.log(`Andrew Schulz nights: ${showValidation.schulzCount} (min ${MIN_ACTIVE_FEED_NIGHTS})`);
+  console.log(`Comedians on roster (${comedians.comedians.length}):`);
+  for (const c of comedians.comedians) {
+    const n = shows.filter((s) => s.comedianId === c.id).length;
     console.log(`  - ${c.name}: ${n}`);
   }
 
-  if (!validation.ok) {
+  if (!showValidation.ok || !seedValidation.ok) {
     console.error("\nValidation failed.");
-    if (validation.belowFloorFeeds.length) {
-      for (const feed of validation.belowFloorFeeds) {
-        console.error(
-          `Active feed below minimum nights for ${feed.comedianId}: found ${feed.count}, minimum ${feed.min}`,
-        );
-      }
+    for (const error of showValidation.errors) {
+      console.error(`  - ${error}`);
     }
-    if (validation.missingComedian.length) {
-      console.error("Unknown comedianId:", validation.missingComedian);
+    for (const feed of seedValidation.belowFloorFeeds) {
+      if (feed.comedianId === "andrew-schulz" && feed.count === 0) continue;
+      console.error(
+        `  - Active feed below minimum nights for ${feed.comedianId}: found ${feed.count}, minimum ${feed.min}`,
+      );
     }
-    if (validation.missingFields.length) {
-      console.error("Incomplete rows:", validation.missingFields);
-    }
-    if (validation.duplicateIds.length) {
-      console.error("Duplicate show IDs:", validation.duplicateIds);
-    }
-    if (validation.sampleRows.length) {
-      console.error("Sample / placeholder rows:", validation.sampleRows);
+    if (seedValidation.sampleRows.length) {
+      console.error(`  - Sample / placeholder rows: ${seedValidation.sampleRows.join(", ")}`);
     }
     process.exit(1);
   }

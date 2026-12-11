@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { Comedian, Show } from "../types";
 import {
   comedianPageHtml,
+  comediansIndexHtml,
   eventJsonLd,
   homeHeadAndNoscript,
   jsonLdScript,
@@ -110,6 +111,64 @@ describe("comedianPageHtml", () => {
     const html = comedianPageHtml(ricky, [show({ id: "x", date: "2027-01-01", venue: "<b>Club</b>" })], [ricky], opts);
     assert.match(html, /&lt;b&gt;Club&lt;\/b&gt;/);
   });
+
+  it("includes accessible show context and new-tab warnings on external links", () => {
+    const html = comedianPageHtml(ricky, shows, [ricky, theo], opts);
+    assert.match(
+      html,
+      /<a class="tickets" href="https:\/\/tickets\.example\/a" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for Ricky Gervais at Utilita Arena, Thu, Dec 3, 2026 \(opens in a new tab\)<\/span><\/a>/,
+    );
+    assert.match(
+      html,
+      /<a class="btn btn-quiet" href="https:\/\/example\.com\/tour" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/,
+    );
+  });
+
+  it("escapes comedian names and venues inside visually hidden ticket context", () => {
+    const specialComedian: Comedian = { id: "a-b", name: `A & "B" <C>`, color: "#fff" };
+    const html = comedianPageHtml(
+      specialComedian,
+      [show({ id: "x", comedianId: "a-b", date: "2026-12-03", venue: `O'Brien's <Club> & Bar`, ticketUrl: "https://tickets.example/x" })],
+      [specialComedian],
+      opts,
+    );
+    assert.match(
+      html,
+      /Tickets<span class="visually-hidden"> for A &amp; &quot;B&quot; &lt;C&gt; at O&#39;Brien&#39;s &lt;Club&gt; &amp; Bar, Thu, Dec 3, 2026 \(opens in a new tab\)<\/span>/,
+    );
+  });
+});
+
+describe("static page accessibility landmarks and focus styles", () => {
+  const pages = [
+    { name: "comedianPageHtml", html: comedianPageHtml(ricky, shows, [ricky, theo], opts), hasOthers: true },
+    { name: "comediansIndexHtml", html: comediansIndexHtml([ricky, theo], shows, opts), hasOthers: false },
+    { name: "notFoundHtml", html: notFoundHtml([ricky, theo], opts), hasOthers: true },
+  ];
+
+  for (const { name, html, hasOthers } of pages) {
+    it(`${name} renders skip link before header, main#main, and focus/a11y CSS`, () => {
+      const skipLink = '<a class="skip-link" href="#main">Skip to main content</a>';
+      const header = '<header class="bar">';
+      const skipIdx = html.indexOf(skipLink);
+      const headerIdx = html.indexOf(header);
+      assert.ok(skipIdx > -1, `${name} should include skip link`);
+      assert.ok(headerIdx > skipIdx, `${name} skip link should precede header`);
+      assert.match(html, /<main id="main" tabindex="-1">/);
+
+      if (hasOthers) {
+        const mainCloseIdx = html.indexOf("</main>");
+        const othersIdx = html.indexOf('<nav class="others"');
+        assert.ok(mainCloseIdx > -1 && othersIdx > mainCloseIdx, `${name} should keep nav.others outside main`);
+      }
+
+      assert.match(html, /:focus-visible\{outline:2px solid var\(--accent\);outline-offset:3px;border-radius:1px\}/);
+      assert.match(html, /main:focus\{outline:none\}/);
+      assert.match(html, /\.visually-hidden\{[^}]*clip:rect\(0 0 0 0\);clip-path:inset\(50%\)/);
+      assert.match(html, /\.skip-link\{[^}]*left:clamp\(16px,4vw,48px\)[^}]*z-index:30/);
+      assert.match(html, /\.skip-link:focus\{transform:none\}/);
+    });
+  }
 });
 
 describe("notFoundHtml", () => {

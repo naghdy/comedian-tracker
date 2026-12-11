@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Comedian, StoredState } from "../types";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
+import { safeHttpUrl } from "./safeUrl";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
 const KEY = "comedian-tracker:v23";
@@ -47,10 +48,12 @@ function matchRoster(state: StoredState, seedComedian: Comedian) {
 }
 
 function pickTourUrl(existing: string | undefined, seedUrl: string | undefined) {
-  if (!existing) return seedUrl;
-  const normalized = existing.replace(/\/$/, "");
-  if (STALE_TOUR_URLS.includes(normalized)) return seedUrl;
-  return existing;
+  const safeExisting = safeHttpUrl(existing);
+  const safeSeed = safeHttpUrl(seedUrl);
+  if (!safeExisting) return safeSeed;
+  const normalized = safeExisting.replace(/\/$/, "");
+  if (STALE_TOUR_URLS.includes(normalized)) return safeSeed;
+  return safeExisting;
 }
 
 export function hydrateSeedShows(state: StoredState): StoredState {
@@ -97,7 +100,7 @@ export function hydrateSeedShows(state: StoredState): StoredState {
 /** @deprecated Use hydrateSeedShows */
 export const hydrateJeffSeed = hydrateSeedShows;
 
-function parseState(raw: string | null): StoredState | null {
+export function parseState(raw: string | null): StoredState | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<StoredState>;
@@ -105,8 +108,14 @@ function parseState(raw: string | null): StoredState | null {
       return null;
     }
     return {
-      comedians: parsed.comedians,
-      shows: parsed.shows,
+      comedians: parsed.comedians.map((comedian) => ({
+        ...comedian,
+        tourUrl: safeHttpUrl(comedian?.tourUrl),
+      })),
+      shows: parsed.shows.map((show) => ({
+        ...show,
+        ticketUrl: safeHttpUrl(show?.ticketUrl),
+      })),
     };
   } catch {
     return null;

@@ -2,6 +2,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
+import { safeHttpUrl } from "../lib/safeUrl";
 
 type Props = {
   show: Show;
@@ -16,6 +17,7 @@ export function ShowRow({ show, comedian, onRemove }: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
+  const ticketHref = safeHttpUrl(show.ticketUrl);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
 
@@ -37,8 +39,8 @@ export function ShowRow({ show, comedian, onRemove }: Props) {
       </p>
       <p className="row-time">{time ?? <span className="row-tba">Time TBA</span>}</p>
       <p className="row-actions">
-        {show.ticketUrl ? (
-          <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
+        {ticketHref ? (
+          <a className="tickets" href={ticketHref} target="_blank" rel="noopener noreferrer">
             Tickets
             <span className="visually-hidden">
               {" "}

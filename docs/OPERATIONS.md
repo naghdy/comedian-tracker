@@ -13,7 +13,7 @@ The curator names the person. The agent finds official dates, then:
 1. Add a roster row to `data/comedians.json` (`id`, `name`, `color`, `tourUrl`, `notes`, `aliases` when spellings differ). Sidebar order follows this array.
 2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
 3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
-4. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there. `npm run refresh-tours` also exits 1 unless Andrew Schulz still has 15 nights — update that assertion when his official calendar actually changes length.
+4. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there.
 5. `npm test` and `npm run build`.
 6. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 
@@ -32,7 +32,7 @@ npm run format-seed            # validates and writes canonical JSON
 npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
-`npm run refresh-tours` rewrites Schulz from Laylo and merges Jeff club pages. It does not commit or deploy. Review the diff before treating it as verified.
+`npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files. It does not commit or deploy. Review the diff before treating it as verified.
 
 The bundled seed JSON is always loaded fresh at runtime, and visitor-added or lookup nights are overlaid from `comedian-tracker:user-shows`. Legacy `comedian-tracker:v4`–`v23` snapshots are migrated once and deleted on first load (the old **Reset seed** button was taken off the public page on 2026-11-26).
 

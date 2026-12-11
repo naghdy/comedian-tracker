@@ -32,9 +32,9 @@ npm run format-seed            # validates and writes canonical JSON
 npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
-`npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files. It does not commit or deploy. Review the diff before treating it as verified.
+`npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files against the roster (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`). It does not commit or deploy. Review the diff before treating it as verified.
 
-The bundled seed JSON is always loaded fresh at runtime, and visitor-added or lookup nights are overlaid from `comedian-tracker:user-shows`. Legacy `comedian-tracker:v4`–`v23` snapshots are migrated once and deleted on first load (the old **Reset seed** button was taken off the public page on 2026-11-26).
+The bundled seed JSON is always loaded fresh at runtime, and visitor-added or lookup nights are overlaid from `comedian-tracker:user-shows`. Legacy `comedian-tracker:v4`–`v24` snapshots are migrated once and deleted on first load (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
 ## CI and deploy
 

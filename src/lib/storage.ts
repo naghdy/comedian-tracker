@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import type { Comedian, Show, StoredState } from "../types";
+import { todayISO } from "./filters";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
+import { safeHttpUrl } from "./safeUrl";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
 export const DELTA_KEY = "comedian-tracker:user-shows";
+export const SAVED_SHOWS_KEY = "comedian-tracker:saved-shows";
+export const VISIT_KEY = "comedian-tracker:visit";
 export const LEGACY_KEYS = [
+  "comedian-tracker:v24",
   "comedian-tracker:v23",
   "comedian-tracker:v22",
   "comedian-tracker:v21",
@@ -43,6 +48,8 @@ const STALE_TOUR_URLS = [
 const seed: StoredState = {
   comedians: SEED_COMEDIANS,
   shows: SEED_SHOWS,
+  savedShowIds: [],
+  seenShowIds: SEED_SHOWS.map((show) => show.id),
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -105,6 +112,23 @@ export function isDeltaShow(show: Show): boolean {
   return show.source === "user" || show.source === "lookup";
 }
 
+function isSeedShow(show: Show): boolean {
+  return !isDeltaShow(show);
+}
+
+function sanitizeSavedIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const id of ids) {
+    if (typeof id === "string" && id && !seen.has(id)) {
+      seen.add(id);
+      clean.push(id);
+    }
+  }
+  return clean;
+}
+
 function matchRoster(state: StoredState, seedComedian: Comedian) {
   return state.comedians.find(
     (item) =>
@@ -113,18 +137,28 @@ function matchRoster(state: StoredState, seedComedian: Comedian) {
 }
 
 function pickTourUrl(existing: string | undefined, seedUrl: string | undefined) {
-  if (!existing) return seedUrl;
-  const normalized = existing.replace(/\/$/, "");
-  if (STALE_TOUR_URLS.includes(normalized)) return seedUrl;
-  return existing;
+  const safeExisting = safeHttpUrl(existing);
+  const safeSeed = safeHttpUrl(seedUrl);
+  if (!safeExisting) return safeSeed;
+  const normalized = safeExisting.replace(/\/$/, "");
+  if (STALE_TOUR_URLS.includes(normalized)) return safeSeed;
+  return safeExisting;
 }
 
-export function hydrateSeedShows(state: StoredState): StoredState {
+export function hydrateSeedShows(
+  state: Omit<StoredState, "savedShowIds"> & { savedShowIds?: string[] },
+  today: string = todayISO(),
+): StoredState {
+  const priorIds = new Set<string>([
+    ...(state.seenShowIds ?? []),
+    ...state.shows.map((show) => show.id),
+  ]);
   let comedians = [...state.comedians];
   let shows = [...state.shows];
+  const savedShowIds = sanitizeSavedIds(state.savedShowIds);
 
   for (const seedComedian of seed.comedians) {
-    const existing = matchRoster({ comedians, shows }, seedComedian);
+    const existing = matchRoster({ comedians, shows, savedShowIds }, seedComedian);
     const seedRows = seed.shows.filter((show) => show.comedianId === seedComedian.id);
     if (!existing) {
       comedians = [...comedians, seedComedian];
@@ -157,11 +191,70 @@ export function hydrateSeedShows(state: StoredState): StoredState {
     );
   }
 
-  return { comedians, shows };
+  const newIds = new Set(
+    shows
+      .filter((show) => isSeedShow(show) && show.date >= today && !priorIds.has(show.id))
+      .map((show) => show.id),
+  );
+  const seenShowIds = shows
+    .filter((show) => !newIds.has(show.id))
+    .map((show) => show.id);
+
+  return {
+    comedians,
+    shows,
+    savedShowIds,
+    seenShowIds,
+    lastVisitDate: today,
+  };
 }
 
 /** @deprecated Use hydrateSeedShows */
 export const hydrateJeffSeed = hydrateSeedShows;
+
+/** Upcoming seed show IDs not yet in `state.seenShowIds`. */
+export function newSeedShowIds(
+  state: StoredState,
+  today: string = todayISO(),
+): string[] {
+  if (!state.seenShowIds) return [];
+  const seen = new Set(state.seenShowIds);
+  return state.shows
+    .filter((show) => isSeedShow(show) && show.date >= today && !seen.has(show.id))
+    .map((show) => show.id);
+}
+
+/** Marks every current show as seen and records today's visit date. */
+export function advanceSeenShows(
+  state: StoredState,
+  today: string = todayISO(),
+): StoredState {
+  return {
+    ...state,
+    seenShowIds: state.shows.map((show) => show.id),
+    lastVisitDate: today,
+  };
+}
+
+/**
+ * On a later day, advance `seenShowIds` automatically so previously-flagged
+ * shows do not stay marked new across separate visits.
+ */
+export function reconcileVisit(
+  state: StoredState,
+  today: string = todayISO(),
+): StoredState {
+  if (!state.seenShowIds) {
+    return advanceSeenShows(state, today);
+  }
+  if (state.lastVisitDate && state.lastVisitDate < today) {
+    return advanceSeenShows(state, today);
+  }
+  if (!state.lastVisitDate) {
+    return { ...state, lastVisitDate: today };
+  }
+  return state;
+}
 
 export function parseState(raw: string | null): StoredState | null {
   if (!raw) return null;
@@ -175,10 +268,26 @@ export function parseState(raw: string | null): StoredState | null {
     ) {
       return null;
     }
-    return {
-      comedians: parsed.comedians.filter(isValidComedian),
-      shows: parsed.shows.filter(isValidShow),
+    const next: StoredState = {
+      comedians: parsed.comedians.filter(isValidComedian).map((comedian) => ({
+        ...comedian,
+        tourUrl: safeHttpUrl(comedian.tourUrl),
+      })),
+      shows: parsed.shows.filter(isValidShow).map((show) => ({
+        ...show,
+        ticketUrl: safeHttpUrl(show.ticketUrl),
+      })),
+      savedShowIds: sanitizeSavedIds(parsed.savedShowIds),
     };
+    if (Array.isArray(parsed.seenShowIds)) {
+      next.seenShowIds = parsed.seenShowIds.filter(
+        (id): id is string => typeof id === "string",
+      );
+    }
+    if (typeof parsed.lastVisitDate === "string") {
+      next.lastVisitDate = parsed.lastVisitDate;
+    }
+    return next;
   } catch {
     return null;
   }
@@ -189,9 +298,52 @@ export function parseDeltaShows(raw: string | null): Show[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is Show => isValidShow(item) && isDeltaShow(item));
+    return parsed
+      .filter((item): item is Show => isValidShow(item) && isDeltaShow(item))
+      .map((show) => ({
+        ...show,
+        ticketUrl: safeHttpUrl(show.ticketUrl),
+      }));
   } catch {
     return [];
+  }
+}
+
+export function parseSavedShowIds(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    return sanitizeSavedIds(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+type VisitRecord = {
+  seenShowIds: string[];
+  lastVisitDate: string;
+};
+
+function parseVisitRecord(raw: string | null): VisitRecord | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<VisitRecord> | null;
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      !Array.isArray(parsed.seenShowIds) ||
+      typeof parsed.lastVisitDate !== "string" ||
+      !ISO_DATE_PATTERN.test(parsed.lastVisitDate)
+    ) {
+      return null;
+    }
+    return {
+      seenShowIds: parsed.seenShowIds.filter(
+        (id): id is string => typeof id === "string",
+      ),
+      lastVisitDate: parsed.lastVisitDate,
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -268,8 +420,28 @@ export function persistDeltaShows(shows: Show[]): boolean {
   return writeKey(DELTA_KEY, JSON.stringify(delta));
 }
 
+export function persistSavedShowIds(ids: string[]): boolean {
+  const clean = sanitizeSavedIds(ids);
+  if (clean.length === 0) {
+    removeKey(SAVED_SHOWS_KEY);
+    return true;
+  }
+  return writeKey(SAVED_SHOWS_KEY, JSON.stringify(clean));
+}
+
+function persistVisitRecord(
+  seenShowIds: string[] | undefined,
+  lastVisitDate: string | undefined,
+): void {
+  if (!seenShowIds || !lastVisitDate) return;
+  if (readKey(VISIT_KEY) === null) return;
+  writeKey(VISIT_KEY, JSON.stringify({ seenShowIds, lastVisitDate }));
+}
+
 export function clearStoredUserShows(): void {
   removeKey(DELTA_KEY);
+  removeKey(SAVED_SHOWS_KEY);
+  removeKey(VISIT_KEY);
   evictLegacyKeys();
 }
 
@@ -289,9 +461,22 @@ function extractLegacyDeltaShows(legacy: StoredState): Show[] {
     });
 }
 
-export function load(): StoredState {
+function initialSeed(today: string = todayISO()): StoredState {
+  return {
+    ...structuredClone(seed),
+    lastVisitDate: today,
+  };
+}
+
+export function load(today: string = todayISO()): StoredState {
   const rawDelta = readKey(DELTA_KEY);
+  const rawSaved = readKey(SAVED_SHOWS_KEY);
+  const rawVisit = readKey(VISIT_KEY);
+
   let deltaShows: Show[];
+  let savedShowIds: string[] = parseSavedShowIds(rawSaved);
+  let visitRecord = parseVisitRecord(rawVisit);
+  let legacyPriorIds: Set<string> | null = null;
 
   if (rawDelta !== null) {
     deltaShows = parseDeltaShows(rawDelta);
@@ -301,30 +486,105 @@ export function load(): StoredState {
       const legacy = parseState(readKey(legacyKey));
       if (legacy) {
         deltaShows = extractLegacyDeltaShows(legacy);
+        if (rawSaved === null && legacy.savedShowIds.length > 0) {
+          savedShowIds = legacy.savedShowIds;
+        }
+        if (rawVisit === null) {
+          legacyPriorIds = new Set<string>([
+            ...(legacy.seenShowIds ?? []),
+            ...legacy.shows.map((show) => show.id),
+          ]);
+        }
         break;
       }
     }
     if (deltaShows.length > 0) {
       writeKey(DELTA_KEY, JSON.stringify(deltaShows));
     }
+    if (rawSaved === null && savedShowIds.length > 0) {
+      writeKey(SAVED_SHOWS_KEY, JSON.stringify(savedShowIds));
+    }
     evictLegacyKeys();
   }
 
   const base = structuredClone(seed);
+  const shows = deltaShows.length ? mergeShows(base.shows, deltaShows) : base.shows;
+
+  if (visitRecord) {
+    const state: StoredState = {
+      comedians: base.comedians,
+      shows,
+      savedShowIds,
+      seenShowIds: visitRecord.seenShowIds,
+      lastVisitDate: visitRecord.lastVisitDate,
+    };
+    const reconciled = reconcileVisit(state, today);
+    if (
+      reconciled.lastVisitDate !== visitRecord.lastVisitDate ||
+      reconciled.seenShowIds !== visitRecord.seenShowIds
+    ) {
+      writeKey(
+        VISIT_KEY,
+        JSON.stringify({
+          seenShowIds: reconciled.seenShowIds,
+          lastVisitDate: reconciled.lastVisitDate,
+        }),
+      );
+    }
+    return reconciled;
+  }
+
+  if (legacyPriorIds) {
+    const newIds = new Set(
+      shows
+        .filter(
+          (show) =>
+            isSeedShow(show) &&
+            show.date >= today &&
+            !legacyPriorIds!.has(show.id),
+        )
+        .map((show) => show.id),
+    );
+    const seenShowIds = shows
+      .filter((show) => !newIds.has(show.id))
+      .map((show) => show.id);
+    if (newIds.size > 0) {
+      writeKey(VISIT_KEY, JSON.stringify({ seenShowIds, lastVisitDate: today }));
+    }
+    return {
+      comedians: base.comedians,
+      shows,
+      savedShowIds,
+      seenShowIds,
+      lastVisitDate: today,
+    };
+  }
+
   return {
     comedians: base.comedians,
-    shows: deltaShows.length ? mergeShows(base.shows, deltaShows) : base.shows,
+    shows,
+    savedShowIds,
+    seenShowIds: shows.map((show) => show.id),
+    lastVisitDate: today,
   };
 }
 
 export function useTrackerState() {
   const [state, setState] = useState<StoredState>(() =>
-    typeof window === "undefined" ? seed : load(),
+    typeof window === "undefined" ? initialSeed() : load(),
   );
 
   useEffect(() => {
     persistDeltaShows(state.shows);
   }, [state.shows]);
+
+  useEffect(() => {
+    persistSavedShowIds(state.savedShowIds);
+  }, [state.savedShowIds]);
+
+  useEffect(() => {
+    persistVisitRecord(state.seenShowIds, state.lastVisitDate);
+  }, [state.seenShowIds, state.lastVisitDate]);
 
   return [state, setState] as const;
 }

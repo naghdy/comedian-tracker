@@ -127,10 +127,10 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 
 `npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS) using the unified source manifest `data/tour-sources.json`:
 
-- Runs typed adapters (`laylo`, `seated`, `ticketmaster`, `seatgeek`, `html`, `venue-pages`, `manual`) for every comedian in `data/tour-sources.json`.
-- Merges verified nights into `data/shows.json` and per-comedian seed files while preserving stable existing IDs (including hand-written legacy IDs), start times, and curator notes (`src/lib/tourMerge.ts`).
+- Runs typed adapters (`laylo`, `seated`, `ticketmaster`, `seatgeek`, `html`, `venue-pages`, `manual`) for every comedian in `data/tour-sources.json` using bounded HTTP timeouts (`REFRESH_TIMEOUT_MS`, default `15000`) and response size limits (`src/lib/seedValidation.ts`).
+- Merges verified nights into `data/shows.json` and per-comedian seed files while preserving stable existing IDs (including hand-written legacy IDs like `as-2026-09-25-westnyack`), start times, and curator notes (`src/lib/tourMerge.ts`). Failed, timed-out, or below-floor active feeds leave existing rows in place.
 - Skips ambiguous rows lacking an explicit 4-digit year and reports them alongside manual/unsupported sources.
-- Runs structural validation (required fields, valid `YYYY-MM-DD` dates, unique comedian-date pairs, valid `comedianId`, zero `sample` rows, and city-pin lookup against `data/cities.json`).
+- Runs structural validation across all 9 seed files (required fields, valid `YYYY-MM-DD` dates, unique comedian-date pairs and IDs, valid `comedianId`, zero `sample` rows, configurable active-feed minimum nights via `REFRESH_MIN_NIGHTS`, default `1`, and city-pin lookup against `data/cities.json`).
 - `.github/workflows/refresh-tours.yml` runs this weekly on Mondays at 07:57 UTC, bumps the `localStorage` seed key via `npm run bump-seed-key` when seed files change, verifies `npm test` and `npm run build`, and opens or updates a pull request.
 
 All committed seed JSON files under `data/` can also be edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).

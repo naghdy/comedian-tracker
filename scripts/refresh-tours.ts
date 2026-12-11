@@ -49,6 +49,12 @@ import {
   type MergeMode,
   type RefreshReportSummary,
 } from "../src/lib/tourMerge.ts";
+import {
+  DEFAULT_FETCH_TIMEOUT_MS,
+  fetchJsonWithTimeout,
+  fetchTextWithTimeout,
+  validateSeedData,
+} from "../src/lib/seedValidation.ts";
 
 type ShowsFile = {
   generatedAt?: string;
@@ -82,76 +88,39 @@ const comediansPath = resolve(root, "data/comedians.json");
 const USER_AGENT =
   "comedian-tracker/1.0 (tour refresh; +https://github.com/naghdy/comedian-tracker)";
 
-const FETCH_TIMEOUT_MS = 15_000;
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 
-async function readTextWithLimit(response: Response, maxBytes: number): Promise<string> {
-  const contentLengthHeader = response.headers.get("content-length");
-  if (contentLengthHeader !== null) {
-    const contentLength = Number(contentLengthHeader);
-    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-      await response.body?.cancel();
-      throw new Error(`Response too large (${contentLength} bytes > ${maxBytes} byte limit)`);
-    }
-  }
-
-  if (!response.body) {
-    const text = await response.text();
-    if (Buffer.byteLength(text, "utf8") > maxBytes) {
-      throw new Error(`Response exceeded ${maxBytes} byte limit`);
-    }
-    return text;
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > maxBytes) {
-        await reader.cancel();
-        throw new Error(`Response exceeded ${maxBytes} byte limit`);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  return Buffer.concat(chunks, totalBytes).toString("utf8");
+function positiveIntEnv(name: string, fallback: number) {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : fallback;
 }
 
+const FETCH_TIMEOUT_MS = positiveIntEnv("REFRESH_TIMEOUT_MS", DEFAULT_FETCH_TIMEOUT_MS);
+const MIN_ACTIVE_FEED_NIGHTS = positiveIntEnv("REFRESH_MIN_NIGHTS", 1);
+
 async function fetchText(url: string, accept = "text/html"): Promise<string> {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  return fetchTextWithTimeout(url, {
     headers: {
       Accept: accept,
       "User-Agent": USER_AGENT,
     },
+    timeoutMs: FETCH_TIMEOUT_MS,
+    maxBytes: MAX_HTML_BYTES,
   });
-  if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`.trim());
-  }
-  return readTextWithLimit(response, MAX_HTML_BYTES);
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  return fetchJsonWithTimeout(url, {
     headers: {
       Accept: "application/vnd.api+json, application/json",
       "User-Agent": USER_AGENT,
     },
+    timeoutMs: FETCH_TIMEOUT_MS,
+    maxBytes: MAX_JSON_BYTES,
   });
-  if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`.trim());
-  }
-  const text = await readTextWithLimit(response, MAX_JSON_BYTES);
-  return JSON.parse(text) as unknown;
 }
 
 const layloAdapter: AdapterFn<LayloSourceEntry> = async (source, ctx) => {
@@ -559,6 +528,15 @@ async function main() {
       skippedAmbiguous.push(...outcome.skippedAmbiguous);
       errors.push(...outcome.errors);
 
+      if (outcome.mode === "replace" && outcome.shows.length < MIN_ACTIVE_FEED_NIGHTS) {
+        if (outcome.shows.length > 0) {
+          skippedSources.push(
+            `Skipped replace for ${comedian.name}: feed returned ${outcome.shows.length} night(s), below minimum ${MIN_ACTIVE_FEED_NIGHTS}`,
+          );
+        }
+        continue;
+      }
+
       if (outcome.shows.length > 0) {
         workingRows = mergeComedianShows(workingRows, outcome.shows, {
           mode: outcome.mode,
@@ -610,6 +588,20 @@ async function main() {
     allShows.push(...fileCache.get(relPath)!.shows);
   }
   const validation = validateSeedShows(allShows, comediansFile.comedians);
+  const activeFeedComedianIds = TOUR_SOURCES.comedians
+    .filter((entry) => entry.sources.some((s) => s.type === "laylo" || (s.type === "seated" && s.mode === "replace")))
+    .map((entry) => entry.comedianId);
+  const seedValidation = validateSeedData({
+    comedians: comediansFile.comedians,
+    shows: allShows,
+    activeFeedComedianIds,
+    minActiveFeedNights: MIN_ACTIVE_FEED_NIGHTS,
+  });
+  for (const feed of seedValidation.belowFloorFeeds) {
+    validation.errors.push(
+      `Active feed below minimum nights for ${feed.comedianId}: found ${feed.count}, minimum ${feed.min}`,
+    );
+  }
 
   const hasFetchErrors = reports.some((r) => r.errors.length > 0);
   const requiresCuratorReview =
@@ -639,10 +631,13 @@ async function main() {
   console.log(`Changed files: ${summary.changedFiles.length ? summary.changedFiles.join(", ") : "none"}`);
   console.log(`Missing city pins: ${validation.missingCityPins.length}`);
 
-  if (validation.errors.length > 0) {
+  if (validation.errors.length > 0 || !seedValidation.ok) {
     console.error("\nStructural validation failed:");
     for (const err of validation.errors) {
       console.error(`  - ${err}`);
+    }
+    if (seedValidation.sampleRows.length) {
+      console.error(`  - Sample / placeholder rows: ${seedValidation.sampleRows.join(", ")}`);
     }
     process.exit(1);
   }

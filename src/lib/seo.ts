@@ -9,7 +9,10 @@ import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatCheckedDate, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
 import { calendarPath, feedPath, webcalUrl } from "./feeds";
 import { formatShowDate, slugify, sortChronological, upcomingShows } from "./filters";
+import { formatShowsIcs, googleCalendarUrl } from "./calendar";
 import { placeForShow } from "./geo";
+import { safeHttpUrl } from "./safeUrl";
+import { normalizeCity } from "./telemetry";
 
 export const SITE_URL = "https://comediantracker.com";
 export const SITE_NAME = "Comedian Tracker";
@@ -164,7 +167,8 @@ export function eventJsonLd(comedian: Comedian, show: Show) {
     performer: { "@type": "Person", name: comedian.name },
     url: comedianUrl(comedian.id),
   };
-  if (show.ticketUrl) event.offers = { "@type": "Offer", url: show.ticketUrl };
+  const ticketHref = safeHttpUrl(show.ticketUrl);
+  if (ticketHref) event.offers = { "@type": "Offer", url: ticketHref };
   return event;
 }
 
@@ -182,6 +186,11 @@ function analyticsTags(opts: SeoOptions) {
     tags.push(
       `<script>window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};</script>`,
       `<script async src="${clarity}"></script>`,
+    );
+  }
+  if (ga || clarity) {
+    tags.push(
+      `<script>document.addEventListener("click",function(e){var n=e.target;if(n&&n.nodeType===3)n=n.parentElement;var a=n&&n.closest&&n.closest("a[data-track]");if(!a)return;var t=a.getAttribute("data-track"),c=a.getAttribute("data-comedian")||"",y=a.getAttribute("data-city")||"";try{if(t==="ticket_click"){if(typeof window.gtag==="function")window.gtag("event","ticket_click",{surface:"seo_page",comedian_id:c,city:y});if(typeof window.clarity==="function")window.clarity("event","ticket_click")}else if(t==="seo_to_map_click"){if(typeof window.gtag==="function")window.gtag("event","seo_to_map_click",{comedian_id:c});if(typeof window.clarity==="function")window.clarity("event","seo_to_map_click")}}catch(err){}});</script>`,
     );
   }
   return tags.join("\n    ");
@@ -225,6 +234,9 @@ li.row{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:bas
 .comedian-link:hover{text-decoration:underline}
 .sep{color:var(--ink-3);font-weight:400}
 .place{color:var(--ink-2);font-size:14px}
+.row-actions{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+.calendar{font-size:14px;color:var(--ink-2);text-decoration:none}
+.calendar:hover{color:var(--ink);text-decoration:underline}
 .tickets{font-weight:600;font-size:14px;white-space:nowrap;color:var(--accent);text-decoration:underline}
 .empty{color:var(--ink-2)}
 .others{margin-top:48px}
@@ -351,13 +363,15 @@ function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, 
           const { day, weekday } = dayParts(show.date);
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
+          const calendar = `<a class="calendar" href="${escapeHtml(googleCalendarUrl(show, comedian))}" target="_blank" rel="noopener noreferrer">Calendar</a>`;
           const cityMatch = indexedCities.get(canonicalCity(show).toLowerCase());
           const placeText = escapeHtml(placeLabel(show));
           const place = cityMatch
             ? `<a href="${cityPath(cityMatch.slug)}">${placeText}</a>`
             : placeText;
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const ticketHref = safeHttpUrl(show.ticketUrl);
+          const tickets = ticketHref
+            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer" data-track="ticket_click" data-comedian="${escapeHtml(comedian.id)}" data-city="${escapeHtml(normalizeCity(show.city))}">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
@@ -365,7 +379,7 @@ function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, 
               <p class="venue">${escapeHtml(show.venue)}</p>
               <p class="place">${place}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
             </div>
-            ${tickets}
+            <div class="row-actions">${calendar}${tickets ? ` ${tickets}` : ""}</div>
           </li>`;
         })
         .join("\n");
@@ -401,16 +415,17 @@ export function comedianPageHtml(
     ? `${shows.length} upcoming ${shows.length === 1 ? "night" : "nights"} in ${total} ${total === 1 ? "city" : "cities"}. Every date is from an official tour page or venue listing.`
     : `No upcoming dates are announced right now. New nights show up here once they're on an official tour page.`;
 
+  const tourHref = safeHttpUrl(comedian.tourUrl);
   const subscribeBtnClass = shows.length ? "btn btn-quiet" : "btn";
   const actions = [
     shows.length
-      ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}">See ${name} on the map</a>`
+      ? `<a class="btn" href="/?comedian=${encodeURIComponent(comedian.id)}" data-track="seo_to_map_click" data-comedian="${escapeHtml(comedian.id)}">See ${name} on the map</a>`
       : "",
     `<a class="${subscribeBtnClass}" href="${escapeHtml(webcalUrl(comedian.id))}">Subscribe to calendar</a>`,
     `<a class="btn btn-quiet" href="${escapeHtml(calendarPath(comedian.id))}" download="${escapeHtml(comedian.id)}-tour-dates.ics">Download .ics</a>`,
     `<a class="btn btn-quiet" href="${escapeHtml(feedPath(comedian.id))}">Atom feed</a>`,
-    comedian.tourUrl
-      ? `<a class="btn btn-quiet" href="${escapeHtml(comedian.tourUrl)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
+    tourHref
+      ? `<a class="btn btn-quiet" href="${escapeHtml(tourHref)}" target="_blank" rel="noopener noreferrer">Their official tour page<span class="visually-hidden"> (opens in a new tab)</span></a>`
       : "",
   ]
     .filter(Boolean)
@@ -451,6 +466,17 @@ ${shows.length ? rowsHtml(comedian, shows, indexedCities) : `      <p class="emp
     },
     opts,
   );
+}
+
+/** Static RFC 5545 calendar feed for a comedian's upcoming tour dates, or null if none. */
+export function comedianTourIcs(comedian: Comedian, allShows: Show[], today: string): string | null {
+  const shows = upcomingFor(allShows, comedian.id, today);
+  if (!shows.length) return null;
+  const dtstamp = `${today.replace(/-/g, "")}T000000Z`;
+  return formatShowsIcs(shows, { [comedian.id]: comedian }, {
+    calName: `${comedian.name} Tour Dates`,
+    dtstamp,
+  });
 }
 
 /** Upcoming night counts per comedian, busiest first (ties keep roster order). */
@@ -523,8 +549,9 @@ function cityRowsHtml(shows: Show[], comedianMap: Map<string, Comedian>) {
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
           const meta = [time, tour ? escapeHtml(tour) : null].filter(Boolean).join(" · ");
-          const tickets = show.ticketUrl
-            ? `<a class="tickets" href="${escapeHtml(show.ticketUrl)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const ticketHref = safeHttpUrl(show.ticketUrl);
+          const tickets = ticketHref
+            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>

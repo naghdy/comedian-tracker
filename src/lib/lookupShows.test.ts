@@ -6,7 +6,9 @@ import {
   mergeShows,
   namesMatch,
   replaceLookupShows,
+  seatgeekEventToShow,
   showDedupeKey,
+  tmEventToShow,
 } from "./lookupShows";
 import { seedListedShows } from "./listedCalendar";
 import type { Show } from "../types";
@@ -179,5 +181,65 @@ describe("mergeShows", () => {
     const next = applyRefreshedShows([helium, staleLookup], "andrew-schulz", []);
     assert.equal(next.some((show) => show.city === "Indianapolis"), true);
     assert.equal(next.some((show) => show.id === "lookup-old"), false);
+  });
+});
+
+describe("external lookup URL allowlist", () => {
+  const query = { comedianId: "test-comic", name: "Test Comic" };
+  const futureDate = "2099-12-15";
+
+  const urlCases = [
+    { url: "javascript:/*inert-marker*/void(0)", expected: undefined },
+    { url: "JaVaScRiPt:void(0)", expected: undefined },
+    { url: "  javascript:void(0)", expected: undefined },
+    { url: "data:text/plain,inert-marker", expected: undefined },
+    { url: "vbscript:msgbox(1)", expected: undefined },
+    { url: "http://tickets.example.com/show", expected: "http://tickets.example.com/show" },
+    { url: "https://tickets.example.com/show", expected: "https://tickets.example.com/show" },
+  ];
+
+  it("enforces http/https allowlist in tmEventToShow", () => {
+    for (const { url, expected } of urlCases) {
+      const show = tmEventToShow(query, {
+        name: "Test Comic Live",
+        url,
+        dates: {
+          start: { localDate: futureDate, localTime: "20:00:00" },
+          status: { code: "onsale" },
+        },
+        _embedded: {
+          attractions: [{ name: "Test Comic" }],
+          venues: [
+            {
+              name: "Test Comedy Club",
+              city: { name: "Seattle" },
+              state: { stateCode: "WA" },
+              country: { countryCode: "US" },
+            },
+          ],
+        },
+      });
+      assert.ok(show, `expected show for ${url}`);
+      assert.equal(show.ticketUrl, expected, `tmEventToShow url=${url}`);
+    }
+  });
+
+  it("enforces http/https allowlist in seatgeekEventToShow", () => {
+    for (const { url, expected } of urlCases) {
+      const show = seatgeekEventToShow(query, {
+        title: "Test Comic Live",
+        url,
+        datetime_local: `${futureDate}T20:00:00`,
+        performers: [{ name: "Test Comic" }],
+        venue: {
+          name: "Test Comedy Club",
+          city: "Seattle",
+          state: "WA",
+          country: "US",
+        },
+      });
+      assert.ok(show, `expected show for ${url}`);
+      assert.equal(show.ticketUrl, expected, `seatgeekEventToShow url=${url}`);
+    }
   });
 });

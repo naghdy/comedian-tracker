@@ -7,6 +7,7 @@ import {
   citiesIndexHtml,
   cityPageHtml,
   comedianPageHtml,
+  comedianTourIcs,
   comediansIndexHtml,
   eventJsonLd,
   homeHeadAndNoscript,
@@ -93,6 +94,7 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /2026-11-01/);
     assert.equal(html.match(/"ComedyEvent"/g)?.length, 2);
     assert.match(html, /href="\/\?comedian=ricky-gervais"/);
+    assert.match(html, /calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
     assert.match(html, /href="\/comedians\/theo-von\/"/);
     assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
     assert.match(
@@ -112,12 +114,21 @@ describe("comedianPageHtml", () => {
     assert.match(html, /href="\/comedians\/theo-von\/feed\.xml">Atom feed<\/a>/);
   });
 
-  it("adds analytics only for well-formed IDs", () => {
+  it("adds analytics and click attribution only for well-formed IDs", () => {
     const withTags = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "G-ABC123", clarityId: "abc123" });
     assert.match(withTags, /googletagmanager\.com\/gtag\/js\?id=G-ABC123/);
     assert.match(withTags, /clarity\.ms\/tag\/abc123/);
+    assert.match(withTags, /data-track="ticket_click" data-comedian="ricky-gervais" data-city="sheffield"/);
+    assert.match(withTags, /data-track="seo_to_map_click" data-comedian="ricky-gervais"/);
+    assert.match(withTags, /addEventListener\("click"/);
+    assert.match(withTags, /surface:"seo_page"/);
+
+    const gaOnly = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "G-ABC123" });
+    assert.match(gaOnly, /addEventListener\("click"/);
+
     const without = comedianPageHtml(ricky, shows, [ricky], { ...opts, gaId: "bad\"><x", clarityId: "" });
     assert.doesNotMatch(without, /googletagmanager|clarity\.ms/);
+    assert.doesNotMatch(without, /addEventListener\("click"/);
   });
 
   it("escapes names and venues", () => {
@@ -131,11 +142,71 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /checked weekly\./);
   });
 
+  it("omits non-HTTP ticketUrl and tourUrl schemes in HTML and JSON-LD", () => {
+    const dangerousUrls = [
+      "javascript:/*inert-marker*/void(0)",
+      "JaVaScRiPt:void(0)",
+      "  javascript:void(0)",
+      "data:text/plain,inert-marker",
+      "vbscript:msgbox(1)",
+    ];
+    for (const badUrl of dangerousUrls) {
+      const comic: Comedian = {
+        id: "test-comic",
+        name: "Test Comic",
+        color: "#8cafff",
+        tourUrl: badUrl,
+      };
+      const badShow: Show = {
+        id: "test-show-1",
+        comedianId: "test-comic",
+        title: "Test",
+        venue: "Test Comedy Club",
+        city: "Seattle",
+        date: "2026-12-15",
+        ticketUrl: badUrl,
+        source: "listed",
+      };
+      const event = eventJsonLd(comic, badShow) as Record<string, unknown>;
+      assert.equal(event.offers, undefined, `eventJsonLd should omit offers for ${badUrl}`);
+
+      const html = comedianPageHtml(comic, [badShow], [comic], { today: "2026-12-01" });
+      assert.equal(html.includes(`href="${badUrl}"`), false, `HTML must not contain raw ${badUrl}`);
+      assert.equal(html.includes("Their official tour page"), false, `HTML must omit tour link for ${badUrl}`);
+      assert.equal(html.includes('class="tickets"'), false, `HTML must omit ticket link for ${badUrl}`);
+
+      const cities = citiesByNights([badShow], [comic], "2026-12-01");
+      const cityHtml = cityPageHtml(cities[0]!, cities, [comic], { today: "2026-12-01" });
+      assert.equal(cityHtml.includes(`href="${badUrl}"`), false, `city HTML must not contain raw ${badUrl}`);
+      assert.equal(cityHtml.includes('class="tickets"'), false, `city HTML must omit ticket link for ${badUrl}`);
+    }
+
+    const httpComic: Comedian = {
+      id: "http-comic",
+      name: "HTTP Comic",
+      color: "#8cafff",
+      tourUrl: "http://example.com/tour",
+    };
+    const httpShow: Show = {
+      id: "http-show-1",
+      comedianId: "http-comic",
+      title: "Test",
+      venue: "Test Comedy Club",
+      city: "Seattle",
+      date: "2026-12-15",
+      ticketUrl: "https://tickets.example.com/show/1",
+      source: "listed",
+    };
+    const safeHtml = comedianPageHtml(httpComic, [httpShow], [httpComic], { today: "2026-12-01" });
+    assert.match(safeHtml, /href="http:\/\/example\.com\/tour"/);
+    assert.match(safeHtml, /href="https:\/\/tickets\.example\.com\/show\/1"/);
+  });
+
   it("includes accessible show context and new-tab warnings on external links", () => {
     const html = comedianPageHtml(ricky, shows, [ricky, theo], opts);
     assert.match(
       html,
-      /<a class="tickets" href="https:\/\/tickets\.example\/a" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for Ricky Gervais at Utilita Arena, Thu, Dec 3, 2026 \(opens in a new tab\)<\/span><\/a>/,
+      /<a class="tickets" href="https:\/\/tickets\.example\/a" target="_blank" rel="noopener noreferrer" data-track="ticket_click" data-comedian="ricky-gervais" data-city="sheffield">Tickets<span class="visually-hidden"> for Ricky Gervais at Utilita Arena, Thu, Dec 3, 2026 \(opens in a new tab\)<\/span><\/a>/,
     );
     assert.match(
       html,
@@ -188,6 +259,19 @@ describe("static page accessibility landmarks and focus styles", () => {
       assert.match(html, /\.skip-link:focus\{transform:none\}/);
     });
   }
+});
+
+describe("comedianTourIcs", () => {
+  it("builds an RFC 5545 feed for touring comedians and returns null when none are upcoming", () => {
+    const ics = comedianTourIcs(ricky, shows, opts.today);
+    assert.ok(ics);
+    assert.ok(ics.includes("BEGIN:VCALENDAR\r\n"));
+    assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, 2);
+    assert.ok(ics.includes("DTSTART:20261203T193000\r\n"));
+    assert.ok(ics.includes("DTSTART;VALUE=DATE:20270105\r\n"));
+    assert.ok(ics.includes("https://comediantracker.com/?comedian=ricky-gervais"));
+    assert.equal(comedianTourIcs(theo, shows, opts.today), null);
+  });
 });
 
 describe("notFoundHtml", () => {

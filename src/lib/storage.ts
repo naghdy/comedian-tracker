@@ -3,6 +3,7 @@ import type { Comedian, Show, StoredState } from "../types";
 import { todayISO } from "./filters";
 import { mergeShows } from "./lookupShows";
 import { namesMatch } from "./names";
+import { safeHttpUrl } from "./safeUrl";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
 const KEY = "comedian-tracker:v24";
@@ -39,11 +40,25 @@ const STALE_TOUR_URLS = [
 const seed: StoredState = {
   comedians: SEED_COMEDIANS,
   shows: SEED_SHOWS,
+  savedShowIds: [],
   seenShowIds: SEED_SHOWS.map((show) => show.id),
 };
 
 function isSeedShow(show: Show) {
   return show.source !== "user" && show.source !== "lookup";
+}
+
+function sanitizeSavedIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const id of ids) {
+    if (typeof id === "string" && id && !seen.has(id)) {
+      seen.add(id);
+      clean.push(id);
+    }
+  }
+  return clean;
 }
 
 function matchRoster(state: StoredState, seedComedian: Comedian) {
@@ -54,14 +69,16 @@ function matchRoster(state: StoredState, seedComedian: Comedian) {
 }
 
 function pickTourUrl(existing: string | undefined, seedUrl: string | undefined) {
-  if (!existing) return seedUrl;
-  const normalized = existing.replace(/\/$/, "");
-  if (STALE_TOUR_URLS.includes(normalized)) return seedUrl;
-  return existing;
+  const safeExisting = safeHttpUrl(existing);
+  const safeSeed = safeHttpUrl(seedUrl);
+  if (!safeExisting) return safeSeed;
+  const normalized = safeExisting.replace(/\/$/, "");
+  if (STALE_TOUR_URLS.includes(normalized)) return safeSeed;
+  return safeExisting;
 }
 
 export function hydrateSeedShows(
-  state: StoredState,
+  state: Omit<StoredState, "savedShowIds"> & { savedShowIds?: string[] },
   today: string = todayISO(),
 ): StoredState {
   const priorIds = new Set<string>([
@@ -70,9 +87,10 @@ export function hydrateSeedShows(
   ]);
   let comedians = [...state.comedians];
   let shows = [...state.shows];
+  const savedShowIds = sanitizeSavedIds(state.savedShowIds);
 
   for (const seedComedian of seed.comedians) {
-    const existing = matchRoster({ comedians, shows }, seedComedian);
+    const existing = matchRoster({ comedians, shows, savedShowIds }, seedComedian);
     const seedRows = seed.shows.filter((show) => show.comedianId === seedComedian.id);
     if (!existing) {
       comedians = [...comedians, seedComedian];
@@ -117,6 +135,7 @@ export function hydrateSeedShows(
   return {
     comedians,
     shows,
+    savedShowIds,
     seenShowIds,
     lastVisitDate: today,
   };
@@ -169,7 +188,7 @@ export function reconcileVisit(
   return state;
 }
 
-function parseState(raw: string | null): StoredState | null {
+export function parseState(raw: string | null): StoredState | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<StoredState>;
@@ -177,8 +196,15 @@ function parseState(raw: string | null): StoredState | null {
       return null;
     }
     const next: StoredState = {
-      comedians: parsed.comedians,
-      shows: parsed.shows,
+      comedians: parsed.comedians.map((comedian) => ({
+        ...comedian,
+        tourUrl: safeHttpUrl(comedian?.tourUrl),
+      })),
+      shows: parsed.shows.map((show) => ({
+        ...show,
+        ticketUrl: safeHttpUrl(show?.ticketUrl),
+      })),
+      savedShowIds: sanitizeSavedIds(parsed.savedShowIds),
     };
     if (Array.isArray(parsed.seenShowIds)) {
       next.seenShowIds = parsed.seenShowIds.filter(

@@ -2,23 +2,42 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
+import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
+import { safeHttpUrl } from "../lib/safeUrl";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   show: Show;
   comedian?: Comedian;
   isNew?: boolean;
+  saved?: boolean;
+  onToggleSave?: (id: string) => void;
   onRemove?: (id: string) => void;
+  surface?: "agenda" | "trip_checker";
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** One night in the listings: who, the tour, where, when, and the ticket link. */
-export function ShowRow({ show, comedian, isNew, onRemove }: Props) {
+export function ShowRow({
+  show,
+  comedian,
+  isNew,
+  saved = false,
+  onToggleSave,
+  onRemove,
+  surface = "agenda",
+}: Props) {
   const name = comedian?.name ?? "Unknown";
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
+  const ticketHref = safeHttpUrl(show.ticketUrl);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
+
+  function handleCalendar() {
+    downloadIcs(showIcsFilename(show, comedian), formatShowIcs(show, comedian));
+  }
 
   return (
     <m.li
@@ -39,17 +58,50 @@ export function ShowRow({ show, comedian, isNew, onRemove }: Props) {
       </p>
       <p className="row-time">{time ?? <span className="row-tba">Time TBA</span>}</p>
       <p className="row-actions">
-        {show.ticketUrl ? (
-          <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
-            Tickets
-            <span className="visually-hidden">
-              {" "}
-              for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
-            </span>
-          </a>
-        ) : (
-          <span className="no-tickets">No link yet</span>
-        )}
+        <span className="row-actions-primary">
+          {onToggleSave ? (
+            <button
+              type="button"
+              className={`row-action row-save${saved ? " is-saved" : ""}`}
+              onClick={() => onToggleSave(show.id)}
+              aria-pressed={saved}
+              aria-label={`${saved ? "Remove" : "Save"} ${name} at ${show.venue}, ${formatShowDate(show.date)} ${saved ? "from" : "to"} saved nights`}
+            >
+              {saved ? "Saved" : "Save"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="row-action"
+            onClick={handleCalendar}
+            aria-label={`Download calendar event for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
+          >
+            Calendar
+          </button>
+          {ticketHref ? (
+            <a
+              className="tickets"
+              href={ticketHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackEvent("ticket_click", {
+                  surface,
+                  comedian_id: show.comedianId,
+                  city: show.city,
+                })
+              }
+            >
+              Tickets
+              <span className="visually-hidden">
+                {" "}
+                for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
+              </span>
+            </a>
+          ) : (
+            <span className="no-tickets">No link yet</span>
+          )}
+        </span>
         {removable ? (
           <button
             type="button"

@@ -5,6 +5,7 @@
 import type { Comedian, Show } from "../types";
 import { addDays, formatTime, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
+import { safeHttpUrl } from "./safeUrl";
 
 export const CANONICAL_HOST = "comediantracker.com";
 export const SITE_URL = `https://${CANONICAL_HOST}`;
@@ -225,14 +226,15 @@ export function calendarIcs(opts: FeedOptions): string {
     const location = show.venue ? `${show.venue}, ${place}` : place;
     const summary = `${showHeading(comedian, show)} — ${place}`;
     const pageUrl = `${SITE_URL}/comedians/${encodeURIComponent(show.comedianId)}/`;
-    const eventUrl = show.ticketUrl || pageUrl;
+    const ticketHref = safeHttpUrl(show.ticketUrl);
+    const eventUrl = ticketHref || pageUrl;
     const formattedTime = formatTime(show.time);
 
     const descParts = [
       showHeading(comedian, show),
       `${show.venue}, ${place}`,
       formattedTime ? `Show time: ${formattedTime} (local)` : null,
-      show.ticketUrl ? `Tickets: ${show.ticketUrl}` : null,
+      ticketHref ? `Tickets: ${ticketHref}` : null,
       `Details: ${pageUrl}`,
     ].filter(Boolean);
 
@@ -281,13 +283,14 @@ export function atomFeedXml(opts: FeedOptions): string {
       const time = formatTime(show.time);
       const heading = showHeading(comedian, show);
       const entryId = `${SITE_URL}/comedians/${encodeURIComponent(show.comedianId)}/#show-${encodeURIComponent(show.id)}`;
+      const ticketHref = safeHttpUrl(show.ticketUrl);
       const linkHref =
-        show.ticketUrl || `${SITE_URL}/comedians/${encodeURIComponent(show.comedianId)}/`;
+        ticketHref || `${SITE_URL}/comedians/${encodeURIComponent(show.comedianId)}/`;
       const entryTitle = `${heading} — ${place} (${show.date})`;
       const summary = [
         `${show.date}${time ? ` at ${time}` : ""}`,
         `${show.venue}, ${place}`,
-        show.ticketUrl ? `Tickets available.` : null,
+        ticketHref ? `Tickets available.` : null,
       ]
         .filter(Boolean)
         .join(" · ");

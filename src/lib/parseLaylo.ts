@@ -109,17 +109,141 @@ function coords(location: Record<string, unknown>) {
   return { lat, lng };
 }
 
-function regionCode(stateName: string) {
-  const map: Record<string, string> = {
-    alabama: "AL",
-    indiana: "IN",
-    "new jersey": "NJ",
-    "new york": "NY",
-    "north carolina": "NC",
-    ohio: "OH",
-    texas: "TX",
-  };
-  return map[stateName.toLowerCase()] || stateName;
+export const US_STATE_CODES: Record<string, string> = {
+  alabama: "AL",
+  alaska: "AK",
+  arizona: "AZ",
+  arkansas: "AR",
+  california: "CA",
+  colorado: "CO",
+  connecticut: "CT",
+  delaware: "DE",
+  "district of columbia": "DC",
+  florida: "FL",
+  georgia: "GA",
+  hawaii: "HI",
+  idaho: "ID",
+  illinois: "IL",
+  indiana: "IN",
+  iowa: "IA",
+  kansas: "KS",
+  kentucky: "KY",
+  louisiana: "LA",
+  maine: "ME",
+  maryland: "MD",
+  massachusetts: "MA",
+  michigan: "MI",
+  minnesota: "MN",
+  mississippi: "MS",
+  missouri: "MO",
+  montana: "MT",
+  nebraska: "NE",
+  nevada: "NV",
+  "new hampshire": "NH",
+  "new jersey": "NJ",
+  "new mexico": "NM",
+  "new york": "NY",
+  "north carolina": "NC",
+  "north dakota": "ND",
+  ohio: "OH",
+  oklahoma: "OK",
+  oregon: "OR",
+  pennsylvania: "PA",
+  "rhode island": "RI",
+  "south carolina": "SC",
+  "south dakota": "SD",
+  tennessee: "TN",
+  texas: "TX",
+  utah: "UT",
+  vermont: "VT",
+  virginia: "VA",
+  washington: "WA",
+  "west virginia": "WV",
+  wisconsin: "WI",
+  wyoming: "WY",
+};
+
+export function regionCode(stateName: string) {
+  return US_STATE_CODES[stateName.trim().toLowerCase()] || stateName;
+}
+
+export type MergeableShow = {
+  id: string;
+  comedianId: string;
+  title?: string;
+  venue?: string;
+  city: string;
+  region?: string;
+  country?: string;
+  date: string;
+  time?: string;
+  ticketUrl?: string;
+  notes?: string;
+  sample?: boolean;
+  source?: string;
+};
+
+function normalizeCityKey(city: string) {
+  return city
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function layloMatchKey(show: Pick<MergeableShow, "comedianId" | "date" | "city">) {
+  return `${show.comedianId}|${show.date}|${normalizeCityKey(show.city)}`;
+}
+
+/**
+ * Merge incoming Laylo rows against existing rows by comedianId, date, and
+ * normalized city, preserving curated `id`, `time`, and `notes` when omitted.
+ */
+export function mergeLayloShows<T extends MergeableShow>(existing: T[], incoming: T[]): T[] {
+  const byKey = new Map<string, T>();
+  for (const show of existing) {
+    const key = layloMatchKey(show);
+    if (!byKey.has(key)) byKey.set(key, show);
+  }
+  return incoming.map((show) => {
+    const prev = byKey.get(layloMatchKey(show));
+    if (!prev) return show;
+    const {
+      id: incomingId,
+      comedianId,
+      title,
+      venue,
+      city,
+      region,
+      country,
+      date,
+      time: incomingTime,
+      ticketUrl,
+      notes: incomingNotes,
+      sample,
+      source,
+      ...rest
+    } = show;
+    const id = prev.id || incomingId;
+    const time = incomingTime || prev.time;
+    const notes = incomingNotes || prev.notes;
+    return {
+      id,
+      comedianId,
+      ...(title !== undefined ? { title } : {}),
+      ...(venue !== undefined ? { venue } : {}),
+      city,
+      ...(region !== undefined ? { region } : {}),
+      ...(country !== undefined ? { country } : {}),
+      date,
+      ...(time !== undefined ? { time } : {}),
+      ...(ticketUrl !== undefined ? { ticketUrl } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+      ...(sample !== undefined ? { sample } : {}),
+      ...(source !== undefined ? { source } : {}),
+      ...rest,
+    } as T;
+  });
 }
 
 function cityName(location: Record<string, unknown>) {

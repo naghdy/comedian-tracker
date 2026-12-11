@@ -10,8 +10,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -24,9 +22,16 @@ jobs:
   build:
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      build_date: ${{ steps.meta.outputs.today }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Record UTC build date
+        id: meta
+        run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -39,6 +44,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
+          SEO_TODAY: ${{ steps.meta.outputs.today }}
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
           VITE_TICKETMASTER_API_KEY: ${{ secrets.VITE_TICKETMASTER_API_KEY }}
           VITE_SEATGEEK_CLIENT_ID: ${{ secrets.VITE_SEATGEEK_CLIENT_ID }}
@@ -54,6 +60,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -61,3 +70,58 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Verify live site
+        run: npm run verify-live -- --retries 5 --report-file verify-report.json
+        env:
+          SEO_TODAY: ${{ needs.build.outputs.build_date }}
+      - name: Upload failure report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report
+          path: verify-report.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  notify-failure:
+    needs: verify-live
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Download failure report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: verify-report
+      - name: Open or update monitoring issue
+        run: npx tsx scripts/report-monitoring-issue.ts --report-file verify-report.json --workflow "Deploy GitHub Pages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

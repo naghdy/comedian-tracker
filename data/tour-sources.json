@@ -1,0 +1,328 @@
+{
+  "comedians": [
+    {
+      "comedianId": "ricky-gervais",
+      "seedFile": "data/shows.json",
+      "idPrefix": "rg",
+      "sources": [
+        {
+          "type": "ticketmaster",
+          "keyword": "Ricky Gervais",
+          "attractionId": "K8vZ9175M60",
+          "mode": "merge"
+        },
+        {
+          "type": "seatgeek",
+          "query": "Ricky Gervais",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "dave-chappelle",
+      "seedFile": "data/shows.json",
+      "idPrefix": "dc",
+      "sources": [
+        {
+          "type": "ticketmaster",
+          "keyword": "Dave Chappelle",
+          "attractionId": "K8vZ9171rcf",
+          "mode": "merge"
+        },
+        {
+          "type": "seatgeek",
+          "query": "Dave Chappelle",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "andrew-schulz",
+      "seedFile": "data/shows.json",
+      "idPrefix": "as",
+      "sources": [
+        {
+          "type": "laylo",
+          "name": "Andrew Schulz",
+          "dropId": "1e3551fe-33d5-4a86-8364-3edb80ccdd62",
+          "url": "https://d21i0hc4hl3bvt.cloudfront.net/drops/1e3551fe-33d5-4a86-8364-3edb80ccdd62.json",
+          "mode": "replace"
+        },
+        {
+          "type": "venue-pages",
+          "mode": "merge",
+          "pages": [
+            {
+              "url": "https://newbrunswick.stressfactory.com/events/142216",
+              "title": "Andrew Schulz",
+              "venue": "Stress Factory",
+              "city": "New Brunswick",
+              "region": "NJ",
+              "country": "US"
+            },
+            {
+              "url": "https://improvtx.com/houston/comic/andrew+schulz/",
+              "title": "Andrew Schulz",
+              "venue": "Houston Improv",
+              "city": "Houston",
+              "region": "TX",
+              "country": "US"
+            },
+            {
+              "url": "https://levitylive.com/nyack/comic/andrew+schulz/",
+              "title": "Andrew Schulz",
+              "venue": "Levity Live",
+              "city": "West Nyack",
+              "region": "NY",
+              "country": "US"
+            },
+            {
+              "url": "https://indianapolis.heliumcomedy.com/events/142211",
+              "title": "Andrew Schulz",
+              "venue": "Helium Comedy Club",
+              "city": "Indianapolis",
+              "region": "IN",
+              "country": "US"
+            },
+            {
+              "url": "https://www.stardome.com/events/142204",
+              "title": "Andrew Schulz",
+              "venue": "Stardome Comedy Club",
+              "city": "Birmingham, AL",
+              "region": "AL",
+              "country": "US"
+            },
+            {
+              "url": "https://hilarities.com/events/142270",
+              "title": "Andrew Schulz",
+              "venue": "Hilarities",
+              "city": "Cleveland",
+              "region": "OH",
+              "country": "US"
+            },
+            {
+              "url": "https://www.goodnightscomedy.com/events/142206",
+              "title": "Andrew Schulz",
+              "venue": "Goodnights Comedy Club",
+              "city": "Raleigh",
+              "region": "NC",
+              "country": "US"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "comedianId": "mark-gagnon",
+      "seedFile": "data/shows.json",
+      "idPrefix": "mg",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://markgagnonlive.com/",
+          "extractor": "mark-gagnon",
+          "title": "Mark Gagnon",
+          "country": "US",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "jeff-arcuri",
+      "seedFile": "data/jeff-arcuri-shows.json",
+      "idPrefix": "ja",
+      "sources": [
+        {
+          "type": "seated",
+          "artistId": "ca51f2fa-2a2d-4864-ab5c-857e4d1536cc",
+          "url": "https://cdn.seated.com/api/tour/ca51f2fa-2a2d-4864-ab5c-857e4d1536cc?include=tour-events",
+          "title": "Jeff Arcuri",
+          "titleByYear": {
+            "2026": "Jeff Arcuri: Fresh Cut",
+            "2027": "Jeff Arcuri: The Road Trip Tour"
+          },
+          "mode": "merge"
+        },
+        {
+          "type": "venue-pages",
+          "mode": "merge",
+          "pages": [
+            {
+              "url": "https://www.summitcitycomedy.com/events/134902",
+              "title": "Jeff Arcuri: Fresh Cut",
+              "venue": "Summit City Comedy Club",
+              "city": "Fort Wayne",
+              "region": "IN",
+              "country": "US"
+            },
+            {
+              "url": "https://improv.com/brea/comic/jeff+arcuri/",
+              "title": "Jeff Arcuri: Fresh Cut",
+              "venue": "Brea Improv",
+              "city": "Brea",
+              "region": "CA",
+              "country": "US"
+            },
+            {
+              "url": "https://www.improvftl.com/events/134911",
+              "title": "Jeff Arcuri: Fresh Cut",
+              "venue": "Fort Lauderdale Improv",
+              "city": "Dania Beach",
+              "region": "FL",
+              "country": "US"
+            }
+          ]
+        },
+        {
+          "type": "ticketmaster",
+          "keyword": "Jeff Arcuri",
+          "attractionId": "K8vZ9179td0",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "chris-delia",
+      "seedFile": "data/chris-delia-shows.json",
+      "idPrefix": "cd",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://www.chrisdelia.com/",
+          "extractor": "chris-delia",
+          "title": "Chris D'Elia",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "mo-amer",
+      "seedFile": "data/mo-amer-shows.json",
+      "idPrefix": "ma",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://moamer.com/shows/",
+          "extractor": "mo-amer",
+          "title": "Mo Amer",
+          "requiresExplicitYear": true,
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "aaron-chen",
+      "seedFile": "data/aaron-chen-shows.json",
+      "idPrefix": "ac",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://www.aaronchencomedy.com/",
+          "extractor": "aaron-chen",
+          "title": "Aaron Chen: Technology",
+          "requiresExplicitYear": true,
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "jimmy-o-yang",
+      "seedFile": "data/jimmy-o-yang-shows.json",
+      "idPrefix": "jy",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://www.jimmycomedy.com/shows/",
+          "extractor": "jimmy-o-yang",
+          "title": "Jimmy O. Yang: Has No Friends Tour",
+          "requiresExplicitYear": true,
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "zarna-garg",
+      "seedFile": "data/zarna-garg-shows.json",
+      "idPrefix": "zg",
+      "sources": [
+        {
+          "type": "manual",
+          "url": "https://zarnagarg.com/tickets/",
+          "reason": "Bandsintown widget renders only in a browser; plain HTTP fetch sees no dates."
+        }
+      ]
+    },
+    {
+      "comedianId": "bobby-lee",
+      "seedFile": "data/shows.json",
+      "idPrefix": "bl",
+      "sources": [
+        {
+          "type": "ticketmaster",
+          "keyword": "Bobby Lee",
+          "attractionId": "K8vZ917uPQV",
+          "mode": "merge"
+        },
+        {
+          "type": "seatgeek",
+          "query": "Bobby Lee",
+          "mode": "merge"
+        },
+        {
+          "type": "manual",
+          "url": "https://bobbyleelive.com/",
+          "reason": "bobbyleelive.com refuses automated HTTP fetches; Live Nation/Ticketmaster listing is checked automatically."
+        }
+      ]
+    },
+    {
+      "comedianId": "andrew-santino",
+      "seedFile": "data/andrew-santino-shows.json",
+      "idPrefix": "sa",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://www.andrewsantino.com/",
+          "extractor": "andrew-santino",
+          "title": "Andrew Santino: The Red Rocket Tour",
+          "requiresExplicitYear": true,
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "theo-von",
+      "seedFile": "data/shows.json",
+      "idPrefix": "tv",
+      "sources": [
+        {
+          "type": "html",
+          "url": "https://www.theovon.com/tour",
+          "extractor": "theo-von",
+          "title": "Theo Von: Return of the Rat Tour",
+          "mode": "merge"
+        }
+      ]
+    },
+    {
+      "comedianId": "morgan-jay",
+      "seedFile": "data/morgan-jay-shows.json",
+      "idPrefix": "mj",
+      "sources": [
+        {
+          "type": "seated",
+          "artistId": "57b57446-a739-4159-b436-9cbf5a5f3b6f",
+          "url": "https://cdn.seated.com/api/tour/57b57446-a739-4159-b436-9cbf5a5f3b6f?include=tour-events",
+          "title": "Morgan Jay",
+          "timezoneOffsets": {
+            "America/Edmonton": -420
+          },
+          "cityOverrides": {
+            "River Cree Resort & Casino": "Edmonton"
+          },
+          "mode": "replace"
+        }
+      ]
+    }
+  ]
+}

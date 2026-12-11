@@ -11,11 +11,11 @@ Never invent a date. If the official page does not list it, leave it out.
 The curator names the person. The agent finds official dates, then:
 
 1. Add a roster row to `data/comedians.json` (`id`, `name`, `color`, `tourUrl`, `notes`, `aliases` when spellings differ). Sidebar order follows this array.
-2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
-3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
-4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v23`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
-5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there.
-6. `npm test` and `npm run build`.
+2. Add a declarative source entry to `data/tour-sources.json` mapping the comedian ID to their seed file, ID prefix, and typed source adapters (`laylo`, `seated`, `ticketmaster`, `seatgeek`, `html`, `venue-pages`, or `manual`).
+3. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
+4. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
+5. Bump the seed key in `src/lib/storage.ts` using `npm run bump-seed-key` (increments `KEY` and prepends the previous key to `LEGACY_KEYS`). A browser that already has the current key will not re-read the JSON until the key changes.
+6. Run `npm test` and `npm run build`.
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 
 Do not add roster UI for add, remove, refresh, or tour links.
@@ -33,7 +33,7 @@ npm run format-seed            # validates and writes canonical JSON
 npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
 ```
 
-`npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files against the roster (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`). It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
+`npm run refresh-tours` runs the modular Node adapter registry driven by `data/tour-sources.json` across Laylo, Seated, Ticketmaster, SeatGeek, static HTML tour pages, and club venue pages. It preserves stable IDs, existing start times, and curator notes, validates all seed files structurally (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`), and prints a per-comedian status report. Use `--dry-run` to preview without writing files. Run `npm run bump-seed-key` after seed JSON changes.
 
 `hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v23` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
@@ -122,13 +122,14 @@ Owner-only setup (once):
 3. Optional: link Search Console to the GA4 property (**Admin → Product links → Search Console links**) to see search queries in Analytics.
 4. After a deploy, check one comedian page in Google's Rich Results Test for event data.
 
-## Weekly digest
+## Weekly automated tour refresh
 
-An external assistant routine runs **Mondays at 08:57 Europe/Zurich**. It is not a workflow in this repo.
+**Weekly Tour Refresh** (`.github/workflows/refresh-tours.yml`) runs in GitHub Actions every **Monday at 07:57 UTC** (`cron: "57 7 * * 1"`) and can also be triggered manually via `workflow_dispatch`.
 
-It checks every comedian’s source of truth ([DATA.md](DATA.md)), diffs that list against the seed, notifies Nabil of new dates, and ships them: PR, merge, Pages. The same rules apply (no invented dates, bump the seed key, one row per night, remove a one-off only when the source drops it).
-
-`npm run refresh-tours` is a local helper for Laylo and club HTML. It is not that Monday routine.
+1. Runs `npm run refresh-tours` against all sources configured in `data/tour-sources.json` (with optional `VITE_TICKETMASTER_API_KEY` and `VITE_SEATGEEK_CLIENT_ID` Actions secrets; missing secrets degrade gracefully and are reported as skipped).
+2. Writes the per-comedian status report, skipped/manual sources (such as Zarna Garg's browser-only Bandsintown widget and `bobbyleelive.com`), and any ambiguous yearless rows to the GitHub Actions job summary.
+3. If any seed JSON file under `data/` changed, runs `npm run bump-seed-key` to increment `KEY` and preserve the prior key in `LEGACY_KEYS` in `src/lib/storage.ts`, verifies `npm test` and `npm run build`, and opens or updates a pull request on branch `automated/weekly-tour-refresh`.
+4. Pull requests that report unmapped cities in `data/cities.json` or adapter fetch errors are flagged as requiring curator review and must not be auto-merged until resolved.
 
 ## Troubleshooting
 

@@ -4,6 +4,8 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { getFocusableElements, getNextFocusTarget, restoreFocus } from "../lib/focus";
 import { knownCities } from "../lib/geo";
+import { safeHttpUrl } from "../lib/safeUrl";
+import { trackEvent } from "../lib/telemetry";
 
 type Props = {
   comedians: Comedian[];
@@ -14,6 +16,8 @@ type Props = {
 
 export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
   const [city, setCity] = useState("");
+  const [ticketUrl, setTicketUrl] = useState("");
+  const [ticketUrlError, setTicketUrlError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLSelectElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -90,6 +94,20 @@ export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
     const cityValue = String(data.get("city") ?? "").trim();
     const date = String(data.get("date") ?? "");
     if (!comedianId || !title || !venue || !cityValue || !date) return;
+    const rawTicketUrl = String(data.get("ticketUrl") ?? "").trim();
+    const safeTicketUrl = rawTicketUrl ? safeHttpUrl(rawTicketUrl) : undefined;
+    if (rawTicketUrl && !safeTicketUrl) {
+      setTicketUrlError("Ticket link must start with http:// or https://.");
+      return;
+    }
+    setTicketUrlError(null);
+    const isPinnedCity = cities.some(
+      (c) => c.toLowerCase() === cityValue.toLowerCase(),
+    );
+    trackEvent("user_show_saved", {
+      comedian_id: comedianId,
+      is_pinned_city: isPinnedCity,
+    });
     onSave({
       comedianId,
       title,
@@ -99,7 +117,7 @@ export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
       country: String(data.get("country") ?? "").trim() || undefined,
       date,
       time: String(data.get("time") ?? "").trim() || undefined,
-      ticketUrl: String(data.get("ticketUrl") ?? "").trim() || undefined,
+      ticketUrl: safeTicketUrl,
       source: "user",
     });
   }
@@ -198,8 +216,25 @@ export function ShowForm({ comedians, onClose, onSave, returnFocusTo }: Props) {
         </div>
         <label className="field">
           <span>Ticket link (optional)</span>
-          <input name="ticketUrl" type="url" placeholder="https://" />
+          <input
+            name="ticketUrl"
+            type="url"
+            pattern="[Hh][Tt][Tt][Pp][Ss]?://.*"
+            title="Enter a link starting with http:// or https://"
+            placeholder="https://"
+            value={ticketUrl}
+            onChange={(e) => {
+              setTicketUrl(e.target.value);
+              if (ticketUrlError) setTicketUrlError(null);
+            }}
+            aria-invalid={ticketUrlError ? true : undefined}
+          />
         </label>
+        {ticketUrlError ? (
+          <p className="hint" role="alert">
+            {ticketUrlError}
+          </p>
+        ) : null}
         <div className="form-actions">
           <button className="btn" type="submit">
             Save night

@@ -9,7 +9,10 @@ import type { Comedian, Show } from "../types";
 import { coordsForShow } from "../lib/geo";
 import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
+import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
+import { safeHttpUrl } from "../lib/safeUrl";
+import { setSessionTag, trackEvent } from "../lib/telemetry";
 import {
   registerGmAuthFailure,
   scheduleMapLoadTimeout,
@@ -19,6 +22,8 @@ type Props = {
   shows: Show[];
   comedians: Comedian[];
   theme: "dark" | "light";
+  savedIds: Set<string>;
+  onToggleSave: (id: string) => void;
 };
 
 type Plotted = {
@@ -119,6 +124,8 @@ function GoogleMapCanvas({
   shows,
   comedians,
   theme,
+  savedIds,
+  onToggleSave,
 }: Props & { apiKey: string }) {
   const { isLoaded, loadError } = useJsApiLoader({
     id: "comedian-tracker-maps",
@@ -161,7 +168,15 @@ function GoogleMapCanvas({
     map.setOptions(mapOptions(theme));
   }, [map, theme]);
 
-  if (loadError || authFailed || timedOut) {
+  const mapLoadFailed = Boolean(loadError || authFailed || timedOut);
+
+  useEffect(() => {
+    if (mapLoadFailed) {
+      trackEvent("map_load_error", { reason: "load_error" });
+    }
+  }, [mapLoadFailed]);
+
+  if (mapLoadFailed) {
     return (
       <MapFallback title="The map didn’t load">
         <p>Every night is still in the listings below.</p>
@@ -178,6 +193,7 @@ function GoogleMapCanvas({
   }
 
   const active = markers.find((m) => m.show.id === activeId);
+  const activeTicketHref = active ? safeHttpUrl(active.show.ticketUrl) : undefined;
 
   return (
     <GoogleMap
@@ -197,7 +213,14 @@ function GoogleMapCanvas({
             position={{ lat: marker.lat, lng: marker.lng }}
             icon={pinIcon(theme)}
             title={`${comedian?.name ?? "Unknown"}, ${marker.show.venue}`}
-            onClick={() => setActiveId(marker.show.id)}
+            onClick={() => {
+              setActiveId(marker.show.id);
+              trackEvent("map_pin_click", {
+                comedian_id: marker.show.comedianId,
+                city: marker.show.city,
+              });
+              setSessionTag("used_map_pin", true);
+            }}
           />
         );
       })}
@@ -216,13 +239,45 @@ function GoogleMapCanvas({
               {active.show.venue}, {cityAndRegion(active.show)}
             </p>
             <p>{formatShowDate(active.show.date, active.show.time)}</p>
-            {active.show.ticketUrl ? (
-              <p>
-                <a href={active.show.ticketUrl} target="_blank" rel="noreferrer">
+            <p className="popup-actions">
+              <button
+                type="button"
+                className={`popup-action${savedIds.has(active.show.id) ? " is-saved" : ""}`}
+                onClick={() => onToggleSave(active.show.id)}
+                aria-pressed={savedIds.has(active.show.id)}
+              >
+                {savedIds.has(active.show.id) ? "Saved" : "Save"}
+              </button>
+              <button
+                type="button"
+                className="popup-action"
+                onClick={() => {
+                  const comedian = byId[active.show.comedianId];
+                  downloadIcs(
+                    showIcsFilename(active.show, comedian),
+                    formatShowIcs(active.show, comedian),
+                  );
+                }}
+              >
+                Calendar
+              </button>
+              {activeTicketHref ? (
+                <a
+                  href={activeTicketHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("ticket_click", {
+                      surface: "map_popup",
+                      comedian_id: active.show.comedianId,
+                      city: active.show.city,
+                    })
+                  }
+                >
                   Tickets
                 </a>
-              </p>
-            ) : null}
+              ) : null}
+            </p>
           </div>
         </InfoWindow>
       ) : null}
@@ -230,8 +285,14 @@ function GoogleMapCanvas({
   );
 }
 
-export function ShowMap({ shows, comedians, theme }: Props) {
+export function ShowMap({ shows, comedians, theme, savedIds, onToggleSave }: Props) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim() ?? "";
+
+  useEffect(() => {
+    if (!apiKey) {
+      trackEvent("map_load_error", { reason: "missing_api_key" });
+    }
+  }, [apiKey]);
   const plotted = plotShows(shows);
   const missing = shows.length - plotted.length;
   const cities = new Set(plotted.map((p) => p.show.city.toLowerCase())).size;
@@ -244,6 +305,8 @@ export function ShowMap({ shows, comedians, theme }: Props) {
           shows={shows}
           comedians={comedians}
           theme={theme}
+          savedIds={savedIds}
+          onToggleSave={onToggleSave}
         />
       ) : (
         // Setup steps for the key live in docs/OPERATIONS.md, not on the page.

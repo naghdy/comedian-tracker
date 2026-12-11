@@ -20,6 +20,7 @@ import { parseLayloDrop } from "../src/lib/parseLaylo.ts";
 import { parseSeatedTour } from "../src/lib/parseSeated.ts";
 import { parseVenueNights } from "../src/lib/parseVenueHtml.ts";
 import { extractTourHtml } from "../src/lib/parseHtmlSources.ts";
+import { safeHttpUrl } from "../src/lib/safeUrl.ts";
 import {
   collapseByNight,
   lookupSeatgeek,
@@ -137,7 +138,7 @@ const layloAdapter: AdapterFn<LayloSourceEntry> = async (source, ctx) => {
       region: night.region,
       country: night.country,
       date: night.date,
-      ticketUrl: night.ticketUrl,
+      ticketUrl: safeHttpUrl(night.ticketUrl),
       source: "listed",
     }));
     return {
@@ -182,7 +183,7 @@ const seatedAdapter: AdapterFn<SeatedSourceEntry> = async (source, ctx) => {
       country: night.country,
       date: night.date,
       time: night.time,
-      ticketUrl: night.ticketUrl,
+      ticketUrl: safeHttpUrl(night.ticketUrl),
       source: "listed",
     }));
     return {
@@ -319,7 +320,7 @@ const htmlAdapter: AdapterFn<HtmlSourceEntry> = async (source, ctx) => {
       country: night.country,
       date: night.date,
       time: night.time,
-      ticketUrl: night.ticketUrl || source.url,
+      ticketUrl: safeHttpUrl(night.ticketUrl || source.url),
       source: "listed",
     }));
     return {
@@ -385,7 +386,7 @@ const venuePagesAdapter: AdapterFn<VenuePagesSourceEntry> = async (source, ctx) 
           country: page.country,
           date: night.date,
           time: night.time,
-          ticketUrl: page.url,
+          ticketUrl: safeHttpUrl(page.url),
           source: "listed",
         });
       }

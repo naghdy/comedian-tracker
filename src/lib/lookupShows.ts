@@ -4,6 +4,7 @@ import { namesMatch, normalizePersonName } from "./names";
 import { seedListedShows } from "./listedCalendar";
 import { parseLayloDrop } from "./parseLaylo";
 import { getLayloDrops } from "./tourSources";
+import { safeHttpUrl } from "./safeUrl";
 
 export type LookupStatus = "ok" | "no-key" | "empty" | "error";
 
@@ -230,7 +231,7 @@ async function ticketmasterAttractionId(query: LookupQuery) {
   return (exact ?? matches[0])?.id || "";
 }
 
-function tmEventToShow(query: LookupQuery, event: Json): Show | null {
+export function tmEventToShow(query: LookupQuery, event: Json): Show | null {
   const dates = asRecord(event.dates);
   const start = asRecord(dates?.start);
   const status = str(asRecord(dates?.status)?.code);
@@ -269,7 +270,7 @@ function tmEventToShow(query: LookupQuery, event: Json): Show | null {
     country: country || undefined,
     date,
     time,
-    ticketUrl: str(event.url) || undefined,
+    ticketUrl: safeHttpUrl(str(event.url)),
     source: "lookup",
     lat,
     lng,
@@ -311,7 +312,7 @@ export async function lookupTicketmaster(
   );
 }
 
-function seatgeekEventToShow(query: LookupQuery, event: Json): Show | null {
+export function seatgeekEventToShow(query: LookupQuery, event: Json): Show | null {
   const performers = asArray(event.performers);
   const performerNames = performers.map((item) => nestedName(item)).filter(Boolean);
   const title = str(event.title) || str(event.short_title);
@@ -339,7 +340,7 @@ function seatgeekEventToShow(query: LookupQuery, event: Json): Show | null {
     country: str(venue.country) || undefined,
     date,
     time,
-    ticketUrl: str(event.url) || undefined,
+    ticketUrl: safeHttpUrl(str(event.url)),
     source: "lookup",
     lat: parseCoord(loc?.lat),
     lng: parseCoord(loc?.lon),
@@ -383,7 +384,7 @@ async function lookupLaylo(query: LookupQuery): Promise<Show[]> {
         region: night.region,
         country: night.country,
         date: night.date,
-        ticketUrl: night.ticketUrl,
+        ticketUrl: safeHttpUrl(night.ticketUrl),
         source: "lookup",
         lat: night.lat,
         lng: night.lng,

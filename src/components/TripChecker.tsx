@@ -5,7 +5,9 @@ import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
-import { inDateRange } from "../lib/filters";
+import { inDateRange, slugify, tripMatches } from "../lib/filters";
+import { downloadIcs, formatShowsIcs } from "../lib/calendar";
+import { setSessionTag, trackEvent, tripWindowDays } from "../lib/telemetry";
 import { CityCombobox } from "./CityCombobox";
 import { ShowRow } from "./ShowRow";
 
@@ -19,6 +21,10 @@ type Props = {
   onSearch: (trip: TripQuery) => void;
   onClear: () => void;
   active: TripQuery | null;
+  savedIds: Set<string>;
+  onToggleSave: (id: string) => void;
+  copied: boolean;
+  onCopyLink: () => void;
 };
 
 export function TripChecker({
@@ -30,6 +36,10 @@ export function TripChecker({
   onSearch,
   onClear,
   active,
+  savedIds,
+  onToggleSave,
+  copied,
+  onCopyLink,
 }: Props) {
   const subLinks = subscriptionLinks(selectedComedian);
   const [city, setCity] = useState(() => active?.city ?? "");
@@ -57,7 +67,20 @@ export function TripChecker({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!city.trim() || !start || !end) return;
-    onSearch({ city: city.trim(), start: from, end: to });
+    const query: TripQuery = { city: city.trim(), start: from, end: to };
+    const resultCount = tripMatches(pool, query).length;
+    const isZeroResult = resultCount === 0;
+    trackEvent("trip_search", {
+      city: query.city,
+      window_days: tripWindowDays(query.start, query.end),
+      result_count: resultCount,
+      is_zero_result: isZeroResult,
+    });
+    setSessionTag("used_trip_checker", true);
+    if (isZeroResult) {
+      setSessionTag("has_zero_result_search", true);
+    }
+    onSearch(query);
   }
 
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
@@ -106,9 +129,19 @@ export function TripChecker({
             Check
           </button>
           {active ? (
-            <button className="btn btn-quiet" type="button" onClick={onClear}>
-              Clear
-            </button>
+            <>
+              <button className="btn btn-quiet" type="button" onClick={onClear}>
+                Clear
+              </button>
+              <button
+                className="text-btn trip-copy"
+                type="button"
+                onClick={onCopyLink}
+                aria-live="polite"
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </>
           ) : null}
         </div>
       </form>
@@ -124,11 +157,28 @@ export function TripChecker({
             transition={{ duration: 0.22 }}
             aria-live="polite"
           >
-            <h3 className="trip-headline">
-              {matches.length === 0
-                ? `Nobody on the list is in ${cityName}, ${range}. Try a few days either side.`
-                : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
-            </h3>
+            <div className="trip-results-head">
+              <h3 className="trip-headline">
+                {matches.length === 0
+                  ? `Nobody on the list is in ${cityName}, ${range}. Try a few days either side.`
+                  : `${matches.length} ${matches.length === 1 ? "night" : "nights"} in ${cityName}, ${range}`}
+              </h3>
+              {matches.length > 0 ? (
+                <button
+                  type="button"
+                  className="text-btn accent-btn"
+                  onClick={() => {
+                    const slug = slugify(cityName) || "trip";
+                    const ics = formatShowsIcs(matches, byId, {
+                      calName: `${cityName} Comedy Trip`,
+                    });
+                    downloadIcs(`comedian-tracker-trip-${slug}.ics`, ics);
+                  }}
+                >
+                  Export trip (.ics)
+                </button>
+              ) : null}
+            </div>
             {matches.length === 0 ? (
               <p className="empty-subscribe">
                 Get weekly updates when new dates are added:{" "}
@@ -153,7 +203,14 @@ export function TripChecker({
                   </p>
                   <ol className="rows">
                     {day.shows.map((show) => (
-                      <ShowRow key={show.id} show={show} comedian={byId[show.comedianId]} />
+                      <ShowRow
+                        key={show.id}
+                        show={show}
+                        comedian={byId[show.comedianId]}
+                        saved={savedIds.has(show.id)}
+                        onToggleSave={onToggleSave}
+                        surface="trip_checker"
+                      />
                     ))}
                   </ol>
                 </div>

@@ -69,13 +69,13 @@ Stable key: `comedian-tracker:state` (`STORAGE_KEY` in `src/lib/storage.ts`), st
 
 `SEED_HASH` (`src/lib/seedData.ts`) is a deterministic 64-bit FNV-1a hex digest computed from `SEED_COMEDIANS` and `SEED_SHOWS`. Any edit to the bundled seed JSON changes `SEED_HASH` automatically at build time.
 
-One-time legacy migration list (`LEGACY_KEYS`, newest first) covers historical versioned keys `v23` down to `v4`.
+One-time legacy migration list (`LEGACY_KEYS`, newest first) covers historical versioned keys `v24` down to `v4`.
 
 `load()`:
 
-1. If `comedian-tracker:state` parses as `{ comedians, shows, seedHash }` and `seedHash === SEED_HASH`, return the stored state as-is. Visitor edits (added personal shows or removed listed nights) stay intact across reloads until the bundled seed changes.
+1. If `comedian-tracker:state` parses as `{ comedians, shows, seedHash }` and `seedHash === SEED_HASH`, reconcile visit tracking (`reconcileVisit`) and return the stored state. Visitor edits (added personal shows, saved watchlist IDs, or removed listed nights) stay intact across reloads until the bundled seed changes.
 2. If `comedian-tracker:state` parses with a missing or mismatched `seedHash`, run `hydrateSeedShows` on it, persist the refreshed state with the current `SEED_HASH` under `comedian-tracker:state`, and return it.
-3. Otherwise walk `LEGACY_KEYS` (`v23` down to `v4`). On the first snapshot that parses, run `hydrateSeedShows`, persist the result with `SEED_HASH` under `comedian-tracker:state`, and return it.
+3. Otherwise walk `LEGACY_KEYS` (`v24` down to `v4`). On the first snapshot that parses, run `hydrateSeedShows`, persist the result with `SEED_HASH` under `comedian-tracker:state`, and return it.
 4. Otherwise return a fresh clone of the bundled seed.
 
 `useTrackerState` writes `{ comedians, shows, seedHash: SEED_HASH }` to `comedian-tracker:state` on every change. All `localStorage` reads and writes are wrapped in `try`/`catch` so private browsing continues working from the bundled seed.

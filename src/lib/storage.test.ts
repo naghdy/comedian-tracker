@@ -8,11 +8,15 @@ import {
   SEED_SHOWS,
 } from "./seedData";
 import {
+  advanceSeenShows,
   hydrateJeffSeed,
   hydrateSeedShows,
   LEGACY_KEYS,
   load,
+  newSeedShowIds,
+  parseState,
   pruneLegacyKeys,
+  reconcileVisit,
   resetSeed,
   STORAGE_KEY,
   writeKey,
@@ -228,6 +232,7 @@ describe("hydrateSeedShows", () => {
         },
       ],
       shows: [staleListedShow, userShow, lookupShow],
+      savedShowIds: [],
     };
 
     const next = hydrateSeedShows(incoming);
@@ -284,6 +289,7 @@ describe("hydrateSeedShows", () => {
           source: "user",
         },
       ],
+      savedShowIds: [],
     };
 
     const next = hydrateSeedShows(incoming);
@@ -322,12 +328,12 @@ describe("load() and resetSeed()", () => {
     }
   });
 
-  it("covers comedian-tracker:v23 down to comedian-tracker:v4 in LEGACY_KEYS", () => {
+  it("covers comedian-tracker:v24 down to comedian-tracker:v4 in LEGACY_KEYS", () => {
     assert.equal(STORAGE_KEY, "comedian-tracker:state");
-    assert.equal(LEGACY_KEYS[0], "comedian-tracker:v23");
+    assert.equal(LEGACY_KEYS[0], "comedian-tracker:v24");
     assert.equal(LEGACY_KEYS[LEGACY_KEYS.length - 1], "comedian-tracker:v4");
-    assert.equal(LEGACY_KEYS.length, 20);
-    for (let version = 23; version >= 4; version -= 1) {
+    assert.equal(LEGACY_KEYS.length, 21);
+    for (let version = 24; version >= 4; version -= 1) {
       assert.equal(
         LEGACY_KEYS.includes(`comedian-tracker:v${version}` as (typeof LEGACY_KEYS)[number]),
         true,
@@ -448,8 +454,9 @@ describe("load() and resetSeed()", () => {
     assert.equal(loaded.shows.length, SEED_SHOWS.length);
   });
 
-  it("migrates legacy snapshots from v23, v22, and v4 to the stable key preserving user and lookup rows", () => {
+  it("migrates legacy snapshots from v24, v23, v22, and v4 to the stable key preserving user and lookup rows", () => {
     for (const legacyKey of [
+      "comedian-tracker:v24",
       "comedian-tracker:v23",
       "comedian-tracker:v22",
       "comedian-tracker:v4",
@@ -579,6 +586,218 @@ describe("load() and resetSeed()", () => {
     assert.equal(persisted.seedHash, SEED_HASH);
     assert.equal(persisted.shows.length, SEED_SHOWS.length);
     assert.equal(localStorage.getItem(THEME_KEY), "light");
+  });
+});
+
+describe("visit tracking and seed diffing", () => {
+  const DEC_7_ADDED = [
+    "rg-2027-05-11-manchester",
+    "rg-2027-10-21-london",
+    "rg-2027-10-22-london",
+    "rg-2027-10-23-london",
+    "ma-2027-03-25-raleigh",
+    "ma-2027-03-26-raleigh",
+    "ma-2027-03-27-raleigh",
+    "sa-2027-04-02-boston",
+    "sa-2027-04-03-washington",
+    "sa-2027-05-21-grand-prairie",
+    "sa-2027-05-22-sugar-land",
+    "sa-2027-06-04-atlanta",
+    "sa-2027-06-05-denver",
+    "sa-2027-06-18-bend",
+    "sa-2027-06-19-seattle",
+  ];
+
+  it("diffs newly added upcoming seed shows when migrating from a legacy snapshot", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: SEED_COMEDIANS,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+      savedShowIds: [],
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    const detected = newSeedShowIds(hydrated, "2026-12-10");
+
+    assert.equal(detected.length, 15);
+    assert.deepEqual([...detected].sort(), [...DEC_7_ADDED].sort());
+    assert.equal(hydrated.lastVisitDate, "2026-12-10");
+  });
+
+  it("excludes past shows and user-added shows from newSeedShowIds", () => {
+    const legacy: StoredState = {
+      comedians: SEED_COMEDIANS,
+      shows: [
+        ...SEED_SHOWS.filter((show) => show.id !== "rg-2026-09-09-cambridge"),
+        {
+          id: "user-custom-night",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri",
+          venue: "Local Club",
+          city: "Austin",
+          date: "2027-08-01",
+          source: "user",
+        },
+      ],
+      savedShowIds: [],
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    assert.deepEqual(newSeedShowIds(hydrated, "2026-12-10"), []);
+  });
+
+  it("preserves unseen shows on same-day reload and advances seenShowIds on a later day", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: SEED_COMEDIANS,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+      savedShowIds: [],
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    const sameDay = reconcileVisit(hydrated, "2026-12-10");
+    assert.equal(newSeedShowIds(sameDay, "2026-12-10").length, 15);
+
+    const nextDay = reconcileVisit(hydrated, "2026-12-11");
+    assert.deepEqual(newSeedShowIds(nextDay, "2026-12-11"), []);
+    assert.equal(nextDay.lastVisitDate, "2026-12-11");
+  });
+
+  it("clears new shows immediately when advanceSeenShows is called", () => {
+    const addedSet = new Set(DEC_7_ADDED);
+    const legacy: StoredState = {
+      comedians: SEED_COMEDIANS,
+      shows: SEED_SHOWS.filter((show) => !addedSet.has(show.id)),
+      savedShowIds: [],
+    };
+
+    const hydrated = hydrateSeedShows(legacy, "2026-12-10");
+    assert.equal(newSeedShowIds(hydrated, "2026-12-10").length, 15);
+
+    const marked = advanceSeenShows(hydrated, "2026-12-10");
+    assert.deepEqual(newSeedShowIds(marked, "2026-12-10"), []);
+    assert.equal(marked.seenShowIds?.length, marked.shows.length);
+  });
+});
+
+describe("savedShowIds persistence", () => {
+  it("preserves savedShowIds across hydrateSeedShows without pruning", () => {
+    const incoming: StoredState = {
+      comedians: [
+        {
+          id: "jeff-arcuri",
+          name: "Jeff Arcuri",
+          color: "#fff",
+        },
+      ],
+      shows: [
+        {
+          id: "user-austin",
+          comedianId: "jeff-arcuri",
+          title: "Jeff Arcuri",
+          venue: "Local Club",
+          city: "Austin",
+          date: "2026-12-01",
+          source: "user",
+        },
+      ],
+      savedShowIds: ["ja-2026-12-17-denver", "user-austin", "ja-2026-12-17-denver", "past-show-id"],
+    };
+    const next = hydrateSeedShows(incoming);
+    assert.deepEqual(next.savedShowIds, [
+      "ja-2026-12-17-denver",
+      "user-austin",
+      "past-show-id",
+    ]);
+  });
+
+  it("defaults missing savedShowIds to an empty array when migrating legacy storage", () => {
+    const legacyJson = JSON.stringify({ comedians: [], shows: [] });
+    const parsed = parseState(legacyJson);
+    assert.ok(parsed);
+    assert.deepEqual(parsed.savedShowIds, []);
+
+    const hydrated = hydrateSeedShows({ comedians: [], shows: [] });
+    assert.deepEqual(hydrated.savedShowIds, []);
+  });
+
+  it("sanitizes savedShowIds in parseState", () => {
+    const raw = JSON.stringify({
+      comedians: [],
+      shows: [],
+      savedShowIds: ["a", "b", "a", 123, "", null],
+    });
+    const parsed = parseState(raw);
+    assert.ok(parsed);
+    assert.deepEqual(parsed.savedShowIds, ["a", "b"]);
+  });
+});
+
+describe("parseState URL allowlist", () => {
+  it("strips non-HTTP tourUrl and ticketUrl while keeping valid http and https links", () => {
+    const raw = JSON.stringify({
+      comedians: [
+        { id: "bad-js", name: "Bad JS", color: "#fff", tourUrl: "javascript:/*inert-marker*/void(0)" },
+        { id: "bad-data", name: "Bad Data", color: "#fff", tourUrl: "data:text/plain,inert-marker" },
+        { id: "bad-mixed", name: "Bad Mixed", color: "#fff", tourUrl: "  JaVaScRiPt:void(0)" },
+        { id: "good-http", name: "Good HTTP", color: "#fff", tourUrl: "http://example.com/tour" },
+        { id: "good-https", name: "Good HTTPS", color: "#fff", tourUrl: "https://example.com/tour" },
+      ],
+      shows: [
+        {
+          id: "s-bad-js",
+          comedianId: "bad-js",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-15",
+          ticketUrl: "javascript:/*inert-marker*/void(0)",
+          source: "user",
+        },
+        {
+          id: "s-bad-vbs",
+          comedianId: "bad-data",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-16",
+          ticketUrl: "vbscript:msgbox(1)",
+          source: "user",
+        },
+        {
+          id: "s-good-http",
+          comedianId: "good-http",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-17",
+          ticketUrl: "http://tickets.example.com/1",
+          source: "user",
+        },
+        {
+          id: "s-good-https",
+          comedianId: "good-https",
+          title: "Test",
+          venue: "Club",
+          city: "Seattle",
+          date: "2026-12-18",
+          ticketUrl: "https://tickets.example.com/2",
+          source: "user",
+        },
+      ],
+    });
+    const parsed = parseState(raw);
+    assert.ok(parsed);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-js")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-data")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "bad-mixed")?.tourUrl, undefined);
+    assert.equal(parsed.comedians.find((c) => c.id === "good-http")?.tourUrl, "http://example.com/tour");
+    assert.equal(parsed.comedians.find((c) => c.id === "good-https")?.tourUrl, "https://example.com/tour");
+
+    assert.equal(parsed.shows.find((s) => s.id === "s-bad-js")?.ticketUrl, undefined);
+    assert.equal(parsed.shows.find((s) => s.id === "s-bad-vbs")?.ticketUrl, undefined);
+    assert.equal(parsed.shows.find((s) => s.id === "s-good-http")?.ticketUrl, "http://tickets.example.com/1");
+    assert.equal(parsed.shows.find((s) => s.id === "s-good-https")?.ticketUrl, "https://tickets.example.com/2");
   });
 });
 
@@ -753,6 +972,7 @@ describe("localStorage legacy key pruning", () => {
           source: "lookup",
         },
       ],
+      savedShowIds: [],
     };
     const mock = createMockStorage({
       "comedian-tracker:v22": JSON.stringify(legacySnapshot),
@@ -791,6 +1011,7 @@ describe("localStorage legacy key pruning", () => {
 
   it("prunes leftover legacy keys during resetSeed while keeping theme", () => {
     const mock = createMockStorage({
+      "comedian-tracker:v24": "old-v24",
       "comedian-tracker:v23": "old-v23",
       "comedian-tracker:v22": "old-v22",
       "comedian-tracker:v4": "old-v4",

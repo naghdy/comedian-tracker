@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
 import { findCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
+import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange, slugify } from "../lib/filters";
 import { downloadIcs, formatShowsIcs } from "../lib/calendar";
 import { CityCombobox } from "./CityCombobox";
@@ -11,6 +12,7 @@ import { ShowRow } from "./ShowRow";
 
 type Props = {
   comedians: Comedian[];
+  selectedComedian: Comedian | null;
   /** Upcoming nights (roster filter applied) the city suggestions come from. */
   pool: Show[];
   matches: Show[];
@@ -24,6 +26,7 @@ type Props = {
 
 export function TripChecker({
   comedians,
+  selectedComedian,
   pool,
   matches,
   today,
@@ -33,6 +36,7 @@ export function TripChecker({
   savedIds,
   onToggleSave,
 }: Props) {
+  const subLinks = subscriptionLinks(selectedComedian);
   const [city, setCity] = useState(() => active?.city ?? "");
   const [start, setStart] = useState(() => active?.start ?? today);
   const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
@@ -147,6 +151,18 @@ export function TripChecker({
                 </button>
               ) : null}
             </div>
+            {matches.length === 0 ? (
+              <p className="empty-subscribe">
+                Get weekly updates when new dates are added:{" "}
+                <a className="subscribe-link" href={subLinks.webcalUrl}>
+                  Subscribe to calendar
+                </a>
+                {" · "}
+                <a className="subscribe-link" href={subLinks.atomHref}>
+                  Atom feed
+                </a>
+              </p>
+            ) : null}
             {groupByDay(matches).map((day) => {
               const { day: num, weekday, month } = dayParts(day.date);
               return (

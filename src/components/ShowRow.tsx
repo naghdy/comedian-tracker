@@ -44,36 +44,38 @@ export function ShowRow({ show, comedian, saved = false, onToggleSave, onRemove 
       </p>
       <p className="row-time">{time ?? <span className="row-tba">Time TBA</span>}</p>
       <p className="row-actions">
-        {onToggleSave ? (
+        <span className="row-actions-primary">
+          {onToggleSave ? (
+            <button
+              type="button"
+              className={`row-action row-save${saved ? " is-saved" : ""}`}
+              onClick={() => onToggleSave(show.id)}
+              aria-pressed={saved}
+              aria-label={`${saved ? "Remove" : "Save"} ${name} at ${show.venue}, ${formatShowDate(show.date)} ${saved ? "from" : "to"} saved nights`}
+            >
+              {saved ? "Saved" : "Save"}
+            </button>
+          ) : null}
           <button
             type="button"
-            className={`row-action row-save${saved ? " is-saved" : ""}`}
-            onClick={() => onToggleSave(show.id)}
-            aria-pressed={saved}
-            aria-label={`${saved ? "Remove" : "Save"} ${name} at ${show.venue}, ${formatShowDate(show.date)} ${saved ? "from" : "to"} saved nights`}
+            className="row-action"
+            onClick={handleCalendar}
+            aria-label={`Download calendar event for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
           >
-            {saved ? "Saved" : "Save"}
+            Calendar
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="row-action"
-          onClick={handleCalendar}
-          aria-label={`Download calendar event for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
-        >
-          Calendar
-        </button>
-        {show.ticketUrl ? (
-          <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
-            Tickets
-            <span className="visually-hidden">
-              {" "}
-              for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
-            </span>
-          </a>
-        ) : (
-          <span className="no-tickets">No link yet</span>
-        )}
+          {show.ticketUrl ? (
+            <a className="tickets" href={show.ticketUrl} target="_blank" rel="noreferrer">
+              Tickets
+              <span className="visually-hidden">
+                {" "}
+                for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
+              </span>
+            </a>
+          ) : (
+            <span className="no-tickets">No link yet</span>
+          )}
+        </span>
         {removable ? (
           <button
             type="button"

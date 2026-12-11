@@ -90,9 +90,15 @@ describe("comedianPageHtml", () => {
     assert.doesNotMatch(html, /2026-11-01/);
     assert.equal(html.match(/"ComedyEvent"/g)?.length, 2);
     assert.match(html, /href="\/\?comedian=ricky-gervais"/);
-    assert.match(html, /href="tour\.ics">Subscribe \(\.ics\)<\/a>/);
     assert.match(html, /calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
     assert.match(html, /href="\/comedians\/theo-von\/"/);
+    assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+    assert.match(
+      html,
+      /<link rel="alternate" type="application\/atom\+xml" title="Ricky Gervais Tour Dates — Comedian Tracker" href="\/comedians\/ricky-gervais\/feed\.xml" \/>/,
+    );
+    assert.match(html, /href="webcal:\/\/comediantracker\.com\/comedians\/ricky-gervais\/calendar\.ics">Subscribe to calendar<\/a>/);
+    assert.match(html, /href="\/comedians\/ricky-gervais\/feed\.xml">Atom feed<\/a>/);
   });
 
   it("still makes a page when nothing is announced", () => {
@@ -100,7 +106,8 @@ describe("comedianPageHtml", () => {
     assert.match(html, /<title>Theo Von Tour Dates \| Comedian Tracker<\/title>/);
     assert.match(html, /No upcoming dates/);
     assert.doesNotMatch(html, /ComedyEvent/);
-    assert.doesNotMatch(html, /tour\.ics/);
+    assert.match(html, /href="webcal:\/\/comediantracker\.com\/comedians\/theo-von\/calendar\.ics">Subscribe to calendar<\/a>/);
+    assert.match(html, /href="\/comedians\/theo-von\/feed\.xml">Atom feed<\/a>/);
   });
 
   it("adds analytics only for well-formed IDs", () => {

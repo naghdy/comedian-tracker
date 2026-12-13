@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cityMatches, citySuggestions, coordsForShow, placeForShow } from "./geo";
+import {
+  canonicalCities,
+  canonicalCitySlug,
+  cityMatches,
+  citySuggestions,
+  coordsForShow,
+  placeForShow,
+  resolveCanonicalCity,
+} from "./geo";
 import { filterShows } from "./filters";
 import { SEED_SHOWS } from "./seedData";
 import type { Show } from "../types";
@@ -143,5 +151,32 @@ describe("citySuggestions", () => {
       const place = placeForShow(s);
       if (place) assert.ok(labels.has(place.city), `${s.id} (${s.city})`);
     }
+  });
+});
+
+describe("canonical city slug resolution", () => {
+  it("lists all 173 canonical cities with unique deterministic slugs", () => {
+    const list = canonicalCities();
+    assert.equal(list.length, 173);
+    assert.equal(new Set(list.map((c) => c.slug)).size, list.length);
+    assert.equal(canonicalCitySlug("New York"), "new-york");
+    assert.equal(canonicalCitySlug("Birmingham, AL"), "birmingham-al");
+    assert.equal(canonicalCitySlug("Portland, ME"), "portland-me");
+    assert.equal(canonicalCitySlug("Smallville"), undefined);
+  });
+
+  it("resolves exact names, aliases, and qualified queries while ignoring partial prefixes and unknown cities", () => {
+    assert.deepEqual(resolveCanonicalCity("London"), { city: "London", slug: "london" });
+    assert.deepEqual(resolveCanonicalCity("LA"), { city: "Los Angeles", slug: "los-angeles" });
+    assert.deepEqual(resolveCanonicalCity("nyc"), { city: "New York", slug: "new-york" });
+    assert.deepEqual(resolveCanonicalCity("Birmingham, AL"), { city: "Birmingham, AL", slug: "birmingham-al" });
+    assert.deepEqual(resolveCanonicalCity("London, England"), { city: "London", slug: "london" });
+    assert.deepEqual(resolveCanonicalCity("Aberdeen"), { city: "Aberdeen", slug: "aberdeen" });
+    // Partial prefixes and unknown places must not falsely resolve to a canonical city.
+    assert.equal(resolveCanonicalCity(""), null);
+    assert.equal(resolveCanonicalCity("   "), null);
+    assert.equal(resolveCanonicalCity("new"), null);
+    assert.equal(resolveCanonicalCity("hou"), null);
+    assert.equal(resolveCanonicalCity("Smallville"), null);
   });
 });

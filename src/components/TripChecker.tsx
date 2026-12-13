@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { Comedian, Show, TripQuery } from "../types";
-import { findCity } from "../lib/geo";
+import { findCity, type CanonicalCity } from "../lib/geo";
 import { addDays, dayParts, formatRange, groupByDay } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
 import { inDateRange, slugify, tripMatches } from "../lib/filters";
@@ -14,6 +14,8 @@ import { ShowRow } from "./ShowRow";
 type Props = {
   comedians: Comedian[];
   selectedComedian: Comedian | null;
+  selectedComedianCount: number;
+  selectedCity: CanonicalCity | null;
   /** Upcoming nights (roster filter applied) the city suggestions come from. */
   pool: Show[];
   matches: Show[];
@@ -30,6 +32,8 @@ type Props = {
 export function TripChecker({
   comedians,
   selectedComedian,
+  selectedComedianCount,
+  selectedCity,
   pool,
   matches,
   today,
@@ -41,7 +45,16 @@ export function TripChecker({
   copied,
   onCopyLink,
 }: Props) {
-  const subLinks = subscriptionLinks(selectedComedian);
+  const subLinks = subscriptionLinks({
+    comedian: selectedComedian,
+    city: selectedCity,
+  });
+  const emptyFeedScopeLabel =
+    subLinks.scope === "city"
+      ? `Get weekly updates for ${subLinks.label}${selectedComedianCount > 0 ? " (all comedians)" : ""}:`
+      : subLinks.scope === "comedian"
+        ? `Get weekly updates for ${subLinks.label} (all cities):`
+        : "Get weekly updates for all comedians:";
   const [city, setCity] = useState(() => active?.city ?? "");
   const [start, setStart] = useState(() => active?.start ?? today);
   const [end, setEnd] = useState(() => active?.end ?? addDays(today, 7));
@@ -181,7 +194,7 @@ export function TripChecker({
             </div>
             {matches.length === 0 ? (
               <p className="empty-subscribe">
-                Get weekly updates when new dates are added:{" "}
+                {emptyFeedScopeLabel}{" "}
                 <a className="subscribe-link" href={subLinks.webcalUrl}>
                   Subscribe to calendar
                 </a>

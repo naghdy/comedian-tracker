@@ -10,7 +10,7 @@ import { bareCity, dayParts, formatCheckedDate, formatTime, groupByMonth, placeL
 import { calendarPath, feedPath, webcalUrl } from "./feeds";
 import { formatShowDate, slugify, sortChronological, upcomingShows } from "./filters";
 import { formatShowsIcs, googleCalendarUrl } from "./calendar";
-import { placeForShow } from "./geo";
+import { canonicalCitySlug, placeForShow } from "./geo";
 import { safeHttpUrl } from "./safeUrl";
 import { normalizeCity } from "./telemetry";
 
@@ -86,7 +86,7 @@ export function citiesByNights(shows: Show[], roster: Comedian[], today: string)
 
   const usedSlugs = new Set<string>();
   return ordered.map((group) => {
-    const base = slugify(group.city) || "city";
+    const base = canonicalCitySlug(group.city) ?? (slugify(group.city) || "city");
     let slug = base;
     let suffix = 2;
     while (usedSlugs.has(slug)) {
@@ -589,11 +589,19 @@ export function cityPageHtml(
   const cCount = city.comedianIds.length;
   const lede = `${n} upcoming ${n === 1 ? "night" : "nights"} from ${cCount} ${cCount === 1 ? "comedian" : "comedians"}. Every date is from an official tour page or venue listing.`;
 
+  const cityTarget = { citySlug: city.slug };
+  const actions = [
+    `<a class="btn" href="${escapeHtml(cityMapPath(city.city))}">See ${name} on the map</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(webcalUrl(cityTarget))}">Subscribe to calendar</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(calendarPath(cityTarget))}" download="${escapeHtml(city.slug)}-comedy-shows.ics">Download .ics</a>`,
+    `<a class="btn btn-quiet" href="${escapeHtml(feedPath(cityTarget))}">Atom feed</a>`,
+    `<a class="btn btn-quiet" href="/cities/">Browse all cities</a>`,
+  ].join("\n          ");
+
   const main = `        <h1>${name} comedy shows</h1>
         <p class="lede">${lede}</p>
         <div class="actions">
-          <a class="btn" href="${escapeHtml(cityMapPath(city.city))}">See ${name} on the map</a>
-          <a class="btn btn-quiet" href="/cities/">Browse all cities</a>
+          ${actions}
         </div>
 ${cityRowsHtml(city.shows, comedianMap)}`;
 
@@ -627,6 +635,8 @@ ${cityRowsHtml(city.shows, comedianMap)}`;
       main,
       afterMain: moreCitiesBlock(allCities, city.slug),
       jsonLd,
+      feedHref: feedPath(cityTarget),
+      feedTitle: `${city.city} Comedy Shows — ${SITE_NAME}`,
     },
     opts,
   );

@@ -7,7 +7,12 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATALOG_LAST_CHECKED, SEED_COMEDIANS, SEED_SHOWS } from "../src/lib/seedData";
+import {
+  CATALOG_LAST_CHECKED,
+  COMEDIAN_LAST_CHECKED,
+  SEED_COMEDIANS,
+  SEED_SHOWS,
+} from "../src/lib/seedData";
 import {
   citiesByNights,
   citiesIndexHtml,
@@ -60,17 +65,21 @@ const indexedCities = cities.filter((city) => city.indexed);
 const updated = lastModified || today;
 
 for (const comedian of roster) {
+  const comedianUpdated = COMEDIAN_LAST_CHECKED[comedian.id] || updated;
   write(`comedians/${comedian.id}/index.html`, comedianPageHtml(comedian, shows, roster, opts));
   write(
     `comedians/${comedian.id}/feed.xml`,
-    atomFeedXml({ shows, roster, today, updated, comedian }),
+    atomFeedXml({ shows, roster, today, updated: comedianUpdated, comedian }),
   );
   write(
     `comedians/${comedian.id}/calendar.ics`,
     calendarIcs({ shows, roster, today, updated, comedian }),
   );
 }
-write("feed.xml", atomFeedXml({ shows, roster, today, updated }));
+write(
+  "feed.xml",
+  atomFeedXml({ shows, roster, today, updated, updatedByComedian: COMEDIAN_LAST_CHECKED }),
+);
 write("calendar.ics", calendarIcs({ shows, roster, today, updated }));
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
 for (const city of indexedCities) {

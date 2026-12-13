@@ -13,7 +13,9 @@
       "date": "2026-11-21",
       "time": "21:30",
       "ticketUrl": "https://www.bandsintown.com/e/108930592",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-11-24-sydney",
@@ -26,7 +28,9 @@
       "date": "2026-11-24",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108278337",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-11-25-sydney",
@@ -39,7 +43,9 @@
       "date": "2026-11-25",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108682037",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-11-27-sydney",
@@ -52,7 +58,9 @@
       "date": "2026-11-27",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108682044",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-11-28-sydney",
@@ -65,7 +73,9 @@
       "date": "2026-11-28",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108682046",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-11-29-brisbane",
@@ -78,7 +88,9 @@
       "date": "2026-11-29",
       "time": "20:00",
       "ticketUrl": "https://www.bandsintown.com/e/108278340",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-01-melbourne",
@@ -91,7 +103,9 @@
       "date": "2026-12-01",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108278343",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-03-melbourne",
@@ -104,7 +118,9 @@
       "date": "2026-12-03",
       "time": "19:30",
       "ticketUrl": "https://www.bandsintown.com/e/108458235",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-05-adelaide",
@@ -117,7 +133,9 @@
       "date": "2026-12-05",
       "time": "16:00",
       "ticketUrl": "https://www.bandsintown.com/e/108925135",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-06-melbourne",
@@ -130,7 +148,9 @@
       "date": "2026-12-06",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/1039407024",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-11-montreal",
@@ -143,7 +163,9 @@
       "date": "2026-12-11",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/108278347",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-12-halifax",
@@ -156,7 +178,9 @@
       "date": "2026-12-12",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/108278350",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-18-atlanta",
@@ -169,7 +193,9 @@
       "date": "2026-12-18",
       "time": "18:30",
       "ticketUrl": "https://www.bandsintown.com/e/108278353",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-19-washington",
@@ -182,7 +208,9 @@
       "date": "2026-12-19",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/108278359",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2026-12-31-new-york",
@@ -195,7 +223,9 @@
       "date": "2026-12-31",
       "time": "17:30",
       "ticketUrl": "https://www.bandsintown.com/e/108278361",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-14-kansas-city",
@@ -208,7 +238,9 @@
       "date": "2027-01-14",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109126489",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-15-kansas-city",
@@ -221,7 +253,9 @@
       "date": "2027-01-15",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109126492",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-16-kansas-city",
@@ -234,7 +268,9 @@
       "date": "2027-01-16",
       "time": "18:30",
       "ticketUrl": "https://www.bandsintown.com/e/109126493",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-22-ledyard",
@@ -247,7 +283,9 @@
       "date": "2027-01-22",
       "time": "20:00",
       "ticketUrl": "https://www.bandsintown.com/e/109003902",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-23-portland",
@@ -260,7 +298,9 @@
       "date": "2027-01-23",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/108925179",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-01-29-charleston",
@@ -273,7 +313,9 @@
       "date": "2027-01-29",
       "time": "20:00",
       "ticketUrl": "https://www.bandsintown.com/e/108983847",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-02-06-honolulu",
@@ -286,7 +328,9 @@
       "date": "2027-02-06",
       "time": "20:00",
       "ticketUrl": "https://www.bandsintown.com/e/108925170",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-02-12-las-vegas",
@@ -299,7 +343,9 @@
       "date": "2027-02-12",
       "time": "21:30",
       "ticketUrl": "https://www.bandsintown.com/e/109003869",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-02-13-anaheim",
@@ -312,7 +358,9 @@
       "date": "2027-02-13",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109003873",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-02-19-chicago",
@@ -325,7 +373,9 @@
       "date": "2027-02-19",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109167630",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-03-26-bethlehem",
@@ -338,7 +388,9 @@
       "date": "2027-03-26",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109004056",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-03-27-hershey",
@@ -351,7 +403,9 @@
       "date": "2027-03-27",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109003880",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-05-06-nashville",
@@ -364,7 +418,9 @@
       "date": "2027-05-06",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109167592",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-05-07-nashville",
@@ -377,7 +433,9 @@
       "date": "2027-05-07",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109167596",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     },
     {
       "id": "zg-2027-05-08-nashville",
@@ -390,7 +448,9 @@
       "date": "2027-05-08",
       "time": "19:00",
       "ticketUrl": "https://www.bandsintown.com/e/109167609",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-19",
+      "updatedAt": "2026-11-19"
     }
   ]
 }

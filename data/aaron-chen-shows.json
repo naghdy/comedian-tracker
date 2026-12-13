@@ -13,7 +13,9 @@
       "date": "2026-11-26",
       "time": "19:30",
       "ticketUrl": "https://ticketoffice.civictheatrenewcastle.com.au/en/buyingflow/tickets/1422/13572/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-11-27-thirroul",
@@ -26,7 +28,9 @@
       "date": "2026-11-27",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com.au/event/1300655BABF54E92",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-11-29-canberra",
@@ -38,7 +42,9 @@
       "country": "Australia",
       "date": "2026-11-29",
       "ticketUrl": "https://premier.ticketek.com.au/shows/Show.aspx?sh=AAROCH26",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-12-05-darwin",
@@ -50,7 +56,9 @@
       "country": "Australia",
       "date": "2026-12-05",
       "ticketUrl": "https://www.ticketmaster.com.au/event/1300655BAF4A51CE",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-12-10-brisbane",
@@ -63,7 +71,9 @@
       "date": "2026-12-10",
       "time": "19:30",
       "ticketUrl": "https://www.qpac.com.au/whats-on/2026/aaron-chen-encore/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-12-11-brisbane",
@@ -76,7 +86,9 @@
       "date": "2026-12-11",
       "time": "19:00",
       "ticketUrl": "https://www.qpac.com.au/whats-on/2026/aaron-chen-encore/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-12-12-melbourne",
@@ -89,7 +101,9 @@
       "date": "2026-12-12",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com.au/event/1300655AD6BC87BE",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2026-12-17-sydney",
@@ -102,7 +116,9 @@
       "date": "2026-12-17",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com.au/event/1300655AC77279D4",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-01-15-dallas",
@@ -114,7 +130,9 @@
       "country": "US",
       "date": "2027-01-15",
       "ticketUrl": "https://www.ticketmaster.com/event/0C00652EB0088871",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-01-16-houston",
@@ -126,7 +144,9 @@
       "country": "US",
       "date": "2027-01-16",
       "ticketUrl": "https://www.ticketmaster.com/event/3A00652DC483CC88",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-01-22-boston",
@@ -139,7 +159,9 @@
       "date": "2027-01-22",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/01006528C75C8488",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-01-23-philadelphia",
@@ -151,7 +173,9 @@
       "country": "US",
       "date": "2027-01-23",
       "ticketUrl": "https://www.ticketmaster.com/event/0200652CFF96D3D3",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-02-12-portland",
@@ -164,7 +188,9 @@
       "date": "2027-02-12",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/p/63983917/aaron-chen-portland-revolution-hall",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-02-13-seattle",
@@ -177,7 +203,9 @@
       "date": "2027-02-13",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0F00652BC0C3BCF7",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-02-18-irvine",
@@ -190,7 +218,9 @@
       "date": "2027-02-18",
       "time": "20:00",
       "ticketUrl": "https://www.ticketweb.com/event/aaron-chen-irvine-improv-tickets/14341184",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-02-19-irvine",
@@ -203,7 +233,9 @@
       "date": "2027-02-19",
       "time": "19:30",
       "ticketUrl": "https://www.ticketweb.com/event/aaron-chen-irvine-improv-tickets/14341214",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-02-20-irvine",
@@ -216,7 +248,9 @@
       "date": "2027-02-20",
       "time": "18:00",
       "ticketUrl": "https://www.ticketweb.com/event/aaron-chen-irvine-improv-tickets/14341224",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-03-06-chicago",
@@ -229,7 +263,9 @@
       "date": "2027-03-06",
       "time": "19:00",
       "ticketUrl": "https://athenaeumcenter.org/events/2027/aaron-chen-technology/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-03-13-honolulu",
@@ -242,7 +278,9 @@
       "date": "2027-03-13",
       "time": "20:00",
       "ticketUrl": "https://hawaiitheatre.my.salesforce-sites.com/ticket/#/events/a0SUl00000CzyEsMAJ",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-03-19-sacramento",
@@ -254,7 +292,9 @@
       "country": "US",
       "date": "2027-03-19",
       "ticketUrl": "https://www.ticketmaster.com/event/1C006529A265BC43",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-03-20-san-francisco",
@@ -267,7 +307,9 @@
       "date": "2027-03-20",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1C00652BE5427597",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-04-10-new-york",
@@ -280,7 +322,9 @@
       "date": "2027-04-10",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0300652C19A8332D",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-04-16-calgary",
@@ -293,7 +337,9 @@
       "date": "2027-04-16",
       "time": "20:00",
       "ticketUrl": "https://admitone.com/events/aaron-chen-Calgary-183056",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ac-2027-04-17-vancouver",
@@ -306,7 +352,9 @@
       "date": "2027-04-17",
       "time": "19:00",
       "ticketUrl": "https://admitone.com/events/aaron-chen-vancouver-183597",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     }
   ]
 }

@@ -13,7 +13,9 @@
       "date": "2026-11-13",
       "time": "19:30",
       "ticketUrl": "https://improv.com/sanjose/comic/mo+amer/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-11-14-san-jose",
@@ -26,7 +28,9 @@
       "date": "2026-11-14",
       "time": "19:00",
       "ticketUrl": "https://improv.com/sanjose/comic/mo+amer/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-11-19-denver",
@@ -39,7 +43,9 @@
       "date": "2026-11-19",
       "time": "19:30",
       "ticketUrl": "https://comedyworks.com/comedians/mo-amer",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-11-20-denver",
@@ -52,7 +58,9 @@
       "date": "2026-11-20",
       "time": "19:15",
       "ticketUrl": "https://comedyworks.com/comedians/mo-amer",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-11-21-denver",
@@ -65,7 +73,9 @@
       "date": "2026-11-21",
       "time": "19:00",
       "ticketUrl": "https://comedyworks.com/comedians/mo-amer",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-12-11-honolulu",
@@ -78,7 +88,9 @@
       "date": "2026-12-11",
       "time": "18:30",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-blue-note-hawaii-tickets/14301364?pl=bluenotehawaii",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2026-12-12-honolulu",
@@ -91,7 +103,9 @@
       "date": "2026-12-12",
       "time": "18:30",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-blue-note-hawaii-tickets/14301374?pl=bluenotehawaii",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-08-seattle",
@@ -104,7 +118,9 @@
       "date": "2027-01-08",
       "time": "19:00",
       "ticketUrl": "https://www.emeraldcitycomedy.com/shows/389305",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-09-seattle",
@@ -117,7 +133,9 @@
       "date": "2027-01-09",
       "time": "19:00",
       "ticketUrl": "https://www.emeraldcitycomedy.com/shows/389306",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-10-seattle",
@@ -130,7 +148,9 @@
       "date": "2027-01-10",
       "time": "19:00",
       "ticketUrl": "https://www.emeraldcitycomedy.com/shows/389307",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-22-phoenix",
@@ -143,7 +163,9 @@
       "date": "2027-01-22",
       "time": "19:00",
       "ticketUrl": "https://phoenix.standuplive.com/shows/391662",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-23-phoenix",
@@ -156,7 +178,9 @@
       "date": "2027-01-23",
       "time": "19:00",
       "ticketUrl": "https://phoenix.standuplive.com/shows/391663",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-29-austin",
@@ -169,7 +193,9 @@
       "date": "2027-01-29",
       "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/shows/392021",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-30-austin",
@@ -182,7 +208,9 @@
       "date": "2027-01-30",
       "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/shows/392023",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-01-31-austin",
@@ -195,7 +223,9 @@
       "date": "2027-01-31",
       "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/shows/392024",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-02-11-san-diego",
@@ -208,7 +238,9 @@
       "date": "2027-02-11",
       "time": "20:00",
       "ticketUrl": "https://americancomedyco.com/products/mo-amer-live-mon",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-02-12-san-diego",
@@ -221,7 +253,9 @@
       "date": "2027-02-12",
       "time": "19:00",
       "ticketUrl": "https://americancomedyco.com/products/mo-amer-live-fri-1",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-02-13-san-diego",
@@ -233,7 +267,9 @@
       "country": "US",
       "date": "2027-02-13",
       "ticketUrl": "https://americancomedyco.com/products/mo-amer-live-fri-1",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-03-25-raleigh",
@@ -246,7 +282,9 @@
       "date": "2027-03-25",
       "time": "19:30",
       "ticketUrl": "https://www.goodnightscomedy.com/shows/393485",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-03-26-raleigh",
@@ -259,7 +297,9 @@
       "date": "2027-03-26",
       "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/shows/393486",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-03-27-raleigh",
@@ -272,7 +312,9 @@
       "date": "2027-03-27",
       "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/shows/393488",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-01-irvine",
@@ -285,7 +327,9 @@
       "date": "2027-04-01",
       "time": "20:00",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-irvine-improv-tickets/14280224",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-02-irvine",
@@ -298,7 +342,9 @@
       "date": "2027-04-02",
       "time": "19:30",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-irvine-improv-tickets/14280254",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-03-irvine",
@@ -311,7 +357,9 @@
       "date": "2027-04-03",
       "time": "18:00",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-irvine-improv-tickets/14280234",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-04-irvine",
@@ -324,7 +372,9 @@
       "date": "2027-04-04",
       "time": "18:00",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-irvine-improv-tickets/14280264",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-23-homestead",
@@ -337,7 +387,9 @@
       "date": "2027-04-23",
       "time": "19:00",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-pittsburgh-improv-tickets/14280294",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "ma-2027-04-24-homestead",
@@ -350,7 +402,9 @@
       "date": "2027-04-24",
       "time": "18:30",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-pittsburgh-improv-tickets/14280314",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     }
   ]
 }

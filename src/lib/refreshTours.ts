@@ -48,13 +48,35 @@ function isValidIsoDate(value: string): boolean {
   );
 }
 
+const SIGNIFICANT_FIELDS = [
+  "title",
+  "venue",
+  "city",
+  "region",
+  "country",
+  "date",
+  "time",
+  "ticketUrl",
+] as const;
+
+function hasSignificantChange(previous: Show, next: Show): boolean {
+  return SIGNIFICANT_FIELDS.some(
+    (field) => (previous[field] ?? "") !== (next[field] ?? ""),
+  );
+}
+
 /**
  * Merge incoming Laylo rows against existing rows for the same comedian.
  * Matches by (comedianId, date, venue, city) first, then falls back to
  * (comedianId, date, city) when a venue name changes. Preserves curated
- * id, time, and notes from matched existing rows when incoming rows omit them.
+ * id, time, notes, and firstSeenAt from matched existing rows, and only
+ * bumps updatedAt when significant show fields change.
  */
-export function mergeLayloShows(existing: Show[], incoming: Show[]): Show[] {
+export function mergeLayloShows(
+  existing: Show[],
+  incoming: Show[],
+  refreshDate?: string,
+): Show[] {
   const byExactKey = new Map<string, Show>();
   const byFallbackKey = new Map<string, Show>();
 
@@ -73,7 +95,18 @@ export function mergeLayloShows(existing: Show[], incoming: Show[]): Show[] {
     const matched =
       byExactKey.get(keyOf(show)) ?? byFallbackKey.get(fallbackKeyOf(show));
     if (!matched) {
-      return show;
+      if (!isNonEmptyString(refreshDate)) {
+        return show;
+      }
+      return {
+        ...show,
+        firstSeenAt: isNonEmptyString(show.firstSeenAt)
+          ? show.firstSeenAt
+          : refreshDate,
+        updatedAt: isNonEmptyString(show.updatedAt)
+          ? show.updatedAt
+          : refreshDate,
+      };
     }
 
     const time = isNonEmptyString(show.time) ? show.time : matched.time;
@@ -92,10 +125,12 @@ export function mergeLayloShows(existing: Show[], incoming: Show[]): Show[] {
       sample,
       notes: _notes,
       source,
+      firstSeenAt: _firstSeenAt,
+      updatedAt: _updatedAt,
       ...rest
     } = show;
 
-    const merged: Show = {
+    const candidate: Show = {
       id: matched.id || show.id,
       comedianId,
       title,
@@ -112,7 +147,36 @@ export function mergeLayloShows(existing: Show[], incoming: Show[]): Show[] {
       ...rest,
     };
 
-    return merged;
+    const firstSeenAt = isNonEmptyString(matched.firstSeenAt)
+      ? matched.firstSeenAt
+      : isNonEmptyString(show.firstSeenAt)
+        ? show.firstSeenAt
+        : isNonEmptyString(refreshDate)
+          ? refreshDate
+          : undefined;
+
+    const changed = hasSignificantChange(matched, candidate);
+    const updatedAt = changed
+      ? isNonEmptyString(refreshDate)
+        ? refreshDate
+        : isNonEmptyString(show.updatedAt)
+          ? show.updatedAt
+          : matched.updatedAt
+      : isNonEmptyString(matched.updatedAt)
+        ? matched.updatedAt
+        : isNonEmptyString(matched.firstSeenAt)
+          ? matched.firstSeenAt
+          : isNonEmptyString(show.updatedAt)
+            ? show.updatedAt
+            : isNonEmptyString(refreshDate)
+              ? refreshDate
+              : undefined;
+
+    return {
+      ...candidate,
+      ...(isNonEmptyString(firstSeenAt) ? { firstSeenAt } : {}),
+      ...(isNonEmptyString(updatedAt) ? { updatedAt } : {}),
+    };
   });
 }
 

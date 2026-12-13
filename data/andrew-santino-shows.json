@@ -13,7 +13,9 @@
       "date": "2027-02-05",
       "time": "19:00",
       "ticketUrl": "https://improv.com/milwaukee/comic/Andrew+santino/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-02-06-milwaukee",
@@ -26,7 +28,9 @@
       "date": "2027-02-06",
       "time": "18:30",
       "ticketUrl": "https://improv.com/milwaukee/comic/Andrew+santino/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-02-19-west-palm-beach",
@@ -39,7 +43,9 @@
       "date": "2027-02-19",
       "time": "19:00",
       "ticketUrl": "https://www.palmbeachimprov.com/events/146823",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-02-20-west-palm-beach",
@@ -52,7 +58,9 @@
       "date": "2027-02-20",
       "time": "19:00",
       "ticketUrl": "https://www.palmbeachimprov.com/events/146823",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-02-26-miami",
@@ -65,7 +73,9 @@
       "date": "2027-02-26",
       "time": "19:30",
       "ticketUrl": "https://www.miamiimprov.com/events/146825",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-02-27-miami",
@@ -78,7 +88,9 @@
       "date": "2027-02-27",
       "time": "19:00",
       "ticketUrl": "https://www.miamiimprov.com/events/146825",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-05-madison",
@@ -91,7 +103,9 @@
       "date": "2027-03-05",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061986/andrew-santino27-madison-comedy-on-state",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-06-madison",
@@ -104,7 +118,9 @@
       "date": "2027-03-06",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061986/andrew-santino27-madison-comedy-on-state",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-12-columbus",
@@ -117,7 +133,9 @@
       "date": "2027-03-12",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061984/andrew-santino-columbus-funny-bone-comedy-club-columbus",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-13-columbus",
@@ -130,7 +148,9 @@
       "date": "2027-03-13",
       "time": "18:30",
       "ticketUrl": "https://www.etix.com/ticket/e/1061984/andrew-santino-columbus-funny-bone-comedy-club-columbus",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-18-denver",
@@ -143,7 +163,9 @@
       "date": "2027-03-18",
       "time": "19:00",
       "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-19-denver",
@@ -156,7 +178,9 @@
       "date": "2027-03-19",
       "time": "19:15",
       "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-20-denver",
@@ -169,7 +193,9 @@
       "date": "2027-03-20",
       "time": "19:00",
       "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-21-denver",
@@ -182,7 +208,9 @@
       "date": "2027-03-21",
       "time": "19:00",
       "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-03-27-las-vegas",
@@ -195,7 +223,9 @@
       "date": "2027-03-27",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1700653079C15553",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-04-02-boston",
@@ -208,7 +238,9 @@
       "date": "2027-04-02",
       "ticketUrl": "https://www.ticketmaster.com/event/010065788F4D4923",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-04-03-washington",
@@ -221,7 +253,9 @@
       "date": "2027-04-03",
       "ticketUrl": "https://www.ticketmaster.com/event/1500657794DB3D2D",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-05-21-grand-prairie",
@@ -234,7 +268,9 @@
       "date": "2027-05-21",
       "ticketUrl": "https://www.axs.com/events/1705134/adam-ray-and-andrew-santino-stepdads-tickets",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-05-22-sugar-land",
@@ -248,7 +284,9 @@
       "time": "20:00",
       "ticketUrl": "https://us.atgtickets.com/events/adam-ray-andrew-santino/smart-financial-centre/",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-06-04-atlanta",
@@ -261,7 +299,9 @@
       "date": "2027-06-04",
       "ticketUrl": "https://foxtheatre.evenue.net/events/ARA",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-06-05-denver",
@@ -274,7 +314,9 @@
       "date": "2027-06-05",
       "ticketUrl": "https://www.axs.com/events/1718823/adam-ray-and-andrew-santino-stepdads-tickets",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-06-18-bend",
@@ -287,7 +329,9 @@
       "date": "2027-06-18",
       "ticketUrl": "https://www.ticketmaster.com/event/0F0065772D4EA15A",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "sa-2027-06-19-seattle",
@@ -300,7 +344,9 @@
       "date": "2027-06-19",
       "ticketUrl": "https://www.ticketmaster.com/event/0F006577B5D1556F",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     }
   ]
 }

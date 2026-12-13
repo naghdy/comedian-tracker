@@ -13,7 +13,9 @@
       "date": "2027-01-15",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061592/jimmy-oyang-has-no-friends-tour-tampa-funny-bone-comedy-club-tampa",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-16-tampa",
@@ -26,7 +28,9 @@
       "date": "2027-01-16",
       "time": "18:30",
       "ticketUrl": "https://www.etix.com/ticket/e/1061592/jimmy-oyang-has-no-friends-tour-tampa-funny-bone-comedy-club-tampa",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-22-grand-rapids",
@@ -39,7 +43,9 @@
       "date": "2027-01-22",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/08006545C0774997",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-23-minneapolis",
@@ -52,7 +58,9 @@
       "date": "2027-01-23",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/06006542DCE47A7F",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-29-dallas",
@@ -65,7 +73,9 @@
       "date": "2027-01-29",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0C006546E78AA5F5",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-30-austin",
@@ -78,7 +88,9 @@
       "date": "2027-01-30",
       "time": "19:00",
       "ticketUrl": "https://www.axs.com/events/1650480/jimmy-o-yang-has-no-friends-tour-tickets",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-01-31-houston",
@@ -91,7 +103,9 @@
       "date": "2027-01-31",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/3A006541CF396130",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-05-kahului",
@@ -104,7 +118,9 @@
       "date": "2027-02-05",
       "time": "19:00",
       "ticketUrl": "https://tickets.mauiarts.org/main/seats/6847",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-06-honolulu",
@@ -117,7 +133,9 @@
       "date": "2027-02-06",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0A006546D2B717F8",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-12-salt-lake-city",
@@ -130,7 +148,9 @@
       "date": "2027-02-12",
       "time": "20:00",
       "ticketUrl": "https://www.saltlakecountyarts.org/events/jimmy-o-yang/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-13-denver",
@@ -143,7 +163,9 @@
       "date": "2027-02-13",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1E00654299896BDE",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-18-tucson",
@@ -156,7 +178,9 @@
       "date": "2027-02-18",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/19006543012CD37F",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-19-phoenix",
@@ -169,7 +193,9 @@
       "date": "2027-02-19",
       "time": "20:00",
       "ticketUrl": "https://www.etix.com/ticket/p/75641642/jimmy-o-yang-has-no-friends-tour-phoenix-celebrity-theatre",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-26-washington",
@@ -182,7 +208,9 @@
       "date": "2027-02-26",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/15006547E033AE7A",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-02-27-jersey-city",
@@ -195,7 +223,9 @@
       "date": "2027-02-27",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0200654CB05B6697",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-05-brea",
@@ -208,7 +238,9 @@
       "date": "2027-03-05",
       "time": "19:00",
       "ticketUrl": "https://improv.com/brea/comic/jimmy+o.+yang/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-06-brea",
@@ -221,7 +253,9 @@
       "date": "2027-03-06",
       "time": "18:00",
       "ticketUrl": "https://improv.com/brea/comic/jimmy+o.+yang/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-12-reno",
@@ -234,7 +268,9 @@
       "date": "2027-03-12",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1700654E805B5EA0",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-13-san-diego",
@@ -247,7 +283,9 @@
       "date": "2027-03-13",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0A0065429126856E",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-19-portland",
@@ -260,7 +298,9 @@
       "date": "2027-03-19",
       "time": "20:00",
       "ticketUrl": "https://portland5.evenue.net/cgi-bin/ncommerce3/SEGetEventList?groupCode=YANG&linkID=pcpa&shopperContext=&caller=&appCode=",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-20-san-francisco",
@@ -273,7 +313,9 @@
       "date": "2027-03-20",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/1C006542E26194E4",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-26-irvine",
@@ -286,7 +328,9 @@
       "date": "2027-03-26",
       "time": "19:00",
       "ticketUrl": "https://improv.com/irvine/comic/jimmy+o.+yang/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-27-irvine",
@@ -299,7 +343,9 @@
       "date": "2027-03-27",
       "time": "18:00",
       "ticketUrl": "https://improv.com/irvine/comic/jimmy+o.+yang/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-03-31-boston",
@@ -312,7 +358,9 @@
       "date": "2027-03-31",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/01006548CEF5465A",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-01-boston",
@@ -325,7 +373,9 @@
       "date": "2027-04-01",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/01006548CEF94677",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-02-medford",
@@ -338,7 +388,9 @@
       "date": "2027-04-02",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/01006548212C4F35",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-03-medford",
@@ -351,7 +403,9 @@
       "date": "2027-04-03",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/01006548212F4F3B",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-09-chicago",
@@ -364,7 +418,9 @@
       "date": "2027-04-09",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/07006548D25E7B0A",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-16-toronto",
@@ -377,7 +433,9 @@
       "date": "2027-04-16",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.ca/event/10006548B48BEB35",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-17-toronto",
@@ -390,7 +448,9 @@
       "date": "2027-04-17",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.ca/event/10006548B48FEB3B",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-23-new-york",
@@ -403,7 +463,9 @@
       "date": "2027-04-23",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/3B006549B7954A61",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-24-new-york",
@@ -416,7 +478,9 @@
       "date": "2027-04-24",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/event/3B006549B79B4A6B",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-04-30-los-angeles",
@@ -429,7 +493,9 @@
       "date": "2027-04-30",
       "time": "19:30",
       "ticketUrl": "https://www.ticketmaster.com/event/09006546E6AE3F6C",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-08-seattle",
@@ -442,7 +508,9 @@
       "date": "2027-05-08",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.com/artist/2135790?venueId=122980&brand=paramountseattle",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-14-vancouver",
@@ -455,7 +523,9 @@
       "date": "2027-05-14",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.ca/event/11006548995B707B",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-15-vancouver",
@@ -468,7 +538,9 @@
       "date": "2027-05-15",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.ca/event/11006548995E7085",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-20-atlanta",
@@ -481,7 +553,9 @@
       "date": "2027-05-20",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/0E0065469B619E64",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-21-nashville",
@@ -494,7 +568,9 @@
       "date": "2027-05-21",
       "time": "20:00",
       "ticketUrl": "https://www.axs.com/events/1655369/jimmy-o-yang-has-no-friends-tour-tickets",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-29-las-vegas",
@@ -507,7 +583,9 @@
       "date": "2027-05-29",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/17006547ECA9A1EF",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     },
     {
       "id": "jy-2027-05-30-las-vegas",
@@ -520,7 +598,9 @@
       "date": "2027-05-30",
       "time": "20:00",
       "ticketUrl": "https://www.ticketmaster.com/event/17006547ECADA20E",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-11-30",
+      "updatedAt": "2026-11-30"
     }
   ]
 }

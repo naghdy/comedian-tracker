@@ -171,14 +171,18 @@ async function scrapeVenuePages() {
   return found;
 }
 
-function mergeScraped(existing: Show[], incoming: Show[]) {
+function mergeScraped(existing: Show[], incoming: Show[], refreshDate: string) {
   const seen = new Set(existing.map(keyOf));
   const extra: Show[] = [];
   for (const show of incoming) {
     const key = keyOf(show);
     if (seen.has(key)) continue;
     seen.add(key);
-    extra.push(show);
+    extra.push({
+      ...show,
+      firstSeenAt: show.firstSeenAt || refreshDate,
+      updatedAt: show.updatedAt || refreshDate,
+    });
   }
   return extra.length ? [...existing, ...extra] : existing;
 }
@@ -193,6 +197,7 @@ async function main() {
   console.log("Comedian Tracker — tour refresh");
   console.log("====================================");
   console.log("Fetching Laylo official calendars and Helium / Improv club pages…");
+  const today = new Date().toISOString().slice(0, 10);
   const fromLaylo = await scrapeLaylo();
   const fromVenue = await scrapeVenuePages();
   const schulzLaylo = fromLaylo.filter((s) => s.comedianId === "andrew-schulz");
@@ -203,12 +208,12 @@ async function main() {
     const existingSchulz = data.shows.filter(
       (s) => s.comedianId === "andrew-schulz",
     );
-    const mergedSchulz = mergeLayloShows(existingSchulz, schulzLaylo);
+    const mergedSchulz = mergeLayloShows(existingSchulz, schulzLaylo, today);
     const without = data.shows.filter((s) => s.comedianId !== "andrew-schulz");
     const insertAt = data.shows.findIndex((s) => s.comedianId === "andrew-schulz");
     const at = insertAt === -1 ? without.length : insertAt;
     data.shows = [...without.slice(0, at), ...mergedSchulz, ...without.slice(at)];
-    data.generatedAt = new Date().toISOString().slice(0, 10);
+    data.generatedAt = today;
     writeFileSync(showsPath, `${JSON.stringify(data, null, 2)}\n`);
   } else if (schulzLaylo.length > 0) {
     console.log(
@@ -217,10 +222,10 @@ async function main() {
   }
 
   if (jeffVenue.length) {
-    const mergedJeff = mergeScraped(jeff.shows, jeffVenue);
+    const mergedJeff = mergeScraped(jeff.shows, jeffVenue, today);
     if (mergedJeff !== jeff.shows) {
       jeff.shows = mergedJeff;
-      jeff.generatedAt = new Date().toISOString().slice(0, 10);
+      jeff.generatedAt = today;
       writeFileSync(jeffPath, `${JSON.stringify(jeff, null, 2)}\n`);
     }
   }

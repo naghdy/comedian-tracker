@@ -23,6 +23,8 @@ export type Show = {
   source?: "listed" | "sample" | "user" | "lookup";
   lat?: number;
   lng?: number;
+  firstSeenAt?: string;
+  updatedAt?: string;
 };
 
 export type CityCoord = {

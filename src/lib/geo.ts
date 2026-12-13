@@ -12,10 +12,13 @@ function norm(value: string) {
  * over another place's alias, so "phoenix" is Phoenix even though Mesa lists
  * "phoenix" as an alias.
  */
-function findExact(q: string): CityCoord | undefined {
+function findExact(
+  q: string,
+  cityTable: readonly CityCoord[] = table,
+): CityCoord | undefined {
   return (
-    table.find((c) => norm(c.city) === q) ??
-    table.find((c) => c.aliases?.some((alias) => norm(alias) === q))
+    cityTable.find((c) => norm(c.city) === q) ??
+    cityTable.find((c) => c.aliases?.some((alias) => norm(alias) === q))
   );
 }
 
@@ -33,14 +36,17 @@ function containsWords(hay: string, needle: string) {
   return at(0);
 }
 
-export function findCity(query: string): CityCoord | undefined {
+export function findCity(
+  query: string,
+  cityTable: readonly CityCoord[] = table,
+): CityCoord | undefined {
   const q = norm(query);
   if (!q) return undefined;
 
-  const exact = findExact(q);
+  const exact = findExact(q, cityTable);
   if (exact) return exact;
 
-  return table.find((c) =>
+  return cityTable.find((c) =>
     [c.city, ...(c.aliases ?? [])].some((name) => {
       const n = norm(name);
       return containsWords(n, q) || containsWords(q, n);
@@ -58,10 +64,12 @@ export function findCity(query: string): CityCoord | undefined {
  */
 export function placeForShow(
   show: Pick<Show, "city" | "region">,
+  cityTable: readonly CityCoord[] = table,
 ): CityCoord | undefined {
   const qualified = [show.city, show.region].filter(Boolean).join(", ");
   return (
-    (show.region ? findExact(norm(qualified)) : undefined) ?? findCity(show.city)
+    (show.region ? findExact(norm(qualified), cityTable) : undefined) ??
+    findCity(show.city, cityTable)
   );
 }
 
@@ -202,7 +210,10 @@ export function citySuggestions(
     });
 }
 
-export function coordsForShow(show: Show): { lat: number; lng: number } | null {
+export function coordsForShow(
+  show: Show,
+  cityTable: readonly CityCoord[] = table,
+): { lat: number; lng: number } | null {
   if (
     typeof show.lat === "number" &&
     typeof show.lng === "number" &&
@@ -211,7 +222,7 @@ export function coordsForShow(show: Show): { lat: number; lng: number } | null {
   ) {
     return { lat: show.lat, lng: show.lng };
   }
-  const match = placeForShow(show);
+  const match = placeForShow(show, cityTable);
   if (!match) return null;
   return { lat: match.lat, lng: match.lng };
 }

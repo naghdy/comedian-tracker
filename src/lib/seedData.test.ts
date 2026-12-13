@@ -1,12 +1,22 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { formatCheckedDate } from "./display";
 import {
   CATALOG_LAST_CHECKED,
   COMEDIAN_LAST_CHECKED,
   extractFreshness,
+  SEED_SHOW_FILES,
+  SEED_SHOWS,
 } from "./seedData";
+import { generateSeedManifest, sortShowFileNames } from "./seedManifest";
 import type { Show } from "../types";
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const dataDir = resolve(repoRoot, "data");
+const manifestPath = resolve(repoRoot, "src/lib/seedManifest.generated.ts");
 
 function stubShow(id: string, comedianId: string): Show {
   return {
@@ -49,5 +59,34 @@ describe("seedData freshness metadata", () => {
   it("formats ISO check dates for display", () => {
     assert.equal(formatCheckedDate("2026-12-07"), "Dec 7, 2026");
     assert.equal(formatCheckedDate("2027-01-05"), "Jan 5, 2027");
+  });
+});
+
+describe("seed manifest sync", () => {
+  it("includes every discovered show file under data/ in alphabetical order", () => {
+    const discovered = sortShowFileNames(readdirSync(dataDir));
+    assert.deepEqual([...SEED_SHOW_FILES], discovered);
+  });
+
+  it("keeps src/lib/seedManifest.generated.ts in sync with data/", () => {
+    const discovered = sortShowFileNames(readdirSync(dataDir));
+    const expected = generateSeedManifest(discovered);
+    const actual = readFileSync(manifestPath, "utf8");
+    assert.equal(
+      actual,
+      expected,
+      'src/lib/seedManifest.generated.ts is out of sync with data/. Run "npm run format-seed" or "npm run onboard-comedian".',
+    );
+  });
+
+  it("loads every show from every discovered show file into SEED_SHOWS", () => {
+    const discovered = sortShowFileNames(readdirSync(dataDir));
+    const expectedCount = discovered.reduce((sum, file) => {
+      const parsed = JSON.parse(readFileSync(resolve(dataDir, file), "utf8")) as {
+        shows: Show[];
+      };
+      return sum + parsed.shows.length;
+    }, 0);
+    assert.equal(SEED_SHOWS.length, expectedCount);
   });
 });

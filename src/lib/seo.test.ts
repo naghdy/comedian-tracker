@@ -381,6 +381,11 @@ describe("cityPageHtml and citiesIndexHtml", () => {
     assert.match(html, /href="\/comedians\/jeff-arcuri\/"/);
     assert.match(html, /href="\/cities\/london\/"/);
     assert.doesNotMatch(html, /href="\/cities\/guildford\/"/);
+    assert.equal(
+      html.match(/class="calendar" href="https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE[^"]*" target="_blank" rel="noopener noreferrer">Google Calendar/g)?.length,
+      2,
+    );
+    assert.equal(html.match(/<div class="row-actions">/g)?.length, 2);
 
     const ldMatch = html.match(/<script type="application\/ld\+json">(.+?)<\/script>/);
     assert.ok(ldMatch, "JSON-LD script should be present");

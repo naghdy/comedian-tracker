@@ -549,6 +549,7 @@ function cityRowsHtml(shows: Show[], comedianMap: Map<string, Comedian>) {
           const time = formatTime(show.time);
           const tour = tourTitle(comedian.name, show.title);
           const meta = [time, tour ? escapeHtml(tour) : null].filter(Boolean).join(" · ");
+          const calendar = `<a class="calendar" href="${escapeHtml(googleCalendarUrl(show, comedian))}" target="_blank" rel="noopener noreferrer">Google Calendar<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`;
           const ticketHref = safeHttpUrl(show.ticketUrl);
           const tickets = ticketHref
             ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
@@ -559,7 +560,7 @@ function cityRowsHtml(shows: Show[], comedianMap: Map<string, Comedian>) {
               <p class="venue"><a class="comedian-link" href="${comedianPath(comedian.id)}">${escapeHtml(comedian.name)}</a> <span class="sep">·</span> ${escapeHtml(show.venue)}</p>
               ${meta ? `<p class="place">${meta}</p>` : ""}
             </div>
-            ${tickets}
+            <div class="row-actions">${calendar}${tickets ? ` ${tickets}` : ""}</div>
           </li>`;
         })
         .filter(Boolean)

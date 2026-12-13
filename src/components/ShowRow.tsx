@@ -2,7 +2,12 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { formatShowDate } from "../lib/filters";
 import { formatTime, placeLabel, tourTitle } from "../lib/display";
-import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
+import {
+  downloadIcs,
+  formatShowIcs,
+  googleCalendarUrl,
+  showIcsFilename,
+} from "../lib/calendar";
 import { safeHttpUrl } from "../lib/safeUrl";
 import { trackEvent } from "../lib/telemetry";
 
@@ -32,6 +37,7 @@ export function ShowRow({
   const tour = tourTitle(name, show.title);
   const time = formatTime(show.time);
   const ticketHref = safeHttpUrl(show.ticketUrl);
+  const gcalHref = googleCalendarUrl(show, comedian);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
 
@@ -70,13 +76,25 @@ export function ShowRow({
               {saved ? "Saved" : "Save"}
             </button>
           ) : null}
+          <a
+            className="row-action row-gcal"
+            href={gcalHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Google Calendar
+            <span className="visually-hidden">
+              {" "}
+              for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
+            </span>
+          </a>
           <button
             type="button"
-            className="row-action"
+            className="row-action row-ics"
             onClick={handleCalendar}
-            aria-label={`Download calendar event for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
+            aria-label={`Download .ics calendar file for ${name} at ${show.venue}, ${formatShowDate(show.date)}`}
           >
-            Calendar
+            .ics
           </button>
           {ticketHref ? (
             <a

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  MAX_SHARED_SAVED_IDS,
   VIEW_STATE_KEY,
   buildSearchFromViewState,
   isValidIsoDate,
@@ -132,6 +133,47 @@ describe("parseViewStateFromSearch", () => {
     );
     assert.equal(parsed, null);
   });
+
+  it("parses ?saved= show IDs validated against validShowIds and drops unknown, duplicate, or malformed IDs", () => {
+    const validShows = new Set(["rg-2027-04-09-new-york", "zg-2026-12-31-new-york"]);
+    const parsed = parseViewStateFromSearch(
+      "?saved=zg-2026-12-31-new-york,unknown-id,rg-2027-04-09-new-york,zg-2026-12-31-new-york,bad%20id!,%3Cscript%3E",
+      VALID_IDS,
+      TODAY,
+      validShows,
+    );
+    assert.deepEqual(parsed, {
+      selectedIds: [],
+      cityFilter: "",
+      trip: null,
+      savedShowIds: ["zg-2026-12-31-new-york", "rg-2027-04-09-new-york"],
+    });
+  });
+
+  it("returns null when ?saved= contains only unknown or past show IDs", () => {
+    const validShows = new Set(["rg-2027-04-09-new-york"]);
+    const parsed = parseViewStateFromSearch(
+      "?saved=past-show-id,nonexistent-id",
+      VALID_IDS,
+      TODAY,
+      validShows,
+    );
+    assert.equal(parsed, null);
+  });
+
+  it("caps parsed ?saved= show IDs at MAX_SHARED_SAVED_IDS (50)", () => {
+    const ids = Array.from({ length: 65 }, (_, i) => `show-${i + 1}`);
+    const validShows = new Set(ids);
+    const parsed = parseViewStateFromSearch(
+      `?saved=${ids.join(",")}`,
+      VALID_IDS,
+      TODAY,
+      validShows,
+    );
+    assert.equal(parsed?.savedShowIds?.length, MAX_SHARED_SAVED_IDS);
+    assert.equal(parsed?.savedShowIds?.[0], "show-1");
+    assert.equal(parsed?.savedShowIds?.[MAX_SHARED_SAVED_IDS - 1], `show-${MAX_SHARED_SAVED_IDS}`);
+  });
 });
 
 describe("buildSearchFromViewState", () => {
@@ -152,10 +194,30 @@ describe("buildSearchFromViewState", () => {
     assert.equal(params.get("tripTo"), "2026-12-22");
   });
 
+  it("serializes savedShowIds capped at 50 and removes saved when cleared", () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `show-${i + 1}`);
+    const search = buildSearchFromViewState(
+      { selectedIds: [], cityFilter: "", trip: null, savedShowIds: [...ids, "show-1"] },
+      "?utm_source=share",
+    );
+    const params = new URLSearchParams(search);
+    assert.equal(params.get("utm_source"), "share");
+    const serialized = params.get("saved")?.split(",") ?? [];
+    assert.equal(serialized.length, MAX_SHARED_SAVED_IDS);
+    assert.equal(serialized[0], "show-1");
+    assert.equal(serialized[MAX_SHARED_SAVED_IDS - 1], `show-${MAX_SHARED_SAVED_IDS}`);
+
+    const cleared = buildSearchFromViewState(
+      { selectedIds: [], cityFilter: "", trip: null },
+      search,
+    );
+    assert.equal(cleared, "?utm_source=share");
+  });
+
   it("removes all managed query parameters when filters are cleared", () => {
     const search = buildSearchFromViewState(
       { selectedIds: [], cityFilter: "", trip: null },
-      "?comedians=jeff-arcuri&city=Houston&tripCity=Houston&tripFrom=2026-12-15&tripTo=2026-12-22",
+      "?comedians=jeff-arcuri&city=Houston&tripCity=Houston&tripFrom=2026-12-15&tripTo=2026-12-22&saved=show-1,show-2",
     );
     assert.equal(search, "");
   });

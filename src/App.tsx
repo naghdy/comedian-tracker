@@ -29,6 +29,8 @@ import {
 } from "./lib/filters";
 import { downloadIcs, formatShowsIcs } from "./lib/calendar";
 import {
+  MAX_SHARED_SAVED_IDS,
+  buildSearchFromViewState,
   emptyViewState,
   loadInitialViewState,
   parseViewStateFromSearch,
@@ -96,17 +98,36 @@ export default function App() {
   // trip checker and roster counts all start from today.
   const today = todayISO();
 
+  const upcoming = useMemo(
+    () => upcomingShows(state.shows, today),
+    [state.shows, today],
+  );
+
+  const validCatalogShowIds = useMemo(
+    () =>
+      new Set(
+        upcoming
+          .filter((show) => show.source !== "user")
+          .map((show) => show.id),
+      ),
+    [upcoming],
+  );
+
   const [initialLoad] = useState(() =>
     loadInitialViewState({
       search: typeof window === "undefined" ? "" : window.location.search,
       validIds: validComedianIds,
       today,
+      validShowIds: validCatalogShowIds,
     }),
   );
 
   const [selectedIds, setSelectedIds] = useState<string[]>(initialLoad.state.selectedIds);
   const [cityFilter, setCityFilter] = useState(initialLoad.state.cityFilter);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [sharedShowIds, setSharedShowIds] = useState<string[] | null>(() =>
+    initialLoad.state.savedShowIds?.length ? initialLoad.state.savedShowIds : null,
+  );
   const [justNew, setJustNew] = useState(false);
   const [trip, setTrip] = useState<TripQuery | null>(initialLoad.state.trip);
   const [viewSource, setViewSource] = useState<ViewStateSource>(initialLoad.source);
@@ -126,8 +147,18 @@ export default function App() {
   const userEditedRef = useRef(false);
   const cityTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
-  const latestViewRef = useRef<ViewState>({ selectedIds, cityFilter, trip });
-  latestViewRef.current = { selectedIds, cityFilter, trip };
+  const latestViewRef = useRef<ViewState>({
+    selectedIds,
+    cityFilter,
+    trip,
+    ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+  });
+  latestViewRef.current = {
+    selectedIds,
+    cityFilter,
+    trip,
+    ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+  };
 
   useEffect(() => {
     applyTheme(theme);
@@ -226,19 +257,20 @@ export default function App() {
     if (typeof window === "undefined") return;
     function handlePopState() {
       const parsed =
-        parseViewStateFromSearch(window.location.search, validComedianIds, today) ??
-        emptyViewState();
+        parseViewStateFromSearch(
+          window.location.search,
+          validComedianIds,
+          today,
+          validCatalogShowIds,
+        ) ?? emptyViewState();
       setSelectedIds(parsed.selectedIds);
       setCityFilter(parsed.cityFilter);
       setTrip(parsed.trip);
+      setSharedShowIds(parsed.savedShowIds?.length ? parsed.savedShowIds : null);
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [validComedianIds, today]);
-  const upcoming = useMemo(
-    () => upcomingShows(state.shows, today),
-    [state.shows, today],
-  );
+  }, [validComedianIds, validCatalogShowIds, today]);
 
   const showCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -287,12 +319,31 @@ export default function App() {
     [upcoming, savedIds],
   );
 
+  const sharedIdSet = useMemo(
+    () => new Set(sharedShowIds ?? []),
+    [sharedShowIds],
+  );
+
+  const sharedUpcoming = useMemo(
+    () =>
+      sharedShowIds && sharedShowIds.length > 0
+        ? sortChronological(upcoming.filter((show) => sharedIdSet.has(show.id)))
+        : [],
+    [upcoming, sharedShowIds, sharedIdSet],
+  );
+
+  const viewingShared = sharedUpcoming.length > 0;
+
   const comediansById = useMemo(
     () => Object.fromEntries(state.comedians.map((c) => [c.id, c])),
     [state.comedians],
   );
 
-  const basePool = savedOnly ? savedUpcoming : upcoming;
+  const basePool = viewingShared
+    ? sharedUpcoming
+    : savedOnly
+      ? savedUpcoming
+      : upcoming;
 
   // What the dates' city box suggests from: every filter but the city itself.
   const activePool = useMemo(
@@ -335,7 +386,12 @@ export default function App() {
       selected_count: nextIds.length,
     });
     setSelectedIds(nextIds);
-    commitViewState({ selectedIds: nextIds, cityFilter, trip });
+    commitViewState({
+      selectedIds: nextIds,
+      cityFilter,
+      trip,
+      ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+    });
   }
 
   function clearComedians() {
@@ -345,22 +401,45 @@ export default function App() {
       had_city_filter: cityFilter.trim() !== "",
     });
     setSelectedIds([]);
-    commitViewState({ selectedIds: [], cityFilter, trip });
+    commitViewState({
+      selectedIds: [],
+      cityFilter,
+      trip,
+      ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+    });
   }
 
   function handleCityFilter(value: string) {
     setCityFilter(value);
-    commitViewState({ selectedIds, cityFilter: value, trip }, { debounce: true });
+    commitViewState(
+      {
+        selectedIds,
+        cityFilter: value,
+        trip,
+        ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+      },
+      { debounce: true },
+    );
   }
 
   function handleTripSearch(nextTrip: TripQuery) {
     setTrip(nextTrip);
-    commitViewState({ selectedIds, cityFilter, trip: nextTrip });
+    commitViewState({
+      selectedIds,
+      cityFilter,
+      trip: nextTrip,
+      ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+    });
   }
 
   function clearTrip() {
     setTrip(null);
-    commitViewState({ selectedIds, cityFilter, trip: null });
+    commitViewState({
+      selectedIds,
+      cityFilter,
+      trip: null,
+      ...(sharedShowIds?.length ? { savedShowIds: sharedShowIds } : {}),
+    });
   }
 
   function addShow(show: Omit<Show, "id">) {
@@ -393,7 +472,7 @@ export default function App() {
   }
 
   function exportSaved() {
-    const target = savedOnly ? visibleShows : savedUpcoming;
+    const target = viewingShared || savedOnly ? visibleShows : savedUpcoming;
     if (target.length === 0) return;
     const ics = formatShowsIcs(target, comediansById, {
       calName: "Comedian Tracker — Saved Shows",
@@ -402,6 +481,7 @@ export default function App() {
   }
 
   function openSaved() {
+    setSharedShowIds(null);
     setSavedOnly(true);
     setJustNew(false);
     setSelectedIds([]);
@@ -409,8 +489,47 @@ export default function App() {
     commitViewState({ selectedIds: [], cityFilter: "", trip });
   }
 
-  const filterKey = `${savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}|${showingNewOnly ? "new" : "all"}`;
-  const filtered = savedOnly || selectedIds.length > 0 || cityFilter.trim() !== "" || showingNewOnly;
+  function handleToggleSavedOnly() {
+    if (viewingShared) {
+      setSharedShowIds(null);
+      setSavedOnly(true);
+      commitViewState({ selectedIds, cityFilter, trip });
+      return;
+    }
+    setSavedOnly((current) => !current);
+  }
+
+  function saveAllShared() {
+    if (!viewingShared) return;
+    const idsToAdd = sharedUpcoming.map((show) => show.id);
+    setState((prev) => {
+      const existing = new Set(prev.savedShowIds);
+      const merged = [...prev.savedShowIds];
+      for (const id of idsToAdd) {
+        if (!existing.has(id)) {
+          existing.add(id);
+          merged.push(id);
+        }
+      }
+      return { ...prev, savedShowIds: merged };
+    });
+    setSharedShowIds(null);
+    setSavedOnly(true);
+    commitViewState({ selectedIds, cityFilter, trip });
+  }
+
+  function dismissShared() {
+    setSharedShowIds(null);
+    commitViewState({ selectedIds, cityFilter, trip });
+  }
+
+  const filterKey = `${viewingShared ? `shared:${sharedShowIds?.join(",") ?? ""}` : savedOnly ? "saved" : "all"}|${selectedIds.join(",")}|${cityFilter.trim().toLowerCase()}|${showingNewOnly ? "new" : "all"}`;
+  const filtered =
+    viewingShared ||
+    savedOnly ||
+    selectedIds.length > 0 ||
+    cityFilter.trim() !== "" ||
+    showingNewOnly;
   const addedByVisitor = state.shows.some((show) => show.source === "user");
 
   function clearFilters() {
@@ -419,6 +538,7 @@ export default function App() {
       had_comedian_filter: selectedIds.length > 0,
       had_city_filter: cityFilter.trim() !== "",
     });
+    setSharedShowIds(null);
     setSavedOnly(false);
     setSelectedIds([]);
     setCityFilter("");
@@ -444,7 +564,23 @@ export default function App() {
       syncViewStateToUrl(latestViewRef.current);
     }
 
-    void copyTextToClipboard(window.location.href).then(() => {
+    const shareableSavedIds = viewingShared
+      ? sharedUpcoming.map((show) => show.id).slice(0, MAX_SHARED_SAVED_IDS)
+      : savedOnly
+        ? savedUpcoming
+            .filter((show) => show.source !== "user")
+            .map((show) => show.id)
+            .slice(0, MAX_SHARED_SAVED_IDS)
+        : [];
+
+    const viewToCopy: ViewState = {
+      ...latestViewRef.current,
+      ...(shareableSavedIds.length > 0 ? { savedShowIds: shareableSavedIds } : {}),
+    };
+    const search = buildSearchFromViewState(viewToCopy, window.location.search);
+    const shareUrl = `${window.location.origin}${window.location.pathname}${search}${window.location.hash}`;
+
+    void copyTextToClipboard(shareUrl).then(() => {
       setCopied(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
@@ -599,7 +735,10 @@ export default function App() {
               savedIds={savedIds}
               savedCount={savedUpcoming.length}
               savedOnly={savedOnly}
-              onToggleSavedOnly={() => setSavedOnly((current) => !current)}
+              sharedWatchlistCount={viewingShared ? sharedUpcoming.length : 0}
+              onSaveSharedWatchlist={saveAllShared}
+              onDismissSharedWatchlist={dismissShared}
+              onToggleSavedOnly={handleToggleSavedOnly}
               onToggleSave={toggleSaved}
               onExportSaved={exportSaved}
               filterKey={filterKey}

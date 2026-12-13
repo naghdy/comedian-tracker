@@ -646,6 +646,11 @@ code {
   font-weight: 600;
 }
 
+.popup a.popup-gcal {
+  color: #2148b8;
+  font-weight: 500;
+}
+
 /* ---------- Sections ---------- */
 
 .section {
@@ -676,6 +681,61 @@ code {
   font-size: 0.86rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+}
+
+.shared-watchlist-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.shared-watchlist-label {
+  color: var(--ink-2);
+}
+
+.shared-watchlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.shared-watchlist-save {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: color 0.18s var(--ease);
+}
+
+.shared-watchlist-save:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.shared-watchlist-dismiss {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  transition: color 0.18s var(--ease);
+}
+
+.shared-watchlist-dismiss:hover {
+  color: var(--ink);
 }
 
 .section-lede {
@@ -903,6 +963,15 @@ code {
 
 .row-save.is-saved:hover {
   color: var(--accent);
+}
+
+.row-gcal {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.row-gcal:hover {
+  color: var(--ink);
 }
 
 .tickets {

@@ -56,8 +56,20 @@ describe("seedListedShows", () => {
       upcoming.map((show) => show.date),
     );
     assert.equal(rows.every((show) => show.date >= today), true);
-    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
+    assert.equal(
+      rows.filter((show) => show.city === "Columbus").length,
+      upcoming.filter((show) => show.city === "Columbus").length,
+    );
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+
+    const asOfOct = seedListedShows({
+      comedianId: "andrew-schulz",
+      name: "Andrew Schulz",
+      aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+      today: "2026-10-05",
+    });
+    assert.equal(asOfOct.filter((show) => show.city === "Columbus").length, 2);
+    assert.equal(asOfOct.filter((show) => show.city === "New Brunswick").length, 0);
   });
 });
 

@@ -1,4 +1,7 @@
 import type { TripQuery } from "../types";
+import { MAX_CITY_LENGTH, sanitizeCity } from "./viewState";
+
+export { MAX_CITY_LENGTH };
 
 export type UrlFilterState = {
   selectedIds: string[];
@@ -47,9 +50,9 @@ export function parseUrlState(
     }
   }
 
-  const cityFilter = (params.get("city") ?? "").trim();
+  const cityFilter = sanitizeCity(params.get("city"));
 
-  const tripCity = (params.get("tripCity") ?? "").trim() || cityFilter;
+  const tripCity = sanitizeCity(params.get("tripCity")) || cityFilter;
   const rawFrom = (params.get("from") ?? "").trim();
   const rawTo = (params.get("to") ?? "").trim();
 
@@ -84,14 +87,15 @@ export function serializeUrlState(
     params.set("comedian", uniqueIds.join(","));
   }
 
-  const city = state.cityFilter.trim();
+  const city = sanitizeCity(state.cityFilter);
   if (city) {
     params.set("city", city);
   }
 
+  const tripCity = state.trip ? sanitizeCity(state.trip.city) : "";
   if (
     state.trip &&
-    state.trip.city.trim() &&
+    tripCity &&
     isValidIsoDate(state.trip.start) &&
     isValidIsoDate(state.trip.end)
   ) {
@@ -99,7 +103,7 @@ export function serializeUrlState(
       state.trip.start <= state.trip.end
         ? [state.trip.start, state.trip.end]
         : [state.trip.end, state.trip.start];
-    params.set("tripCity", state.trip.city.trim());
+    params.set("tripCity", tripCity);
     params.set("from", from);
     params.set("to", to);
   }

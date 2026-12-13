@@ -19,18 +19,23 @@ function findExact(q: string): CityCoord | undefined {
   );
 }
 
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+
+function isWordBoundary(ch: string) {
+  return ch === "" || !WORD_CHAR_RE.test(ch);
+}
+
 /** True when `needle` appears in `hay` as whole words ("la" is not in "england"). */
 function containsWords(hay: string, needle: string) {
   if (!needle) return false;
-  const at = (from: number): boolean => {
-    const i = hay.indexOf(needle, from);
-    if (i < 0) return false;
+  let i = hay.indexOf(needle);
+  while (i >= 0) {
     const before = i === 0 ? "" : hay[i - 1];
     const after = hay[i + needle.length] ?? "";
-    const boundary = (ch: string) => ch === "" || !/[\p{L}\p{N}]/u.test(ch);
-    return (boundary(before) && boundary(after)) || at(i + 1);
-  };
-  return at(0);
+    if (isWordBoundary(before) && isWordBoundary(after)) return true;
+    i = hay.indexOf(needle, i + 1);
+  }
+  return false;
 }
 
 export function findCity(query: string): CityCoord | undefined {
@@ -85,7 +90,7 @@ function startsWord(hay: string, needle: string) {
   if (!needle) return false;
   let i = hay.indexOf(needle);
   while (i >= 0) {
-    if (i === 0 || !/[\p{L}\p{N}]/u.test(hay[i - 1])) return true;
+    if (i === 0 || !WORD_CHAR_RE.test(hay[i - 1])) return true;
     i = hay.indexOf(needle, i + 1);
   }
   return false;

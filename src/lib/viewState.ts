@@ -1,6 +1,12 @@
 import type { TripQuery } from "../types";
 
 export const VIEW_STATE_KEY = "comedian-tracker:prefs:v1";
+export const MAX_CITY_LENGTH = 120;
+
+export function sanitizeCity(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, MAX_CITY_LENGTH).trim();
+}
 
 export type ViewState = {
   selectedIds: string[];
@@ -54,7 +60,7 @@ export function sanitizeTrip(
   today: string,
 ): TripQuery | null {
   if (!raw || typeof raw !== "object") return null;
-  const city = typeof raw.city === "string" ? raw.city.trim() : "";
+  const city = sanitizeCity(raw.city);
   if (!city) return null;
   if (!isValidIsoDate(raw.start) || !isValidIsoDate(raw.end)) return null;
   const [start, end] = raw.start <= raw.end ? [raw.start, raw.end] : [raw.end, raw.start];
@@ -86,7 +92,7 @@ export function sanitizeViewState(
 ): ViewState {
   if (!raw || typeof raw !== "object") return emptyViewState();
   const selectedIds = sanitizeSelectedIds(raw.selectedIds, validIds);
-  const cityFilter = typeof raw.cityFilter === "string" ? raw.cityFilter.trim() : "";
+  const cityFilter = sanitizeCity(raw.cityFilter);
   const trip = sanitizeTrip(raw.trip, today);
   return { selectedIds, cityFilter, trip };
 }
@@ -114,7 +120,7 @@ export function parseViewStateFromSearch(
         : [];
 
   const selectedIds = sanitizeSelectedIds(rawIds, validIds);
-  const cityFilter = (params.get("city") ?? "").trim();
+  const cityFilter = sanitizeCity(params.get("city"));
 
   const tripCity = params.get("tripCity");
   const tripFrom = params.get("tripFrom");
@@ -151,12 +157,12 @@ export function buildSearchFromViewState(
   if (state.selectedIds.length > 0) {
     params.set("comedians", state.selectedIds.join(","));
   }
-  const city = state.cityFilter.trim();
+  const city = sanitizeCity(state.cityFilter);
   if (city) {
     params.set("city", city);
   }
   if (state.trip) {
-    const tripCity = state.trip.city.trim();
+    const tripCity = sanitizeCity(state.trip.city);
     if (tripCity && state.trip.start && state.trip.end) {
       params.set("tripCity", tripCity);
       params.set("tripFrom", state.trip.start);
@@ -216,8 +222,10 @@ export function writeStoredViewState(
     } else {
       const payload: ViewState = {
         selectedIds: state.selectedIds,
-        cityFilter: state.cityFilter.trim(),
-        trip: state.trip,
+        cityFilter: sanitizeCity(state.cityFilter),
+        trip: state.trip
+          ? { ...state.trip, city: sanitizeCity(state.trip.city) }
+          : null,
       };
       storage.setItem(VIEW_STATE_KEY, JSON.stringify(payload));
     }

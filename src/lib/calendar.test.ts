@@ -151,3 +151,88 @@ describe("showIcsFilename", () => {
     assert.equal(showIcsFilename(timedShow, jeff), "jeff-arcuri-2026-12-17-boston.ics");
   });
 });
+
+describe("iCalendar injection hardening", () => {
+  it("strips embedded CR and LF characters in foldIcsLine", () => {
+    const folded = foldIcsLine("SUMMARY:Hello\r\nX-INJECTED-FOLD:canary\nNext");
+    assert.equal(folded.includes("\r\nX-INJECTED-"), false);
+    assert.equal(folded.includes("\n"), false);
+    assert.equal(folded, "SUMMARY:HelloX-INJECTED-FOLD:canaryNext");
+  });
+
+  it("never emits injected property lines from show.id, show.date, or opts.dtstamp", () => {
+    const injectedIdIcs = formatShowIcs(
+      { ...timedShow, id: "a\r\nX-INJECTED-UID:canary\x00" },
+      jeff,
+      { dtstamp: "20261210T000000Z" },
+    );
+    const injectedIdLines = unfold(injectedIdIcs).split("\r\n");
+    assert.equal(
+      injectedIdLines.some((line) => line.startsWith("X-INJECTED-")),
+      false,
+    );
+    assert.equal(injectedIdIcs.includes("\x00"), false);
+
+    const injectedDtstampIcs = formatShowIcs(timedShow, jeff, {
+      dtstamp: "20261210T000000Z\r\nX-INJECTED-DTSTAMP:canary",
+    });
+    const injectedDtstampLines = unfold(injectedDtstampIcs).split("\r\n");
+    assert.equal(
+      injectedDtstampLines.some((line) => line.startsWith("X-INJECTED-")),
+      false,
+    );
+    assert.ok(
+      injectedDtstampLines.some((line) => /^DTSTAMP:\d{8}T\d{6}Z$/.test(line)),
+      "falls back to a valid RFC 5545 DTSTAMP",
+    );
+
+    const injectedTimedDateIcs = formatShowIcs(
+      { ...timedShow, date: "2099-01-01\r\nX-INJECTED-DATE:canary" },
+      jeff,
+      { dtstamp: "20261210T000000Z" },
+    );
+    const injectedAllDayDateIcs = formatShowIcs(
+      { ...tbaShow, date: "2099-01-01\r\nX-INJECTED-ALLDAY:canary" },
+      zarn,
+      { dtstamp: "20261210T000000Z" },
+    );
+
+    for (const ics of [injectedTimedDateIcs, injectedAllDayDateIcs]) {
+      const lines = unfold(ics).split("\r\n");
+      assert.equal(
+        lines.some((line) => line.startsWith("X-INJECTED-")),
+        false,
+      );
+      assert.equal(ics.includes("NaN"), false);
+      assert.equal(ics.includes("BEGIN:VEVENT"), false);
+      assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n"));
+      assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+    }
+  });
+
+  it("omits invalid-date shows while keeping valid shows in formatShowsIcs", () => {
+    const ics = formatShowsIcs(
+      [
+        timedShow,
+        { ...tbaShow, id: "bad-date", date: "2099-02-30" },
+        { ...timedShow, id: "bad-id\r\nX-INJECTED-MULTI:canary", date: "2099-01-01\r\nX-INJECTED-DATE2:canary" },
+      ],
+      { "jeff-arcuri": jeff, "zarna-garg": zarn },
+      { dtstamp: "20261210T000000Z" },
+    );
+    const flat = unfold(ics);
+    assert.equal(flat.match(/BEGIN:VEVENT/g)?.length, 1);
+    assert.equal(
+      flat.split("\r\n").some((line) => line.startsWith("X-INJECTED-")),
+      false,
+    );
+  });
+
+  it("handles malformed dates safely in googleCalendarUrl", () => {
+    const url = new URL(
+      googleCalendarUrl({ ...tbaShow, date: "2099-01-01\r\nX-INJECTED:1" }, zarn),
+    );
+    assert.equal(url.origin, "https://calendar.google.com");
+    assert.equal(url.searchParams.get("dates"), null);
+  });
+});

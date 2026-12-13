@@ -243,3 +243,56 @@ describe("external lookup URL allowlist", () => {
     }
   });
 });
+
+describe("Ticketmaster date validation and lookupShowId sanitization", () => {
+  const query = { comedianId: "test-comic", name: "Test Comic" };
+
+  function tmEvent(localDate: string) {
+    return {
+      name: "Test Comic Live",
+      dates: {
+        start: { localDate, localTime: "20:00:00" },
+        status: { code: "onsale" },
+      },
+      _embedded: {
+        attractions: [{ name: "Test Comic" }],
+        venues: [
+          {
+            name: "Test Comedy Club",
+            city: { name: "Seattle" },
+            state: { stateCode: "WA" },
+            country: { countryCode: "US" },
+          },
+        ],
+      },
+    };
+  }
+
+  it("rejects non-ISO and CR/LF-injected localDate values in tmEventToShow", () => {
+    const invalidDates = [
+      "2099-01-01\r\nX-INJECTED-MARKER:canary",
+      "2099-01-01\nX-INJECTED-MARKER:canary",
+      "2099-01-01T20:00:00",
+      "2099-1-1",
+      "2099-02-30",
+      "not-a-date",
+    ];
+    for (const localDate of invalidDates) {
+      assert.equal(
+        tmEventToShow(query, tmEvent(localDate)),
+        null,
+        `expected null for localDate=${JSON.stringify(localDate)}`,
+      );
+    }
+  });
+
+  it("strips whitespace and control characters from comedianId in lookupShowId", () => {
+    const show = tmEventToShow(
+      { comedianId: "test-comic\r\nX-INJECTED:1\x00 ", name: "Test Comic" },
+      tmEvent("2099-01-15"),
+    );
+    assert.ok(show);
+    assert.equal(/[\s\x00-\x1f\x7f]/.test(show.id), false);
+    assert.equal(show.id, "lookup-test-comicX-INJECTED:1-2099-01-15-seattle-test-comedy-club");
+  });
+});

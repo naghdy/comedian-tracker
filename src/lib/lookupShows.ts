@@ -1,5 +1,5 @@
 import type { Show } from "../types";
-import { slugify } from "./filters";
+import { slugify, todayISO } from "./filters";
 import { namesMatch, normalizePersonName } from "./names";
 import { seedListedShows } from "./listedCalendar";
 import { parseLayloDrop } from "./parseLaylo";
@@ -107,14 +107,6 @@ export function applyRefreshedShows(
     return [...others, ...listed, ...user];
   }
   return mergeShows([...others, ...user], incoming);
-}
-
-function todayISO() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function asRecord(value: unknown): Json | null {
@@ -226,14 +218,18 @@ async function ticketmasterAttractionId(query: LookupQuery) {
   return (exact ?? matches[0])?.id || "";
 }
 
-export function tmEventToShow(query: LookupQuery, event: Json): Show | null {
+export function tmEventToShow(
+  query: LookupQuery,
+  event: Json,
+  today: string = todayISO(),
+): Show | null {
   const dates = asRecord(event.dates);
   const start = asRecord(dates?.start);
   const status = str(asRecord(dates?.status)?.code);
   if (status.toLowerCase() === "cancelled") return null;
   if (start?.dateTBA === true) return null;
   const date = str(start?.localDate);
-  if (!date || date < todayISO()) return null;
+  if (!date || date < today) return null;
 
   const attractions = asArray(asRecord(event._embedded)?.attractions);
   const attractionNames = attractions.map((item) => nestedName(item)).filter(Boolean);
@@ -273,7 +269,10 @@ export function tmEventToShow(query: LookupQuery, event: Json): Show | null {
   return { ...show, id: lookupShowId(show) };
 }
 
-async function lookupTicketmaster(query: LookupQuery): Promise<Show[]> {
+async function lookupTicketmaster(
+  query: LookupQuery,
+  today: string = todayISO(),
+): Promise<Show[]> {
   const attractionId = await ticketmasterAttractionId(query).catch(() => "");
   const events: Json[] = [];
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -281,7 +280,7 @@ async function lookupTicketmaster(query: LookupQuery): Promise<Show[]> {
       size: PAGE_SIZE,
       page: String(page),
       sort: "date,asc",
-      startDateTime: `${todayISO()}T00:00:00Z`,
+      startDateTime: `${today}T00:00:00Z`,
     };
     if (attractionId) params.attractionId = attractionId;
     else {
@@ -298,13 +297,17 @@ async function lookupTicketmaster(query: LookupQuery): Promise<Show[]> {
   }
   return collapseByNight(
     events.flatMap((event) => {
-      const show = tmEventToShow(query, event);
+      const show = tmEventToShow(query, event, today);
       return show ? [show] : [];
     }),
   );
 }
 
-export function seatgeekEventToShow(query: LookupQuery, event: Json): Show | null {
+export function seatgeekEventToShow(
+  query: LookupQuery,
+  event: Json,
+  today: string = todayISO(),
+): Show | null {
   const performers = asArray(event.performers);
   const performerNames = performers.map((item) => nestedName(item)).filter(Boolean);
   const title = str(event.title) || str(event.short_title);
@@ -315,7 +318,7 @@ export function seatgeekEventToShow(query: LookupQuery, event: Json): Show | nul
 
   const datetimeLocal = str(event.datetime_local);
   const date = datetimeLocal.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayISO()) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return null;
   const time = hhmm(datetimeLocal.slice(11));
   const venue = asRecord(event.venue);
   if (!venue) return null;
@@ -340,19 +343,22 @@ export function seatgeekEventToShow(query: LookupQuery, event: Json): Show | nul
   return { ...show, id: lookupShowId(show) };
 }
 
-async function lookupSeatgeek(query: LookupQuery): Promise<Show[]> {
+async function lookupSeatgeek(
+  query: LookupQuery,
+  today: string = todayISO(),
+): Promise<Show[]> {
   const url = new URL(SG_ROOT);
   url.searchParams.set("client_id", seatgeekClientId());
   url.searchParams.set("q", query.name);
   url.searchParams.set("per_page", "50");
-  url.searchParams.set("datetime_utc.gte", `${todayISO()}T00:00:00`);
+  url.searchParams.set("datetime_utc.gte", `${today}T00:00:00`);
   const json = asRecord(await fetchJson(url.toString()));
   const events = asArray(json?.events)
     .map(asRecord)
     .filter((item): item is Json => Boolean(item));
   return collapseByNight(
     events.flatMap((event) => {
-      const show = seatgeekEventToShow(query, event);
+      const show = seatgeekEventToShow(query, event, today);
       return show ? [show] : [];
     }),
   );
@@ -365,7 +371,10 @@ type LayloDrop = {
   url: string;
 };
 
-async function lookupLaylo(query: LookupQuery): Promise<Show[]> {
+async function lookupLaylo(
+  query: LookupQuery,
+  today: string = todayISO(),
+): Promise<Show[]> {
   const drops = (layloDrops as LayloDrop[]).filter(
     (drop) =>
       drop.comedianId === query.comedianId || namesMatch(query.name, drop.name),
@@ -374,7 +383,7 @@ async function lookupLaylo(query: LookupQuery): Promise<Show[]> {
   for (const drop of drops) {
     const json = await fetchJson(drop.url);
     for (const night of parseLayloDrop(json)) {
-      if (night.date < todayISO()) continue;
+      if (night.date < today) continue;
       const show: Omit<Show, "id"> = {
         comedianId: query.comedianId,
         title: night.title || query.name,
@@ -414,14 +423,17 @@ function describeProviders(providers: string[]): LookupProvider {
   return "mixed";
 }
 
-export async function lookupUpcomingShows(query: LookupQuery): Promise<LookupResult> {
+export async function lookupUpcomingShows(
+  query: LookupQuery,
+  today: string = todayISO(),
+): Promise<LookupResult> {
   const tm = ticketmasterKey();
   const sg = seatgeekClientId();
   const collected: Show[] = [];
   const providers: string[] = [];
   const errors: string[] = [];
 
-  const seedShows = seedListedShows(query);
+  const seedShows = seedListedShows({ ...query, today });
   if (seedShows.length) {
     collected.push(...seedShows);
     providers.push("seed");
@@ -429,7 +441,7 @@ export async function lookupUpcomingShows(query: LookupQuery): Promise<LookupRes
 
   if (tm) {
     try {
-      const shows = await lookupTicketmaster(query);
+      const shows = await lookupTicketmaster(query, today);
       const before = collected.length;
       const merged = mergeShows(collected, shows);
       collected.length = 0;
@@ -442,7 +454,7 @@ export async function lookupUpcomingShows(query: LookupQuery): Promise<LookupRes
 
   if (sg) {
     try {
-      const shows = await lookupSeatgeek(query);
+      const shows = await lookupSeatgeek(query, today);
       const before = collected.length;
       const merged = mergeShows(collected, shows);
       collected.length = 0;
@@ -458,7 +470,7 @@ export async function lookupUpcomingShows(query: LookupQuery): Promise<LookupRes
     // browser fetch hangs on CORS preflight. Parse it in Node
     // (`npm run refresh-tours`) and on this path only when not in a window.
     if (typeof window === "undefined") {
-      const shows = await lookupLaylo(query);
+      const shows = await lookupLaylo(query, today);
       const merged = mergeShows(collected, shows);
       collected.length = 0;
       collected.push(...merged);

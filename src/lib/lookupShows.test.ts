@@ -37,14 +37,15 @@ describe("namesMatch", () => {
 
 describe("seedListedShows", () => {
   it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
-    const rows = seedListedShows({
+    const query = {
       comedianId: "andrew-schulz",
       name: "Andrew Schulz",
       aliases: ["Andrew Schultz", "Schulz", "Schultz"],
-    });
-    const today = todayISO();
+    };
+    const referenceToday = "2026-12-01";
+    const rows = seedListedShows(query, referenceToday);
     const upcoming = comedianShows.shows.filter(
-      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+      (show) => show.comedianId === "andrew-schulz" && show.date >= referenceToday,
     );
     assert.equal(
       comedianShows.shows.filter((show) => show.comedianId === "andrew-schulz").length,
@@ -55,9 +56,19 @@ describe("seedListedShows", () => {
       rows.map((show) => show.date),
       upcoming.map((show) => show.date),
     );
-    assert.equal(rows.every((show) => show.date >= today), true);
+    assert.equal(rows.every((show) => show.date >= referenceToday), true);
     assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+
+    const today = todayISO();
+    const defaultRows = seedListedShows(query);
+    const defaultUpcoming = comedianShows.shows.filter(
+      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+    );
+    assert.deepEqual(
+      defaultRows.map((show) => show.date),
+      defaultUpcoming.map((show) => show.date),
+    );
   });
 });
 

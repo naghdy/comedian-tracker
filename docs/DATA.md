@@ -27,7 +27,7 @@ From `Show.source` in `src/types.ts`:
 
 Seed ids are `{prefix}-{YYYY-MM-DD}-{city-token}`, for example `dc-2026-09-25-washington`.
 
-Chris, Jeff, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino, Morgan Jay, and `scripts/refresh-tours.ts` build new tokens with a slug: lowercase, non-alphanumerics collapsed to hyphens (`cd-2026-11-28-san-diego`, `ja-2026-09-24-fort-wayne`, `as-2026-11-06-birmingham-al`). When `refresh-tours` updates Andrew Schulz from Laylo, it matches existing rows by comedian, date, and normalized city and keeps their existing `id`, `time`, and `notes` (so hand-written IDs like `westnyack` and curated start times are preserved).
+Chris, Jeff, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino, Morgan Jay, and `scripts/refresh-tours.ts` build the token for **new** nights with a slug: lowercase, non-alphanumerics collapsed to hyphens (`cd-2026-11-28-san-diego`, `ja-2026-09-24-fort-wayne`, `as-2026-11-06-birmingham-al`). When updating an existing `(comedianId, date)` night, `scripts/refresh-tours.ts` preserves the existing `id` (so hand-written IDs like `as-2026-09-25-westnyack` are retained), start `time` (if incoming omits one), and `notes`.
 
 Hand-written rows in `data/shows.json` sometimes use a shorter token than that slug. Leave those ids alone:
 
@@ -55,7 +55,7 @@ Hand-written rows in `data/shows.json` sometimes use a shorter token than that s
 | `sa` | Andrew Santino | `data/andrew-santino-shows.json` | `sa-2027-02-05-milwaukee` |
 | `mj` | Morgan Jay | `data/morgan-jay-shows.json` | `mj-2027-01-15-calgary` |
 
-`refresh-tours` uses `as-` and `ja-` for those two. Any other scraped comedian gets `{comedianId}-{date}-{city-slug}`.
+`scripts/refresh-tours.ts` reads `idPrefix` for each comedian from `data/tour-sources.json` (falling back to `{comedianId}-{date}-{city-slug}` if no prefix is configured).
 
 Ids created in the browser:
 
@@ -153,31 +153,23 @@ Array of 171 cities. No envelope.
 
 Matching is exact (city or alias), then whole words in either direction (`findCity`). With a `region`, the pin is an exact match on `"{city}, {region}"` if one exists, else the city alone. Trip search uses the same table (`cityMatches`).
 
-## `data/laylo-drops.json`
+## `data/tour-sources.json`
 
-Array. One row today, Andrew Schulz:
+Unified declarative source manifest replacing the older `data/laylo-drops.json` and `data/venue-pages.json` files. Maps every comedian ID in `data/comedians.json` to their seed file, ID prefix, and one or more typed source entries consumed by `scripts/refresh-tours.ts` and `src/lib/lookupShows.ts`:
 
-| Field | Notes |
-| --- | --- |
-| `comedianId` | Roster id. |
-| `name` | Display name passed to the parser as the show title by `refresh-tours`. |
-| `dropId` | Laylo drop UUID. |
-| `url` | CloudFront JSON. Schulz: `https://d21i0hc4hl3bvt.cloudfront.net/drops/1e3551fe-33d5-4a86-8364-3edb80ccdd62.json` |
+| Source `type` | Adapter | Notes |
+| --- | --- | --- |
+| `laylo` | `src/lib/parseLaylo.ts` | CloudFront Laylo drop JSON (Andrew Schulz). |
+| `seated` | `src/lib/parseSeated.ts` | Seated JSON:API (`cdn.seated.com/api/tour/{artistId}?include=tour-events`) for Jeff Arcuri and Morgan Jay, converting UTC timestamps to local night dates and earliest start times. |
+| `ticketmaster` | `src/lib/lookupShows.ts` | Ticketmaster Discovery API (Ricky Gervais, Dave Chappelle, Jeff Arcuri, Bobby Lee). Skipped gracefully when `VITE_TICKETMASTER_API_KEY` is unset. |
+| `seatgeek` | `src/lib/lookupShows.ts` | SeatGeek Events API (Ricky Gervais, Dave Chappelle, Bobby Lee). Skipped gracefully when `VITE_SEATGEEK_CLIENT_ID` is unset. |
+| `html` | `src/lib/parseHtmlSources.ts` | Pure-Node static HTML extractors for Mark Gagnon, Chris D'Elia, Mo Amer, Aaron Chen, Jimmy O. Yang, Andrew Santino, and Theo Von. Strictly skips rows lacking an explicit 4-digit year and reports them as ambiguous. |
+| `venue-pages` | `src/lib/parseVenueHtml.ts` | Helium / Improv / SeatEngine / Levity / Funny Bone club pages. |
+| `manual` | Reported as skipped | Browser-only widgets or blocked hosts (Zarna Garg's Bandsintown widget, `bobbyleelive.com`) listed in the refresh summary for curator tracking. |
 
-`parseLayloDrop` reads `orderedSubProducts[].title` (`Venue - Sept 11-12, 2026 - …`), expands the day range, and reads `location` for city, region, country, link, and coordinates (swapping inverted US lat/lng).
-
-## `data/venue-pages.json`
-
-Club pages scraped by `npm run refresh-tours` (not by the browser). Each entry:
-
-| Field | Notes |
-| --- | --- |
-| `comedianId` | `andrew-schulz` or `jeff-arcuri` in the current file. |
-| `url` | Helium, Improv, Levity, Stardome, Hilarities, Goodnights, Summit City, or Fort Lauderdale Improv event/comic URL. |
-| `title` | Show title written onto scraped rows. |
-| `venue`, `city`, `region`, `country` | Fallback when the HTML parse has no venue/city/region. `ticketUrl` on the scraped row is this page URL. |
-
-Schulz’s source of truth is the Laylo drop, which replaces his `shows.json` rows. These venue URLs are extra club pages. Jeff venue hits are merged into `jeff-arcuri-shows.json` and do not delete hand-verified nights.
+Each automated source also specifies a merge `mode`:
+- `replace`: Replaces the comedian's rows when the official source returns at least one night, preserving stable existing IDs, start times, and notes on matching dates (used for sole-source feeds like Schulz Laylo and Morgan Jay Seated).
+- `merge`: Adds new nights and enriches matching dates without removing existing nights from other sources.
 
 ## Source of truth by comedian
 

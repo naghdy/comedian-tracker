@@ -117,7 +117,7 @@ Lookup rows from Ticketmaster or SeatGeek can carry venue lat/lng, so those pins
 1. Curated seed rows still on or after today (`seedListedShows` in `src/lib/listedCalendar.ts`), marked `source: "listed"`.
 2. Ticketmaster Discovery, if `VITE_TICKETMASTER_API_KEY` is set (`source: "lookup"`, cancelled and date-TBA events dropped).
 3. SeatGeek, if `VITE_SEATGEEK_CLIENT_ID` is set.
-4. Official Laylo drop JSON from `data/laylo-drops.json`, **only when `window` is undefined** (Node). The CloudFront file has no CORS headers, so the browser must not fetch it.
+4. Official Laylo drop JSON from `data/tour-sources.json`, **only when `window` is undefined** (Node). The CloudFront file has no CORS headers, so the browser must not fetch it.
 
 Multiple showtimes on the same night at the same venue collapse to one row (`collapseByNight`): earliest `time` wins; if times tie, the row that has a `ticketUrl` wins. Dedupe key is comedian + date + normalized venue + normalized city.
 
@@ -125,15 +125,15 @@ The roster UI does not call this. Add-comedian and per-comedian refresh were rem
 
 ## refresh-tours
 
-`npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS):
+`npm run refresh-tours` runs `scripts/refresh-tours.ts` in Node (no CORS) using the unified source manifest `data/tour-sources.json`:
 
-- Fetches each Laylo URL in `data/laylo-drops.json` (with an HTTP timeout and status check), parses `orderedSubProducts` titles into one night per calendar day (`src/lib/parseLaylo.ts`), and merges Andrew Schulz rows into `data/shows.json` when the feed meets the non-empty sanity bound. Matched rows (by comedian, date, and normalized city) preserve existing `id`, `time`, and `notes` values (so `as-2026-09-25-westnyack` and curated start times are retained). A failed fetch leaves the existing Schulz rows in place.
-- Fetches Helium / Improv / SeatEngine pages in `data/venue-pages.json` (with an HTTP timeout and status check), parses unique calendar days (`src/lib/parseVenueHtml.ts`), and **merges** Jeff Arcuri hits into `data/jeff-arcuri-shows.json` (existing rows kept).
-- Pages that fail, time out, return non-2xx responses, or parse to zero nights are skipped. The script does not invent dates.
-- Rewrites `generatedAt` on a file it changes.
-- Validates all 9 seed files (`SEED_SHOWS` and `SEED_COMEDIANS` from `src/lib/seedData.ts`): exits 1 if any active feed drops below its minimum night floor (default `1`, configurable via `REFRESH_MIN_NIGHTS`), if a show is missing `id` / `comedianId` / `city` / `date`, if `comedianId` is not on the roster, if show `id`s are duplicated, or if any row has a `sample` marker.
+- Runs typed adapters (`laylo`, `seated`, `ticketmaster`, `seatgeek`, `html`, `venue-pages`, `manual`) for every comedian in `data/tour-sources.json` using bounded HTTP timeouts (`REFRESH_TIMEOUT_MS`, default `15000`) and response size limits (`src/lib/seedValidation.ts`).
+- Merges verified nights into `data/shows.json` and per-comedian seed files while preserving stable existing IDs (including hand-written legacy IDs like `as-2026-09-25-westnyack`), start times, and curator notes (`src/lib/tourMerge.ts`). Failed, timed-out, or below-floor active feeds leave existing rows in place.
+- Skips ambiguous rows lacking an explicit 4-digit year and reports them alongside manual/unsupported sources.
+- Runs structural validation across all 9 seed files (required fields, valid `YYYY-MM-DD` dates, unique comedian-date pairs and IDs, valid `comedianId`, zero `sample` rows, configurable active-feed minimum nights via `REFRESH_MIN_NIGHTS`, default `1`, and city-pin lookup against `data/cities.json`).
+- `.github/workflows/refresh-tours.yml` runs this weekly on Mondays at 07:57 UTC, bumps the `localStorage` seed key via `npm run bump-seed-key` when seed files change, verifies `npm test` and `npm run build`, and opens or updates a pull request.
 
-It does not bump the localStorage key, open a PR, or deploy. All committed seed JSON files under `data/` are edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
+All committed seed JSON files under `data/` can also be edited directly and formatted/validated with `npm run format-seed` (`scripts/format-seed.ts`).
 
 ## Favicon and Open Graph
 

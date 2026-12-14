@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  MAX_CITY_LENGTH,
   VIEW_STATE_KEY,
   buildSearchFromViewState,
   isValidIsoDate,
   loadInitialViewState,
   parseViewStateFromSearch,
   readStoredViewState,
+  sanitizeTrip,
+  sanitizeViewState,
   writeStoredViewState,
   type ViewState,
 } from "./viewState";
+import { findCity } from "./geo";
+import { canonicalCity } from "./seo";
 
 const VALID_IDS = new Set(["jeff-arcuri", "mo-amer", "ricky-gervais", "chris-delia"]);
 const TODAY = "2026-12-10";
@@ -131,6 +136,58 @@ describe("parseViewStateFromSearch", () => {
       TODAY,
     );
     assert.equal(parsed, null);
+  });
+
+  it("caps oversized city and tripCity parameters and resolves safely with geo/seo helpers", () => {
+    const payload = "la".repeat(15000);
+    const parsed = parseViewStateFromSearch(
+      `?city=${payload}&tripCity=${payload}&tripFrom=2026-12-20&tripTo=2026-12-25`,
+      VALID_IDS,
+      TODAY,
+    );
+    assert.ok(parsed);
+    assert.equal(parsed.cityFilter.length, MAX_CITY_LENGTH);
+    assert.equal(parsed.trip?.city.length, MAX_CITY_LENGTH);
+
+    const exactCap = "a".repeat(MAX_CITY_LENGTH);
+    const atCap = parseViewStateFromSearch(
+      `?city=${exactCap}&tripCity=${exactCap}&tripFrom=2026-12-20&tripTo=2026-12-25`,
+      VALID_IDS,
+      TODAY,
+    );
+    assert.equal(atCap?.cityFilter, exactCap);
+    assert.equal(atCap?.trip?.city, exactCap);
+
+    const sanitizedTrip = sanitizeTrip(
+      { city: `  ${payload}  `, start: "2026-12-20", end: "2026-12-25" },
+      TODAY,
+    );
+    assert.equal(sanitizedTrip?.city.length, MAX_CITY_LENGTH);
+
+    const sanitizedState = sanitizeViewState(
+      {
+        selectedIds: [],
+        cityFilter: `  ${payload}  `,
+        trip: { city: payload, start: "2026-12-20", end: "2026-12-25" },
+      },
+      VALID_IDS,
+      TODAY,
+    );
+    assert.equal(sanitizedState.cityFilter.length, MAX_CITY_LENGTH);
+    assert.equal(sanitizedState.trip?.city.length, MAX_CITY_LENGTH);
+
+    const initial = loadInitialViewState({
+      search: `?tripCity=${payload}&tripFrom=2026-12-20&tripTo=2026-12-25`,
+      validIds: new Set<string>(),
+      today: "2026-12-11",
+      storage: null,
+    });
+    assert.equal(initial.source, "url");
+    assert.equal(initial.state.trip?.city.length, MAX_CITY_LENGTH);
+    if (initial.state.trip) {
+      assert.equal(findCity(initial.state.trip.city), undefined);
+    }
+    assert.equal(canonicalCity({ city: payload, region: "" }), payload);
   });
 });
 

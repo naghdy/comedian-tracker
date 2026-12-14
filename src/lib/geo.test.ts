@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cityMatches, citySuggestions, coordsForShow, placeForShow } from "./geo";
+import { cityMatches, citySuggestions, coordsForShow, findCity, placeForShow } from "./geo";
 import { filterShows } from "./filters";
+import { canonicalCity } from "./seo";
 import { SEED_SHOWS } from "./seedData";
 import type { Show } from "../types";
 
@@ -47,6 +48,24 @@ describe("placeForShow", () => {
     assert.equal(placeForShow(portlandMe)?.city, "Portland, ME");
     assert.equal(placeForShow(bhamAl)?.city, "Birmingham, AL");
     assert.equal(placeForShow(la2)?.city, "Los Angeles");
+  });
+
+  it("handles repeated short aliases without overflowing the call stack", () => {
+    const payload = "la".repeat(15000);
+    assert.equal(findCity(payload), undefined);
+    assert.equal(placeForShow({ city: payload, region: "" }), undefined);
+    assert.equal(canonicalCity({ city: payload, region: "" }), payload);
+    assert.equal(findCity(""), undefined);
+    assert.equal(findCity("   "), undefined);
+  });
+
+  it("preserves Unicode word boundaries when matching aliases", () => {
+    assert.equal(findCity("blabla"), undefined);
+    assert.equal(findCity("Sheffield, England")?.city, "Sheffield");
+    assert.equal(findCity("Portland")?.city, "Portland");
+    assert.equal(findCity("LA")?.city, "Los Angeles");
+    assert.equal(findCity("Los Angeles, CA")?.city, "Los Angeles");
+    assert.equal(findCity("Montréal")?.city, "Montreal");
   });
 });
 

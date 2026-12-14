@@ -11,26 +11,33 @@ Never invent a date. If the official page does not list it, leave it out.
 The curator names the person. The agent finds official dates, then:
 
 1. Add a roster row to `data/comedians.json` (`id`, `name`, `color`, `tourUrl`, `notes`, `aliases` when spellings differ). Sidebar order follows this array.
-2. Add shows to `data/shows.json`, or to a dedicated file imported from `src/lib/seedData.ts` (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
-3. Add any new city to `data/cities.json` (`city`, `lat`, `lng`, `aliases`) so the map can pin it. A show with no city match and no lat/lng still appears on the agenda.
+2. Add shows to `data/shows.json`, or to a dedicated `data/<slug>-shows.json` file (Jeff, Chris, Mo Amer, Aaron Chen, Jimmy O. Yang, Zarna Garg, Andrew Santino and Morgan Jay use dedicated files). One row per calendar night, `source: "listed"`, id `{prefix}-{YYYY-MM-DD}-{city-slug}`. See [DATA.md](DATA.md).
+3. Run the single-command onboarding and geocoding CLI (use `--dry-run` first to preview proposed `data/cities.json` rows and any ambiguous Nominatim matches without writing files):
+   ```bash
+   npm run onboard-comedian -- --dry-run   # preview new cities & manifest updates
+   npm run onboard-comedian                # geocode unmapped cities, sync manifest, format seed JSON
+   ```
+   (`npm run onboard-comedian` is an alias for `npm run format-seed -- --geocode`.) This regenerates `src/lib/seedManifest.generated.ts`, geocodes every unmapped city via rate-limited OpenStreetMap Nominatim into `data/cities.json`, and formats all seed files. Review the git diff and verify coordinates before proceeding.
 4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v25`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
 5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there.
-6. `npm test` and `npm run build`.
+6. Run `npm test`, `npm run format-seed -- --check`, and `npm run build` (all strictly offline).
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
 
 Do not add roster UI for add, remove, refresh, or tour links.
 
 ## Updating dates
 
-Same flow as adding a comedian: edit the JSON seed file directly, add cities if needed, run `npm run format-seed`, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, PR, merge, Pages.
+Same flow as adding a comedian: edit the JSON seed file directly, run `npm run onboard-comedian` (or `npm run format-seed` if no new cities were added), review any newly geocoded `data/cities.json` entries, bump `KEY`, push the old key into `LEGACY_KEYS`, update tests, verify with `npm test`, `npm run format-seed -- --check`, and `npm run build`, then PR, merge, Pages.
 
 Remove a past one-off only when that comedian’s source drops it. Leaving a night the source still lists is correct. Deleting a night the source no longer lists is correct (the MSG 10 Sep 2026 benefit was removed that way). Do not prune nights only because the calendar date has passed.
 
-After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate and format it with:
+After editing any `data/*-shows.json`, `data/shows.json`, or `data/cities.json` file, validate, sync the show manifest, and format with:
 
 ```bash
-npm run format-seed            # validates and writes canonical JSON
-npm run format-seed -- --check # exits non-zero if any file is malformed or unformatted
+npm run format-seed                         # formats seed JSON and syncs src/lib/seedManifest.generated.ts (offline)
+npm run format-seed -- --check              # offline check: fails if unformatted, manifest out of sync, or any city unmapped
+npm run format-seed -- --geocode --dry-run  # preview Nominatim geocoding for unmapped cities without modifying files
+npm run onboard-comedian                    # geocode unmapped cities, sync manifest, and format seed JSON
 ```
 
 `npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files against the roster (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`). It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.

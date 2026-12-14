@@ -107,7 +107,7 @@ Current counts (all `source: "listed"`, one night per date):
 | `data/andrew-santino-shows.json` | 2026-12-14 | 17 (9 club nights + 8 Stepdads co-headline nights with Adam Ray) |
 | `data/morgan-jay-shows.json` | 2026-12-05 | 47 |
 
-`src/lib/seedData.ts` concatenates those nine `shows` arrays into `SEED_SHOWS`. A new file is invisible until it is imported there.
+`src/lib/seedData.ts` imports `src/lib/seedManifest.generated.ts` and concatenates all discovered show bundles into `SEED_SHOWS`. After adding or removing a `data/*-shows.json` file, run `npm run onboard-comedian` (or `npm run format-seed`) to regenerate `src/lib/seedManifest.generated.ts`; `npm run format-seed -- --check` and `npm test` fail if the manifest is out of sync with `data/`.
 
 ## `data/comedians.json`
 
@@ -152,6 +152,8 @@ Array of 171 cities. No envelope.
 | `aliases` | no | Extra match strings. Periods are ignored. |
 
 Matching is exact (city or alias), then whole words in either direction (`findCity`). With a `region`, the pin is an exact match on `"{city}, {region}"` if one exists, else the city alone. Trip search uses the same table (`cityMatches`).
+
+When new tour cities are added to show files, run `npm run onboard-comedian` (or `npm run format-seed -- --geocode`, with `--dry-run` to preview) to geocode missing cities via OpenStreetMap Nominatim, disambiguate duplicate city names, and write sorted entries through `formatCitiesFile`. Both `npm run format-seed -- --check` and `npm test` fail offline if any seed show lacks coordinates.
 
 ## `data/laylo-drops.json`
 

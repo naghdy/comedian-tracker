@@ -30,11 +30,12 @@ export function seedListedShows(opts: {
   comedianId: string;
   name: string;
   aliases?: string[];
+  today?: string;
 }): Show[] {
   const match = matchSeedComedian(opts);
   const ids = new Set<string>([opts.comedianId]);
   if (match) ids.add(match.id);
-  const today = todayISO();
+  const today = opts.today ?? todayISO();
   return SEED_SHOWS.filter(
     (show) => ids.has(show.comedianId) && show.date >= today,
   ).map((show) => ({

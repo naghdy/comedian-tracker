@@ -22,15 +22,15 @@ function stubShow(id: string, comedianId: string): Show {
 
 describe("seedData freshness metadata", () => {
   it("computes the latest generatedAt date across all 9 show JSON files", () => {
-    assert.equal(CATALOG_LAST_CHECKED, "2026-12-07");
+    assert.equal(CATALOG_LAST_CHECKED, "2026-12-14");
   });
 
   it("exposes per-comedian check dates from each show bundle", () => {
     assert.equal(COMEDIAN_LAST_CHECKED["ricky-gervais"], "2026-12-07");
-    assert.equal(COMEDIAN_LAST_CHECKED["andrew-santino"], "2026-12-07");
+    assert.equal(COMEDIAN_LAST_CHECKED["andrew-santino"], "2026-12-14");
     assert.equal(COMEDIAN_LAST_CHECKED["morgan-jay"], "2026-12-05");
     assert.equal(COMEDIAN_LAST_CHECKED["jeff-arcuri"], "2026-11-30");
-    assert.equal(COMEDIAN_LAST_CHECKED["zarna-garg"], "2026-11-19");
+    assert.equal(COMEDIAN_LAST_CHECKED["zarna-garg"], "2026-12-14");
   });
 
   it("extractFreshness picks the newest date per comedian and ignores missing generatedAt", () => {

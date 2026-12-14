@@ -171,5 +171,9 @@
   {"city":"Rome","lat":41.9028,"lng":12.4964,"aliases":["roma","rome, italy"]},
   {"city":"Milan","lat":45.4642,"lng":9.19,"aliases":["milano","milan, italy"]},
   {"city":"Nicosia","lat":35.1856,"lng":33.3823,"aliases":["nicosia, cyprus","strovolos"]},
-  {"city":"Istanbul","lat":41.0082,"lng":28.9784,"aliases":["istanbul, türkiye","istanbul, turkey"]}
+  {"city":"Istanbul","lat":41.0082,"lng":28.9784,"aliases":["istanbul, türkiye","istanbul, turkey"]},
+  {"city":"Surrey","lat":49.1913,"lng":-122.849,"aliases":["surrey, bc"]},
+  {"city":"Olympia","lat":47.0379,"lng":-122.9007,"aliases":["olympia, wa"]},
+  {"city":"Burlington","lat":44.4759,"lng":-73.2121,"aliases":["burlington, vt"]},
+  {"city":"Winnipeg","lat":49.8951,"lng":-97.1384,"aliases":["winnipeg, mb","winnipeg, manitoba"]}
 ]

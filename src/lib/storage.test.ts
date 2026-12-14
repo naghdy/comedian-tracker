@@ -577,9 +577,10 @@ describe("2026-11-13 Mo Amer", () => {
   it("adds Mo Amer to the roster with 18 listed nights, one per date, all pinned", () => {
     const roster = comedians.comedians.map((comedian) => comedian.id);
     assert.ok(roster.includes("mo-amer"));
-    // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30; Raleigh (3) 2026-12-07.
-    assert.equal(moAmerShows.shows.length, 27);
-    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 27);
+    // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30; Raleigh (3) 2026-12-07;
+    // Toronto RIS 25 Dec added 2026-12-14 (Austin moved to 1-3 Jan the same day).
+    assert.equal(moAmerShows.shows.length, 28);
+    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 28);
     for (const show of moAmerShows.shows) {
       assert.equal(show.comedianId, "mo-amer");
       assert.equal(show.source, "listed");
@@ -597,14 +598,14 @@ describe("2026-11-13 Mo Amer", () => {
     assert.ok(next.comedians.some((comedian) => comedian.id === "mo-amer"));
     assert.equal(
       next.shows.filter((show) => show.comedianId === "mo-amer").length,
-      27,
+      28,
     );
   });
 });
 
 describe("2026-11-13 Aaron Chen and Jimmy O. Yang", () => {
   const cases = [
-    { id: "aaron-chen", prefix: "ac", file: aaronChenShows, count: 24, first: "2026-11-26", last: "2027-04-17" },
+    { id: "aaron-chen", prefix: "ac", file: aaronChenShows, count: 25, first: "2026-11-26", last: "2027-04-17" },
     { id: "jimmy-o-yang", prefix: "jy", file: jimmyOYangShows, count: 40, first: "2027-01-15", last: "2027-05-30" },
   ];
 
@@ -653,11 +654,12 @@ describe("2026-11-16 Zarna Garg", () => {
     assert.equal(roster.indexOf("zarna-garg"), roster.indexOf("jimmy-o-yang") + 1);
   });
 
-  it("seeds 30 listed nights, one per date, all pinned", () => {
-    assert.equal(zarnaGargShows.shows.length, 30);
-    assert.equal(new Set(zarnaGargShows.shows.map((show) => show.date)).size, 30);
+  it("seeds 47 listed nights, one per date, all pinned", () => {
+    // 30 at seeding and 2026-11-19; 17 more (Tucson 6 Mar to Stamford 17 Jul) added 2026-12-14.
+    assert.equal(zarnaGargShows.shows.length, 47);
+    assert.equal(new Set(zarnaGargShows.shows.map((show) => show.date)).size, 47);
     assert.equal(zarnaGargShows.shows[0]?.date, "2026-11-21");
-    assert.equal(zarnaGargShows.shows.at(-1)?.date, "2027-05-08");
+    assert.equal(zarnaGargShows.shows.at(-1)?.date, "2027-07-17");
     for (const show of zarnaGargShows.shows) {
       assert.equal(show.comedianId, "zarna-garg");
       assert.equal(show.source, "listed");
@@ -670,7 +672,7 @@ describe("2026-11-16 Zarna Garg", () => {
   it("hydration adds her nights to a stored roster that lacks them", () => {
     const next = hydrateSeedShows({ comedians: [], shows: [] });
     assert.ok(next.comedians.some((comedian) => comedian.id === "zarna-garg"));
-    assert.equal(next.shows.filter((show) => show.comedianId === "zarna-garg").length, 30);
+    assert.equal(next.shows.filter((show) => show.comedianId === "zarna-garg").length, 47);
   });
 
   it("pins Portland, ME in Maine and Montréal under its accented spelling", () => {
@@ -772,9 +774,10 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
   });
 
   it("seeds 15 listed Santino nights, one per date, all pinned", () => {
-    // 15 club nights at seeding; 8 Stepdads co-headline nights added 2026-12-07.
-    assert.equal(andrewSantinoShows.shows.length, 23);
-    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 23);
+    // 15 club nights at seeding; 8 Stepdads co-headline nights added 2026-12-07;
+    // Columbus 12-13 Mar and Denver 18-21 Mar removed 2026-12-14.
+    assert.equal(andrewSantinoShows.shows.length, 17);
+    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 17);
     assert.equal(andrewSantinoShows.shows[0]?.date, "2027-02-05");
     assert.equal(andrewSantinoShows.shows.at(-1)?.date, "2027-06-19");
     const dates = andrewSantinoShows.shows.map((show) => show.date);
@@ -815,7 +818,7 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
     for (const id of ["bobby-lee", "andrew-santino", "theo-von"]) {
       assert.ok(next.comedians.some((comedian) => comedian.id === id), id);
     }
-    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 23);
+    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 17);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "bobby-lee"), false);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "theo-von"), false);
   });
@@ -908,8 +911,8 @@ describe("2026-11-19 weekly refresh", () => {
   it("fills in start times from the venue pages", () => {
     assert.equal(timeOf("ma-2026-12-12-honolulu"), "18:30");
     assert.ok(at("ma-2026-12-12-honolulu").ticketUrl?.includes("/14301374"));
-    assert.equal(timeOf("sa-2027-03-12-columbus"), "19:00");
-    assert.equal(timeOf("sa-2027-03-13-columbus"), "18:30");
+    // Santino's Columbus 12-13 Mar (19:00, 18:30) was removed 2026-12-14.
+    assert.equal(timeOf("sa-2027-03-05-madison"), "19:00");
     // Schulz's Raleigh nights moved to 8–9 Jan 2027 (2026-11-30).
     assert.equal(timeOf("as-2027-01-08-raleigh"), "19:00");
     assert.equal(timeOf("as-2027-01-09-raleigh"), "19:00");
@@ -1508,7 +1511,7 @@ describe("localStorage legacy key pruning", () => {
     assert.equal(next.shows.length, SEED_SHOWS.length);
     assert.deepEqual(mock.keys(), [
       "comedian-tracker:theme",
-      "comedian-tracker:v24",
+      "comedian-tracker:v25",
     ]);
     assert.equal(mock.getItem("comedian-tracker:theme"), "light");
   });

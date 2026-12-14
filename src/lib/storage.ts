@@ -8,6 +8,7 @@ import { SEED_COMEDIANS, SEED_HASH, SEED_SHOWS } from "./seedData";
 
 export const STORAGE_KEY = "comedian-tracker:state";
 export const LEGACY_KEYS = [
+  "comedian-tracker:v25",
   "comedian-tracker:v24",
   "comedian-tracker:v23",
   "comedian-tracker:v22",

@@ -1,0 +1,135 @@
+name: Link Health Audit
+
+on:
+  schedule:
+    # Weekly audit on Mondays at 08:17 UTC (independent from CI and Pages deploys).
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Audit scope (all, tickets, tours, or venues)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - tickets
+          - tours
+          - venues
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: link-health
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run link-health audit
+        env:
+          AUDIT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          npm run audit-links -- \
+            --scope "${{ inputs.scope || 'all' }}" \
+            --json-out /tmp/link-audit.json \
+            --markdown-out /tmp/link-audit.md \
+            --issue-body-out /tmp/link-audit-issue.md
+
+      - name: Publish job summary
+        run: cat /tmp/link-audit.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync rolling link-health issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("/tmp/link-audit.json", "utf8"));
+            const issueBody = fs.readFileSync("/tmp/link-audit-issue.md", "utf8");
+            const { owner, repo } = context.repo;
+            const LABEL = "link-health";
+            const MARKER = "<!-- link-health-audit -->";
+
+            try {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: LABEL,
+                color: "d93f0b",
+                description: "Automated weekly link-health and stale venue target audit",
+              });
+            } catch (error) {
+              if (error.status !== 422) throw error;
+            }
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: "open",
+              labels: LABEL,
+              per_page: 50,
+            });
+            const nonPrIssues = openIssues.filter((issue) => !issue.pull_request);
+            const existing =
+              nonPrIssues.find((issue) => (issue.body || "").includes(MARKER)) ||
+              nonPrIssues[0];
+
+            const hardFailures = report.summary.hard_failure;
+            const staleTargets = report.summary.stale_target;
+            const actionable = hardFailures > 0 || staleTargets > 0;
+
+            if (actionable) {
+              const title = `Link health audit: ${hardFailures} hard failure(s), ${staleTargets} stale venue target(s)`;
+              if (existing) {
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  title,
+                  body: issueBody,
+                });
+                core.info(`Updated rolling link-health issue #${existing.number}.`);
+              } else {
+                const created = await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  body: issueBody,
+                  labels: [LABEL],
+                });
+                core.info(`Opened rolling link-health issue #${created.data.number}.`);
+              }
+            } else if (existing) {
+              const resolvedBody =
+                `${MARKER}\n` +
+                `All audited links and venue targets are healthy as of \`${report.today}\` ` +
+                `(${report.summary.ok} ok, ${report.summary.bot_blocked} bot-blocked, 0 hard failures, 0 stale targets).\n\n` +
+                issueBody;
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                title: "Link health audit: all checks healthy",
+                body: resolvedBody,
+                state: "closed",
+                state_reason: "completed",
+              });
+              core.info(`Closed rolling link-health issue #${existing.number} after clean audit.`);
+            } else {
+              core.info("Audit found 0 hard failures and 0 stale targets; no issue needed.");
+            }

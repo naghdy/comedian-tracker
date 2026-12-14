@@ -10,22 +10,29 @@ import zarnaGargShows from "../../data/zarna-garg-shows.json";
 import andrewSantinoShows from "../../data/andrew-santino-shows.json";
 import morganJayShows from "../../data/morgan-jay-shows.json";
 
-type ShowSeedBundle = {
+export type ShowSeedBundle = {
   generatedAt?: string;
   shows: Show[];
 };
 
-const SHOW_BUNDLES: ShowSeedBundle[] = [
-  showSeed as ShowSeedBundle,
-  jeffArcuriShows as ShowSeedBundle,
-  chrisDeliaShows as ShowSeedBundle,
-  moAmerShows as ShowSeedBundle,
-  aaronChenShows as ShowSeedBundle,
-  jimmyOYangShows as ShowSeedBundle,
-  zarnaGargShows as ShowSeedBundle,
-  andrewSantinoShows as ShowSeedBundle,
-  morganJayShows as ShowSeedBundle,
+export type NamedShowSeedBundle = {
+  file: string;
+  bundle: ShowSeedBundle;
+};
+
+export const SHOW_SEED_BUNDLES: NamedShowSeedBundle[] = [
+  { file: "data/shows.json", bundle: showSeed as ShowSeedBundle },
+  { file: "data/jeff-arcuri-shows.json", bundle: jeffArcuriShows as ShowSeedBundle },
+  { file: "data/chris-delia-shows.json", bundle: chrisDeliaShows as ShowSeedBundle },
+  { file: "data/mo-amer-shows.json", bundle: moAmerShows as ShowSeedBundle },
+  { file: "data/aaron-chen-shows.json", bundle: aaronChenShows as ShowSeedBundle },
+  { file: "data/jimmy-o-yang-shows.json", bundle: jimmyOYangShows as ShowSeedBundle },
+  { file: "data/zarna-garg-shows.json", bundle: zarnaGargShows as ShowSeedBundle },
+  { file: "data/andrew-santino-shows.json", bundle: andrewSantinoShows as ShowSeedBundle },
+  { file: "data/morgan-jay-shows.json", bundle: morganJayShows as ShowSeedBundle },
 ];
+
+const SHOW_BUNDLES: ShowSeedBundle[] = SHOW_SEED_BUNDLES.map((entry) => entry.bundle);
 
 export function extractFreshness(bundles: ShowSeedBundle[]) {
   let latest = "";

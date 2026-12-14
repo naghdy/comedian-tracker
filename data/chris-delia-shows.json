@@ -12,7 +12,9 @@
       "country": "US",
       "date": "2026-09-11",
       "ticketUrl": "https://phoenix.standuplive.com/events/137700",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-12-phoenix",
@@ -25,7 +27,9 @@
       "date": "2026-09-12",
       "time": "20:45",
       "ticketUrl": "https://phoenix.standuplive.com/events/137700",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-13-tempe",
@@ -37,7 +41,9 @@
       "country": "US",
       "date": "2026-09-13",
       "ticketUrl": "https://www.tempeimprov.com/events/137702",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-24-birmingham-al",
@@ -49,7 +55,9 @@
       "country": "US",
       "date": "2026-09-24",
       "ticketUrl": "https://www.stardome.com/shows/377381",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-25-alpharetta",
@@ -61,7 +69,9 @@
       "country": "US",
       "date": "2026-09-25",
       "ticketUrl": "https://atlanta.heliumcomedy.com/events/139026",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-26-alpharetta",
@@ -73,7 +83,9 @@
       "country": "US",
       "date": "2026-09-26",
       "ticketUrl": "https://atlanta.heliumcomedy.com/events/139026",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-09-27-alpharetta",
@@ -86,7 +98,9 @@
       "date": "2026-09-27",
       "time": "19:00",
       "ticketUrl": "https://atlanta.heliumcomedy.com/events/139026",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-02-buffalo",
@@ -98,7 +112,9 @@
       "country": "US",
       "date": "2026-10-02",
       "ticketUrl": "https://buffalo.heliumcomedy.com/events/139219",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-03-buffalo",
@@ -110,7 +126,9 @@
       "country": "US",
       "date": "2026-10-03",
       "ticketUrl": "https://buffalo.heliumcomedy.com/events/139219",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-04-buffalo",
@@ -123,7 +141,9 @@
       "date": "2026-10-04",
       "time": "19:00",
       "ticketUrl": "https://buffalo.heliumcomedy.com/events/139219",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-11-paris",
@@ -134,7 +154,9 @@
       "country": "France",
       "date": "2026-10-11",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-paris",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-12-oslo",
@@ -145,7 +167,9 @@
       "country": "Norway",
       "date": "2026-10-12",
       "ticketUrl": "https://www.ticketmaster.no/event/chris-delia-go-for-it-tour-live-in-oslo-billetter/1467912556",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-14-berlin",
@@ -156,7 +180,9 @@
       "country": "Germany",
       "date": "2026-10-14",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-berlin",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-15-brussels",
@@ -167,7 +193,9 @@
       "country": "Belgium",
       "date": "2026-10-15",
       "ticketUrl": "https://show-chrisdelia-lamadeleine.ticketlive.be",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-16-gothenburg",
@@ -178,7 +206,9 @@
       "country": "Sweden",
       "date": "2026-10-16",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-gothenburg",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-17-copenhagen",
@@ -189,7 +219,9 @@
       "country": "Denmark",
       "date": "2026-10-17",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-copenhagen",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-20-manchester",
@@ -201,7 +233,9 @@
       "country": "UK",
       "date": "2026-10-20",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-manchester",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-21-london",
@@ -213,7 +247,9 @@
       "country": "UK",
       "date": "2026-10-21",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-london",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-24-vienna",
@@ -224,7 +260,9 @@
       "country": "Austria",
       "date": "2026-10-24",
       "ticketUrl": "https://bilit.events/event/chris-delia-go-for-it-the-tour-vienna",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-25-hamburg",
@@ -236,7 +274,9 @@
       "date": "2026-10-25",
       "time": "19:00",
       "ticketUrl": "https://www.ticketmaster.de/event/chris-delia-go-for-it-the-tour-tickets/1393853007",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-26-stockholm",
@@ -247,7 +287,9 @@
       "country": "Sweden",
       "date": "2026-10-26",
       "ticketUrl": "https://secure.tickster.com/sv/z80c330086b36fg/selectproductgroup",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-10-27-stockholm",
@@ -258,7 +300,9 @@
       "country": "Sweden",
       "date": "2026-10-27",
       "ticketUrl": "https://secure.tickster.com/en/l0bc1wwkv6t5bd0/selectevent",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-07-bensalem",
@@ -270,7 +314,9 @@
       "country": "US",
       "date": "2026-11-07",
       "ticketUrl": "https://www.axs.com/events/1447719/chris-delia-21-event-tickets?skin=parxcasino",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-13-wellington-fl",
@@ -282,7 +328,9 @@
       "country": "US",
       "date": "2026-11-13",
       "ticketUrl": "https://www.palmbeachimprov.com/events/140732",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-14-wellington-fl",
@@ -294,7 +342,9 @@
       "country": "US",
       "date": "2026-11-14",
       "ticketUrl": "https://www.palmbeachimprov.com/events/140732",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-15-wellington-fl",
@@ -307,7 +357,9 @@
       "date": "2026-11-15",
       "time": "18:00",
       "ticketUrl": "https://www.palmbeachimprov.com/events/140732",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-20-tyler",
@@ -319,7 +371,9 @@
       "country": "US",
       "date": "2026-11-20",
       "ticketUrl": "https://www.tixr.com/groups/rosecitycomedy/events/chris-d-elia-special-event--191012",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-21-tyler",
@@ -331,7 +385,9 @@
       "country": "US",
       "date": "2026-11-21",
       "ticketUrl": "https://www.tixr.com/groups/rosecitycomedy/events/chris-d-elia-special-event--191012",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-11-28-san-diego",
@@ -343,7 +399,9 @@
       "country": "US",
       "date": "2026-11-28",
       "ticketUrl": "https://www.eventbrite.com/e/chris-delia-legacy-performance-institute-on-sat-nov-28-one-night-only-tickets-2003943124831",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-04-st-louis",
@@ -356,7 +414,9 @@
       "date": "2026-12-04",
       "time": "19:00",
       "ticketUrl": "https://st-louis.heliumcomedy.com/events/146660",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-05-st-louis",
@@ -369,7 +429,9 @@
       "date": "2026-12-05",
       "time": "19:00",
       "ticketUrl": "https://st-louis.heliumcomedy.com/events/146660",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-11-appleton",
@@ -382,7 +444,9 @@
       "date": "2026-12-11",
       "time": "19:00",
       "ticketUrl": "https://www.skylinecomedy.com/events/136903",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-12-appleton",
@@ -395,7 +459,9 @@
       "date": "2026-12-12",
       "time": "18:00",
       "ticketUrl": "https://www.skylinecomedy.com/events/136903",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-13-appleton",
@@ -408,7 +474,9 @@
       "date": "2026-12-13",
       "time": "18:00",
       "ticketUrl": "https://www.skylinecomedy.com/events/136903",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-17-indianapolis",
@@ -421,7 +489,9 @@
       "date": "2026-12-17",
       "time": "19:30",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-18-indianapolis",
@@ -434,7 +504,9 @@
       "date": "2026-12-18",
       "time": "19:00",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2026-12-19-indianapolis",
@@ -447,7 +519,9 @@
       "date": "2026-12-19",
       "time": "19:00",
       "ticketUrl": "https://indianapolis.heliumcomedy.com/events/142021",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-08-houston",
@@ -460,7 +534,9 @@
       "date": "2027-01-08",
       "time": "19:30",
       "ticketUrl": "https://improvtx.com/houston/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-09-houston",
@@ -473,7 +549,9 @@
       "date": "2027-01-09",
       "time": "19:00",
       "ticketUrl": "https://improvtx.com/houston/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-10-houston",
@@ -486,7 +564,9 @@
       "date": "2027-01-10",
       "time": "19:00",
       "ticketUrl": "https://improvtx.com/houston/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-22-irvine",
@@ -499,7 +579,9 @@
       "date": "2027-01-22",
       "time": "19:30",
       "ticketUrl": "https://improv.com/irvine/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-23-irvine",
@@ -512,7 +594,9 @@
       "date": "2027-01-23",
       "time": "19:00",
       "ticketUrl": "https://improv.com/irvine/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-28-tampa",
@@ -525,7 +609,9 @@
       "date": "2027-01-28",
       "time": "19:00",
       "ticketUrl": "https://sidesplitterscomedytampa.punchup.live/shows/chris-delia-special-event",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-29-tampa",
@@ -538,7 +624,9 @@
       "date": "2027-01-29",
       "time": "19:30",
       "ticketUrl": "https://sidesplitterscomedytampa.punchup.live/shows/chris-delia-special-event",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-01-30-tampa",
@@ -551,7 +639,9 @@
       "date": "2027-01-30",
       "time": "19:00",
       "ticketUrl": "https://sidesplitterscomedytampa.punchup.live/shows/chris-delia-special-event",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-05-naples",
@@ -564,7 +654,9 @@
       "date": "2027-02-05",
       "time": "18:30",
       "ticketUrl": "https://www.offthehookcomedy.com/events/133178",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-06-naples",
@@ -577,7 +669,9 @@
       "date": "2027-02-06",
       "time": "18:00",
       "ticketUrl": "https://www.offthehookcomedy.com/events/133178",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-18-batavia",
@@ -590,7 +684,9 @@
       "date": "2027-02-18",
       "time": "19:30",
       "ticketUrl": "https://www.comedyvaultbatavia.com/events/143356",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-19-batavia",
@@ -603,7 +699,9 @@
       "date": "2027-02-19",
       "time": "19:00",
       "ticketUrl": "https://www.comedyvaultbatavia.com/events/143356",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-20-batavia",
@@ -616,7 +714,9 @@
       "date": "2027-02-20",
       "time": "19:00",
       "ticketUrl": "https://www.comedyvaultbatavia.com/events/143356",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-26-addison",
@@ -629,7 +729,9 @@
       "date": "2027-02-26",
       "time": "19:30",
       "ticketUrl": "https://improvtx.com/addison/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-27-addison",
@@ -642,7 +744,9 @@
       "date": "2027-02-27",
       "time": "19:00",
       "ticketUrl": "https://improvtx.com/addison/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-02-28-addison",
@@ -655,7 +759,9 @@
       "date": "2027-02-28",
       "time": "19:30",
       "ticketUrl": "https://improvtx.com/addison/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-11-timonium",
@@ -668,7 +774,9 @@
       "date": "2027-03-11",
       "time": "19:30",
       "ticketUrl": "https://www.magoobysjokehouse.com/events/143383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-12-timonium",
@@ -681,7 +789,9 @@
       "date": "2027-03-12",
       "time": "19:00",
       "ticketUrl": "https://www.magoobysjokehouse.com/events/143383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-13-timonium",
@@ -694,7 +804,9 @@
       "date": "2027-03-13",
       "time": "19:00",
       "ticketUrl": "https://www.magoobysjokehouse.com/events/143383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-18-calgary",
@@ -707,7 +819,9 @@
       "date": "2027-03-18",
       "time": "19:00",
       "ticketUrl": "https://www.yukyuks.com/calgary/show/chris-delia-44753",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-19-calgary",
@@ -720,7 +834,9 @@
       "date": "2027-03-19",
       "time": "19:00",
       "ticketUrl": "https://www.yukyuks.com/calgary/show/chris-delia-44753",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-20-calgary",
@@ -733,7 +849,9 @@
       "date": "2027-03-20",
       "time": "19:00",
       "ticketUrl": "https://www.yukyuks.com/calgary/show/chris-delia-44753",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-25-austin",
@@ -746,7 +864,9 @@
       "date": "2027-03-25",
       "time": "19:30",
       "ticketUrl": "https://www.capcitycomedy.com/events/142262",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-26-austin",
@@ -759,7 +879,9 @@
       "date": "2027-03-26",
       "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/events/142262",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-03-27-austin",
@@ -772,7 +894,9 @@
       "date": "2027-03-27",
       "time": "19:00",
       "ticketUrl": "https://www.capcitycomedy.com/events/142262",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-08-san-antonio",
@@ -785,7 +909,9 @@
       "date": "2027-04-08",
       "time": "19:30",
       "ticketUrl": "https://improvtx.com/sanantonio/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-09-san-antonio",
@@ -798,7 +924,9 @@
       "date": "2027-04-09",
       "time": "19:00",
       "ticketUrl": "https://improvtx.com/sanantonio/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-10-san-antonio",
@@ -811,7 +939,9 @@
       "date": "2027-04-10",
       "time": "19:00",
       "ticketUrl": "https://improvtx.com/sanantonio/comic/chris+d%27elia/",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-15-raleigh",
@@ -824,7 +954,9 @@
       "date": "2027-04-15",
       "time": "19:30",
       "ticketUrl": "https://www.goodnightscomedy.com/events/142299",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-16-raleigh",
@@ -837,7 +969,9 @@
       "date": "2027-04-16",
       "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/events/142299",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-17-raleigh",
@@ -850,7 +984,9 @@
       "date": "2027-04-17",
       "time": "19:00",
       "ticketUrl": "https://www.goodnightscomedy.com/events/142299",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-22-jacksonville",
@@ -863,7 +999,9 @@
       "date": "2027-04-22",
       "time": "19:15",
       "ticketUrl": "https://www.comedyzone.com/events/142381",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-23-jacksonville",
@@ -876,7 +1014,9 @@
       "date": "2027-04-23",
       "time": "19:15",
       "ticketUrl": "https://www.comedyzone.com/events/142381",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-24-jacksonville",
@@ -889,7 +1029,9 @@
       "date": "2027-04-24",
       "time": "19:00",
       "ticketUrl": "https://www.comedyzone.com/events/142381",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-29-uncasville",
@@ -902,7 +1044,9 @@
       "date": "2027-04-29",
       "time": "20:00",
       "ticketUrl": "https://www.comixroadhouse.com/comics/chris-d-elia-050127",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-04-30-uncasville",
@@ -915,7 +1059,9 @@
       "date": "2027-04-30",
       "time": "20:00",
       "ticketUrl": "https://www.comixroadhouse.com/comics/chris-d-elia-050127",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-01-uncasville",
@@ -928,7 +1074,9 @@
       "date": "2027-05-01",
       "time": "18:00",
       "ticketUrl": "https://www.comixroadhouse.com/comics/chris-d-elia-050127",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-06-bloomington-mn",
@@ -941,7 +1089,9 @@
       "date": "2027-05-06",
       "time": "19:30",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206126",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-07-bloomington-mn",
@@ -954,7 +1104,9 @@
       "date": "2027-05-07",
       "time": "19:30",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206127",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-08-bloomington-mn",
@@ -967,7 +1119,9 @@
       "date": "2027-05-08",
       "time": "19:00",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206129",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-09-bloomington-mn",
@@ -980,7 +1134,9 @@
       "date": "2027-05-09",
       "time": "19:00",
       "ticketUrl": "https://www.tixr.com/groups/houseofcomedymn/events/chris-d-elia-special-presentation-206131",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-13-rutherford",
@@ -993,7 +1149,9 @@
       "date": "2027-05-13",
       "time": "19:30",
       "ticketUrl": "https://www.bananascomedyclub.com/events/142261",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-14-rutherford",
@@ -1006,7 +1164,9 @@
       "date": "2027-05-14",
       "time": "19:00",
       "ticketUrl": "https://www.bananascomedyclub.com/events/142261",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-15-rutherford",
@@ -1019,7 +1179,9 @@
       "date": "2027-05-15",
       "time": "19:00",
       "ticketUrl": "https://www.bananascomedyclub.com/events/142261",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-21-new-cumberland",
@@ -1032,7 +1194,9 @@
       "date": "2027-05-21",
       "time": "19:00",
       "ticketUrl": "https://www.harrisburgcomedyzone.com/events/147383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-22-new-cumberland",
@@ -1045,7 +1209,9 @@
       "date": "2027-05-22",
       "time": "18:00",
       "ticketUrl": "https://www.harrisburgcomedyzone.com/events/147383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-05-23-new-cumberland",
@@ -1058,7 +1224,9 @@
       "date": "2027-05-23",
       "time": "17:00",
       "ticketUrl": "https://www.harrisburgcomedyzone.com/events/147383",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-09-10-oklahoma-city",
@@ -1071,7 +1239,9 @@
       "date": "2027-09-10",
       "time": "19:00",
       "ticketUrl": "https://www.bricktowncomedy.com/events/145806",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     },
     {
       "id": "cd-2027-09-11-oklahoma-city",
@@ -1084,7 +1254,9 @@
       "date": "2027-09-11",
       "time": "18:00",
       "ticketUrl": "https://www.bricktowncomedy.com/events/145806",
-      "source": "listed"
+      "source": "listed",
+      "firstSeenAt": "2026-12-07",
+      "updatedAt": "2026-12-07"
     }
   ]
 }

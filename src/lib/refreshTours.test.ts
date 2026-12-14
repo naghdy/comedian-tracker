@@ -177,6 +177,81 @@ describe("mergeLayloShows", () => {
     assert.equal(merged[0]?.time, "20:00");
     assert.equal(merged[0]?.notes, "New note");
   });
+
+  it("stamps firstSeenAt and updatedAt on new rows and preserves them when matched rows are unchanged", () => {
+    const existing: Show[] = [
+      makeShow({
+        id: "as-2026-12-11-columbus",
+        time: "19:00",
+        notes: "Verified from club",
+        firstSeenAt: "2026-11-19",
+        updatedAt: "2026-11-30",
+      }),
+    ];
+    const incoming: Show[] = [
+      makeShow({
+        id: "as-2026-12-11-columbus",
+        // incoming omits time and notes; preserved from existing so no significant change
+      }),
+      makeShow({
+        id: "as-2027-02-05-austin",
+        venue: "Comedy Mothership",
+        city: "Austin",
+        region: "TX",
+        date: "2027-02-05",
+      }),
+    ];
+
+    const merged = mergeLayloShows(existing, incoming, "2026-12-13");
+    assert.equal(merged[0]?.firstSeenAt, "2026-11-19");
+    assert.equal(merged[0]?.updatedAt, "2026-11-30");
+    assert.equal(merged[1]?.firstSeenAt, "2026-12-13");
+    assert.equal(merged[1]?.updatedAt, "2026-12-13");
+  });
+
+  it("preserves firstSeenAt and bumps updatedAt only when significant fields change", () => {
+    const existing: Show[] = [
+      makeShow({
+        id: "as-2026-12-11-columbus",
+        venue: "Funny Bone",
+        ticketUrl: "https://example.com/tickets",
+        notes: "Original note",
+        firstSeenAt: "2026-11-19",
+        updatedAt: "2026-11-19",
+      }),
+      makeShow({
+        id: "as-2026-12-12-columbus",
+        date: "2026-12-12",
+        venue: "Funny Bone",
+        ticketUrl: "https://example.com/tickets-old",
+        firstSeenAt: "2026-11-19",
+        updatedAt: "2026-11-19",
+      }),
+    ];
+
+    const incoming: Show[] = [
+      // Only notes changed (non-significant) -> updatedAt stays 2026-11-19
+      makeShow({
+        id: "as-2026-12-11-columbus",
+        venue: "Funny Bone",
+        ticketUrl: "https://example.com/tickets",
+        notes: "Updated note",
+      }),
+      // ticketUrl changed (significant) -> updatedAt bumps to 2026-12-13
+      makeShow({
+        id: "as-2026-12-12-columbus",
+        date: "2026-12-12",
+        venue: "Funny Bone",
+        ticketUrl: "https://example.com/tickets-new",
+      }),
+    ];
+
+    const merged = mergeLayloShows(existing, incoming, "2026-12-13");
+    assert.equal(merged[0]?.firstSeenAt, "2026-11-19");
+    assert.equal(merged[0]?.updatedAt, "2026-11-19");
+    assert.equal(merged[1]?.firstSeenAt, "2026-11-19");
+    assert.equal(merged[1]?.updatedAt, "2026-12-13");
+  });
 });
 
 describe("validateSeedShows", () => {

@@ -26,15 +26,17 @@ export function matchSeedComedian(opts: {
   });
 }
 
-export function seedListedShows(opts: {
-  comedianId: string;
-  name: string;
-  aliases?: string[];
-}): Show[] {
+export function seedListedShows(
+  opts: {
+    comedianId: string;
+    name: string;
+    aliases?: string[];
+  },
+  today = todayISO(),
+): Show[] {
   const match = matchSeedComedian(opts);
   const ids = new Set<string>([opts.comedianId]);
   if (match) ids.add(match.id);
-  const today = todayISO();
   return SEED_SHOWS.filter(
     (show) => ids.has(show.comedianId) && show.date >= today,
   ).map((show) => ({

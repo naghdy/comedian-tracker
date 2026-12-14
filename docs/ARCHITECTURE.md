@@ -67,12 +67,12 @@ Default is **dark**.
 
 Current key: `comedian-tracker:user-shows` in `src/lib/storage.ts`.
 
-`LEGACY_KEYS` (newest first): `v23` down to `v4`.
+`LEGACY_KEYS` (newest first): `v25` down to `v4`.
 
 `load()`:
 
 1. If `comedian-tracker:user-shows` exists, validate and keep only valid `user` and `lookup` shows.
-2. Otherwise perform a one-time migration by scanning `LEGACY_KEYS` (`v23` down to `v4`), extracting valid `user` and `lookup` shows from the first parseable legacy snapshot, persisting them to `comedian-tracker:user-shows` if non-empty, and removing all `comedian-tracker:v*` keys (while preserving `comedian-tracker:theme`).
+2. Otherwise perform a one-time migration by scanning `LEGACY_KEYS` (`v25` down to `v4`), extracting valid `user` and `lookup` shows from the first parseable legacy snapshot, persisting them to `comedian-tracker:user-shows` if non-empty, and removing all `comedian-tracker:v*` keys (while preserving `comedian-tracker:theme`).
 3. Clone the bundled `SEED_COMEDIANS` and `SEED_SHOWS` and merge validated delta shows via `mergeShows`.
 
 `useTrackerState` persists only `user` and `lookup` shows to `comedian-tracker:user-shows` and removes the key when none remain. Because bundled seed data is always loaded fresh at runtime, seed updates take effect immediately on deploy without a storage key bump.

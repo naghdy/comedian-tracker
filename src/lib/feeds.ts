@@ -6,6 +6,7 @@ import type { Comedian, Show } from "../types";
 import { addDays, formatTime, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
 import { safeHttpUrl } from "./safeUrl";
+import { isValidIsoDate } from "./viewState";
 
 export const CANONICAL_HOST = "comediantracker.com";
 export const SITE_URL = `https://${CANONICAL_HOST}`;
@@ -88,15 +89,16 @@ const utf8Encoder = new TextEncoder();
  * multi-byte UTF-8 characters.
  */
 export function foldIcsLine(line: string): string {
+  const clean = line.replace(/[\r\n]+/g, "");
   const maxBytes = 75;
-  if (utf8Encoder.encode(line).length <= maxBytes) return line;
+  if (utf8Encoder.encode(clean).length <= maxBytes) return clean;
 
   const chunks: string[] = [];
   let current = "";
   let currentBytes = 0;
   let limit = maxBytes;
 
-  for (const ch of line) {
+  for (const ch of clean) {
     const chBytes = utf8Encoder.encode(ch).length;
     if (currentBytes + chBytes > limit && current.length > 0) {
       chunks.push(current);
@@ -115,7 +117,11 @@ export function foldIcsLine(line: string): string {
 
 /** Stable RFC 5545 event UID derived from the show's id. */
 export function showUid(showId: string): string {
-  const clean = showId.trim().replace(/\s+/g, "-");
+  const clean =
+    showId
+      .replace(/[\x00-\x1f\x7f]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-") || "show";
   return `${clean}@${CANONICAL_HOST}`;
 }
 
@@ -133,7 +139,7 @@ export function toIcsDtstamp(value: string): string {
 }
 
 function compactDate(isoDate: string): string {
-  return isoDate.replace(/-/g, "");
+  return isoDate.replace(/\D/g, "").slice(0, 8);
 }
 
 function parseTimeParts(time?: string): { hour: number; minute: number } | null {
@@ -221,6 +227,7 @@ export function calendarIcs(opts: FeedOptions): string {
   ];
 
   for (const show of items) {
+    if (!isValidIsoDate(show.date)) continue;
     const comedian = opts.comedian ?? byId.get(show.comedianId);
     const place = placeLabel(show);
     const location = show.venue ? `${show.venue}, ${place}` : place;

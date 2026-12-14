@@ -868,8 +868,8 @@ describe("2026-11-19 weekly refresh", () => {
   it("fills in start times from the venue pages", () => {
     assert.equal(timeOf("ma-2026-12-12-honolulu"), "18:30");
     assert.ok(at("ma-2026-12-12-honolulu").ticketUrl?.includes("/14301374"));
-    assert.equal(timeOf("sa-2027-03-12-columbus"), "19:00");
-    assert.equal(timeOf("sa-2027-03-13-columbus"), "18:30");
+    // Santino's Columbus 12-13 Mar (19:00, 18:30) was removed 2026-12-14.
+    assert.equal(timeOf("sa-2027-03-05-madison"), "19:00");
     // Schulz's Raleigh nights moved to 8–9 Jan 2027 (2026-11-30).
     assert.equal(timeOf("as-2027-01-08-raleigh"), "19:00");
     assert.equal(timeOf("as-2027-01-09-raleigh"), "19:00");
@@ -1490,7 +1490,7 @@ describe("localStorage legacy key pruning", () => {
     assert.equal(next.shows.length, SEED_SHOWS.length);
     assert.deepEqual(mock.keys(), [
       "comedian-tracker:theme",
-      "comedian-tracker:v24",
+      "comedian-tracker:v25",
     ]);
     assert.equal(mock.getItem("comedian-tracker:theme"), "light");
   });

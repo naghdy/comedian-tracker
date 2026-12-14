@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07",
-  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page. 8 Stepdads nights co-headlined with Adam Ray added 2026-12-07 on Nabil's word to include co-headline shows, from andrewsantino.com's tour list (listed as Step Dads with Adam Ray; ticket links are the ones the site uses, with the urldefense wrapper removed). Live Nation's Adam Ray page gives 2027 for Boston, Washington, Sugar Land, Bend and Seattle; Grand Prairie 21 May, Atlanta 4 Jun and Denver 5 Jun print no year, but every listed night is after today and sits between April and June 2027 dates in the site's list. The site says Houston for Smart Financial Centre, which is in Sugar Land; the ATG Tickets page gives Sat 22 May 2027 8pm. Other start times are not published yet.",
+  "generatedAt": "2026-12-14",
+  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page. 8 Stepdads nights co-headlined with Adam Ray added 2026-12-07 on Nabil's word to include co-headline shows, from andrewsantino.com's tour list (listed as Step Dads with Adam Ray; ticket links are the ones the site uses, with the urldefense wrapper removed). Live Nation's Adam Ray page gives 2027 for Boston, Washington, Sugar Land, Bend and Seattle; Grand Prairie 21 May, Atlanta 4 Jun and Denver 5 Jun print no year, but every listed night is after today and sits between April and June 2027 dates in the site's list. The site says Houston for Smart Financial Centre, which is in Sugar Land; the ATG Tickets page gives Sat 22 May 2027 8pm. Other start times are not published yet. 2026-12-14 weekly refresh: Denver Comedy Works 18-21 Mar and Columbus Funny Bone 12-13 Mar removed (gone from andrewsantino.com; Comedy Works shows no events for him and the Funny Bone calendar does not list him). Madison 5-6 Mar is also gone from his site but the club page could not be read, so it stays for now.",
   "shows": [
     {
       "id": "sa-2027-02-05-milwaukee",
@@ -104,84 +104,6 @@
       "date": "2027-03-06",
       "time": "19:00",
       "ticketUrl": "https://www.etix.com/ticket/e/1061986/andrew-santino27-madison-comedy-on-state",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-12-columbus",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Funny Bone Comedy Club",
-      "city": "Columbus",
-      "region": "OH",
-      "country": "US",
-      "date": "2027-03-12",
-      "time": "19:00",
-      "ticketUrl": "https://www.etix.com/ticket/e/1061984/andrew-santino-columbus-funny-bone-comedy-club-columbus",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-13-columbus",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Funny Bone Comedy Club",
-      "city": "Columbus",
-      "region": "OH",
-      "country": "US",
-      "date": "2027-03-13",
-      "time": "18:30",
-      "ticketUrl": "https://www.etix.com/ticket/e/1061984/andrew-santino-columbus-funny-bone-comedy-club-columbus",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-18-denver",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Comedy Works Downtown",
-      "city": "Denver",
-      "region": "CO",
-      "country": "US",
-      "date": "2027-03-18",
-      "time": "19:00",
-      "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-19-denver",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Comedy Works Downtown",
-      "city": "Denver",
-      "region": "CO",
-      "country": "US",
-      "date": "2027-03-19",
-      "time": "19:15",
-      "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-20-denver",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Comedy Works Downtown",
-      "city": "Denver",
-      "region": "CO",
-      "country": "US",
-      "date": "2027-03-20",
-      "time": "19:00",
-      "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-03-21-denver",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Comedy Works Downtown",
-      "city": "Denver",
-      "region": "CO",
-      "country": "US",
-      "date": "2027-03-21",
-      "time": "19:00",
-      "ticketUrl": "https://comedyworks.com/comedians/andrew-santino",
       "source": "listed"
     },
     {

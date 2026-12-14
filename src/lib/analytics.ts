@@ -13,6 +13,34 @@ export function gaMeasurementId(raw: string | undefined | null): string | null {
 
 type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
 
+export type AlertSignupSource = "trip_checker" | "agenda_empty" | "footer" | "comedian_page";
+
+export type AlertSignupEvent = {
+  source: AlertSignupSource;
+  comedianId?: string;
+  city?: string;
+  hasTripWindow?: boolean;
+};
+
+/**
+ * Tracks a signup form submission in GA4 when `gtag` is available.
+ * Never logs the subscriber's email address.
+ */
+export function trackAlertSignup(
+  params: AlertSignupEvent,
+  win: Partial<GtagWindow> = typeof window !== "undefined" ? (window as GtagWindow) : {},
+): boolean {
+  if (typeof win.gtag !== "function") return false;
+  const payload: Record<string, string | boolean> = {
+    signup_source: params.source,
+  };
+  if (params.comedianId?.trim()) payload.comedian_id = params.comedianId.trim();
+  if (params.city?.trim()) payload.city = params.city.trim();
+  if (params.hasTripWindow) payload.has_trip_window = true;
+  win.gtag("event", "alert_signup", payload);
+  return true;
+}
+
 /** Adds the official gtag.js snippet once. Returns true if it was added. */
 export function initGoogleAnalytics(raw: string | undefined, enabled: boolean): boolean {
   const id = gaMeasurementId(raw);

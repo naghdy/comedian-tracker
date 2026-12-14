@@ -51,6 +51,7 @@ const opts: SeoOptions = {
   lastChecked: lastModified || undefined,
   gaId: process.env.VITE_GA_MEASUREMENT_ID,
   clarityId: process.env.VITE_CLARITY_PROJECT_ID,
+  alertFormAction: process.env.VITE_ALERT_FORM_ACTION,
 };
 const roster = SEED_COMEDIANS;
 const shows = SEED_SHOWS;

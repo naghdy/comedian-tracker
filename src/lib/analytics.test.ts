@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gaMeasurementId, initGoogleAnalytics } from "./analytics";
+import { gaMeasurementId, initGoogleAnalytics, trackAlertSignup } from "./analytics";
 
 describe("gaMeasurementId", () => {
   it("accepts a GA4 measurement ID", () => {
@@ -22,5 +22,36 @@ describe("initGoogleAnalytics", () => {
     assert.equal(initGoogleAnalytics("G-ABC123", false), false);
     assert.equal(initGoogleAnalytics("", true), false);
     assert.equal(initGoogleAnalytics(undefined, true), false);
+  });
+});
+
+describe("trackAlertSignup", () => {
+  it("returns false when gtag is absent", () => {
+    assert.equal(trackAlertSignup({ source: "footer" }, {}), false);
+  });
+
+  it("sends an alert_signup event without any email field", () => {
+    const calls: unknown[][] = [];
+    const fakeWin = {
+      gtag: (...args: unknown[]) => {
+        calls.push(args);
+      },
+    };
+    const ok = trackAlertSignup(
+      { source: "trip_checker", city: "Reykjavik", hasTripWindow: true },
+      fakeWin,
+    );
+    assert.equal(ok, true);
+    assert.deepEqual(calls, [
+      [
+        "event",
+        "alert_signup",
+        {
+          signup_source: "trip_checker",
+          city: "Reykjavik",
+          has_trip_window: true,
+        },
+      ],
+    ]);
   });
 });

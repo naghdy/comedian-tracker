@@ -13,15 +13,6 @@ import {
 import { seedListedShows } from "./listedCalendar";
 import type { Show } from "../types";
 
-function todayISO() {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
 describe("namesMatch", () => {
   it("matches exact and titled events", () => {
     assert.equal(namesMatch("Jeff Arcuri", "Jeff Arcuri"), true);
@@ -37,12 +28,13 @@ describe("namesMatch", () => {
 
 describe("seedListedShows", () => {
   it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
+    const today = "2026-12-10";
     const rows = seedListedShows({
       comedianId: "andrew-schulz",
       name: "Andrew Schulz",
       aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+      today,
     });
-    const today = todayISO();
     const upcoming = comedianShows.shows.filter(
       (show) => show.comedianId === "andrew-schulz" && show.date >= today,
     );
@@ -62,6 +54,35 @@ describe("seedListedShows", () => {
       upcoming.filter((show) => show.city === "Columbus").length,
     );
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+  });
+
+  it("filters seed shows inclusively on the reference date boundary", () => {
+    const baseOpts = {
+      comedianId: "andrew-schulz",
+      name: "Andrew Schulz",
+      aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+    };
+    const onFirstColumbusNight = seedListedShows({ ...baseOpts, today: "2026-12-11" });
+    assert.equal(
+      onFirstColumbusNight.filter((show) => show.city === "Columbus").length,
+      2,
+    );
+
+    const onSecondColumbusNight = seedListedShows({ ...baseOpts, today: "2026-12-12" });
+    assert.equal(
+      onSecondColumbusNight.filter((show) => show.city === "Columbus").length,
+      1,
+    );
+    assert.equal(
+      onSecondColumbusNight.some((show) => show.date === "2026-12-12" && show.city === "Columbus"),
+      true,
+    );
+
+    const afterColumbus = seedListedShows({ ...baseOpts, today: "2026-12-13" });
+    assert.equal(
+      afterColumbus.filter((show) => show.city === "Columbus").length,
+      0,
+    );
   });
 });
 
@@ -190,7 +211,8 @@ describe("mergeShows", () => {
 
 describe("external lookup URL allowlist", () => {
   const query = { comedianId: "test-comic", name: "Test Comic" };
-  const futureDate = "2099-12-15";
+  const today = "2026-12-10";
+  const futureDate = "2026-12-15";
 
   const urlCases = [
     { url: "javascript:/*inert-marker*/void(0)", expected: undefined },
@@ -204,25 +226,29 @@ describe("external lookup URL allowlist", () => {
 
   it("enforces http/https allowlist in tmEventToShow", () => {
     for (const { url, expected } of urlCases) {
-      const show = tmEventToShow(query, {
-        name: "Test Comic Live",
-        url,
-        dates: {
-          start: { localDate: futureDate, localTime: "20:00:00" },
-          status: { code: "onsale" },
+      const show = tmEventToShow(
+        query,
+        {
+          name: "Test Comic Live",
+          url,
+          dates: {
+            start: { localDate: futureDate, localTime: "20:00:00" },
+            status: { code: "onsale" },
+          },
+          _embedded: {
+            attractions: [{ name: "Test Comic" }],
+            venues: [
+              {
+                name: "Test Comedy Club",
+                city: { name: "Seattle" },
+                state: { stateCode: "WA" },
+                country: { countryCode: "US" },
+              },
+            ],
+          },
         },
-        _embedded: {
-          attractions: [{ name: "Test Comic" }],
-          venues: [
-            {
-              name: "Test Comedy Club",
-              city: { name: "Seattle" },
-              state: { stateCode: "WA" },
-              country: { countryCode: "US" },
-            },
-          ],
-        },
-      });
+        today,
+      );
       assert.ok(show, `expected show for ${url}`);
       assert.equal(show.ticketUrl, expected, `tmEventToShow url=${url}`);
     }
@@ -230,20 +256,90 @@ describe("external lookup URL allowlist", () => {
 
   it("enforces http/https allowlist in seatgeekEventToShow", () => {
     for (const { url, expected } of urlCases) {
-      const show = seatgeekEventToShow(query, {
-        title: "Test Comic Live",
-        url,
-        datetime_local: `${futureDate}T20:00:00`,
-        performers: [{ name: "Test Comic" }],
-        venue: {
-          name: "Test Comedy Club",
-          city: "Seattle",
-          state: "WA",
-          country: "US",
+      const show = seatgeekEventToShow(
+        query,
+        {
+          title: "Test Comic Live",
+          url,
+          datetime_local: `${futureDate}T20:00:00`,
+          performers: [{ name: "Test Comic" }],
+          venue: {
+            name: "Test Comedy Club",
+            city: "Seattle",
+            state: "WA",
+            country: "US",
+          },
         },
-      });
+        today,
+      );
       assert.ok(show, `expected show for ${url}`);
       assert.equal(show.ticketUrl, expected, `seatgeekEventToShow url=${url}`);
     }
+  });
+});
+
+describe("external lookup date boundaries", () => {
+  const query = { comedianId: "test-comic", name: "Test Comic" };
+  const today = "2026-12-10";
+
+  function tmEvent(localDate: string) {
+    return {
+      name: "Test Comic Live",
+      url: "https://tickets.example.com/show",
+      dates: {
+        start: { localDate, localTime: "20:00:00" },
+        status: { code: "onsale" },
+      },
+      _embedded: {
+        attractions: [{ name: "Test Comic" }],
+        venues: [
+          {
+            name: "Test Comedy Club",
+            city: { name: "Seattle" },
+            state: { stateCode: "WA" },
+            country: { countryCode: "US" },
+          },
+        ],
+      },
+    };
+  }
+
+  function sgEvent(localDate: string) {
+    return {
+      title: "Test Comic Live",
+      url: "https://tickets.example.com/show",
+      datetime_local: `${localDate}T20:00:00`,
+      performers: [{ name: "Test Comic" }],
+      venue: {
+        name: "Test Comedy Club",
+        city: "Seattle",
+        state: "WA",
+        country: "US",
+      },
+    };
+  }
+
+  it("drops past shows and keeps same-day and future shows in tmEventToShow", () => {
+    assert.equal(tmEventToShow(query, tmEvent("2026-12-09"), today), null);
+
+    const sameDay = tmEventToShow(query, tmEvent("2026-12-10"), today);
+    assert.ok(sameDay);
+    assert.equal(sameDay.date, "2026-12-10");
+
+    const future = tmEventToShow(query, tmEvent("2026-12-11"), today);
+    assert.ok(future);
+    assert.equal(future.date, "2026-12-11");
+  });
+
+  it("drops past shows and keeps same-day and future shows in seatgeekEventToShow", () => {
+    assert.equal(seatgeekEventToShow(query, sgEvent("2026-12-09"), today), null);
+
+    const sameDay = seatgeekEventToShow(query, sgEvent("2026-12-10"), today);
+    assert.ok(sameDay);
+    assert.equal(sameDay.date, "2026-12-10");
+
+    const future = seatgeekEventToShow(query, sgEvent("2026-12-11"), today);
+    assert.ok(future);
+    assert.equal(future.date, "2026-12-11");
   });
 });

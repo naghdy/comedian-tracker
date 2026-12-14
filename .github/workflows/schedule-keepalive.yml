@@ -1,0 +1,69 @@
+name: Schedule Keepalive
+
+on:
+  schedule:
+    # Run on the 1st and 15th of each month to keep scheduled workflows active
+    # well before GitHub's 60-day inactivity threshold.
+    - cron: "17 8 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force a keepalive commit even if the repo had recent commits"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: schedule-keepalive
+  cancel-in-progress: true
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Ensure Deploy GitHub Pages schedule is enabled
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          state=$(curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${REPO}/actions/workflows/pages.yml" \
+            | node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(d.state ?? "");')
+          echo "Deploy GitHub Pages workflow state: ${state}"
+          if [ "${state}" = "disabled_inactivity" ]; then
+            echo "Re-enabling pages.yml after inactivity..."
+            curl -fsSL -X PUT \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${REPO}/actions/workflows/pages.yml/enable"
+          fi
+
+      - name: Keep scheduled workflows active if idle >= 45 days
+        env:
+          FORCE_KEEPALIVE: ${{ inputs.force || false }}
+        run: |
+          last_commit_epoch=$(git log -1 --format=%ct)
+          now_epoch=$(date +%s)
+          idle_days=$(( (now_epoch - last_commit_epoch) / 86400 ))
+          echo "Days since last commit on main: ${idle_days}"
+
+          if [ "${idle_days}" -lt 45 ] && [ "${FORCE_KEEPALIVE}" != "true" ]; then
+            echo "Repository is active (${idle_days} < 45 days); no keepalive commit needed."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keep scheduled workflows active"
+          git push origin HEAD:main

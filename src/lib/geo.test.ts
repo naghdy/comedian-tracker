@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import citiesData from "../../data/cities.json";
 import {
   canonicalCities,
   canonicalCitySlug,
@@ -155,9 +156,9 @@ describe("citySuggestions", () => {
 });
 
 describe("canonical city slug resolution", () => {
-  it("lists all 173 canonical cities with unique deterministic slugs", () => {
+  it("lists all canonical cities from data/cities.json with unique deterministic slugs", () => {
     const list = canonicalCities();
-    assert.equal(list.length, 173);
+    assert.equal(list.length, citiesData.length);
     assert.equal(new Set(list.map((c) => c.slug)).size, list.length);
     assert.equal(canonicalCitySlug("New York"), "new-york");
     assert.equal(canonicalCitySlug("Birmingham, AL"), "birmingham-al");

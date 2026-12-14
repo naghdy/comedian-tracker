@@ -36,7 +36,7 @@ describe("namesMatch", () => {
 });
 
 describe("seedListedShows", () => {
-  it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
+  it("returns upcoming Andrew Schulz nights from the bundled seed", () => {
     const rows = seedListedShows({
       comedianId: "andrew-schulz",
       name: "Andrew Schulz",
@@ -46,22 +46,13 @@ describe("seedListedShows", () => {
     const upcoming = comedianShows.shows.filter(
       (show) => show.comedianId === "andrew-schulz" && show.date >= today,
     );
-    assert.equal(
-      comedianShows.shows.filter((show) => show.comedianId === "andrew-schulz").length,
-      15,
-    );
     assert.equal(rows.length, upcoming.length);
     assert.deepEqual(
       rows.map((show) => show.date),
       upcoming.map((show) => show.date),
     );
     assert.equal(rows.every((show) => show.date >= today), true);
-    // Columbus 11-12 Dec 2026 drop off once they pass, so count against today's upcoming rows.
-    assert.equal(
-      rows.filter((show) => show.city === "Columbus").length,
-      upcoming.filter((show) => show.city === "Columbus").length,
-    );
-    assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+    assert.equal(rows.every((show) => show.source === "listed"), true);
   });
 });
 

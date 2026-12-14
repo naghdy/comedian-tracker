@@ -33,6 +33,9 @@ type Props = {
   savedIds: Set<string>;
   savedCount: number;
   savedOnly: boolean;
+  sharedWatchlistCount?: number;
+  onSaveSharedWatchlist?: () => void;
+  onDismissSharedWatchlist?: () => void;
   onToggleSavedOnly: () => void;
   onToggleSave: (id: string) => void;
   onExportSaved: () => void;
@@ -60,6 +63,9 @@ export function Agenda({
   savedIds,
   savedCount,
   savedOnly,
+  sharedWatchlistCount = 0,
+  onSaveSharedWatchlist,
+  onDismissSharedWatchlist,
   onToggleSavedOnly,
   onToggleSave,
   onExportSaved,
@@ -72,7 +78,8 @@ export function Agenda({
   const listed = shows.slice(0, cut);
   const hidden = shows.length - cut;
   const months = groupByMonth(listed);
-  const canExportSaved = savedOnly ? shows.length > 0 : savedCount > 0;
+  const viewingShared = sharedWatchlistCount > 0;
+  const canExportSaved = viewingShared || savedOnly ? shows.length > 0 : savedCount > 0;
   // The first paint shows the list as-is; only later filter changes ease in,
   // so the page never waits on the animation code to become readable.
   const mounted = useRef(false);
@@ -143,9 +150,11 @@ export function Agenda({
         </div>
       </header>
       <p className="section-meta" aria-live="polite">
-        {savedOnly
-          ? `${shows.length} saved ${shows.length === 1 ? "night" : "nights"}`
-          : `${shows.length} ${shows.length === 1 ? "night" : "nights"}`}
+        {viewingShared
+          ? `${shows.length} shared ${shows.length === 1 ? "night" : "nights"}`
+          : savedOnly
+            ? `${shows.length} saved ${shows.length === 1 ? "night" : "nights"}`
+            : `${shows.length} ${shows.length === 1 ? "night" : "nights"}`}
         {canExportSaved ? (
           <>
             {" "}
@@ -165,11 +174,44 @@ export function Agenda({
             {" "}
             ·{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>
-              {savedOnly ? "Show all" : "clear filters"}
+              {viewingShared || savedOnly ? "Show all" : "clear filters"}
             </button>
           </>
         ) : null}
       </p>
+
+      {viewingShared ? (
+        <div
+          className="shared-watchlist-strip"
+          role="region"
+          aria-label="Shared watchlist"
+        >
+          <span className="shared-watchlist-label">
+            Shared watchlist ({sharedWatchlistCount}{" "}
+            {sharedWatchlistCount === 1 ? "night" : "nights"})
+          </span>
+          <div className="shared-watchlist-actions">
+            {onSaveSharedWatchlist ? (
+              <button
+                type="button"
+                className="shared-watchlist-save"
+                onClick={onSaveSharedWatchlist}
+              >
+                Save all to my list
+              </button>
+            ) : null}
+            {onDismissSharedWatchlist ? (
+              <button
+                type="button"
+                className="shared-watchlist-dismiss"
+                onClick={onDismissSharedWatchlist}
+              >
+                Dismiss
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <m.div
         key={filterKey}
@@ -179,15 +221,17 @@ export function Agenda({
       >
         {months.length === 0 ? (
           <p className="empty">
-            {savedOnly
-              ? savedCount === 0
-                ? "You haven’t saved any upcoming nights yet. Click Save on any show to build your list."
-                : "None of your saved nights match those filters."
-              : cityFilter.trim()
-                ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
-                : "Nothing matches those filters."}{" "}
+            {viewingShared
+              ? "None of the shared nights match those filters."
+              : savedOnly
+                ? savedCount === 0
+                  ? "You haven’t saved any upcoming nights yet. Click Save on any show to build your list."
+                  : "None of your saved nights match those filters."
+                : cityFilter.trim()
+                  ? `Nobody on the list is playing ${cityFilter.trim()} yet.`
+                  : "Nothing matches those filters."}{" "}
             <button type="button" className="text-btn" onClick={onClearFilters}>
-              {savedOnly ? "Show all" : "Clear filters"}
+              {viewingShared || savedOnly ? "Show all" : "Clear filters"}
             </button>
             {" · "}
             <a className="subscribe-link" href={subLinks.webcalUrl}>

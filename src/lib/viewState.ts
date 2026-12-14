@@ -1,11 +1,13 @@
 import type { TripQuery } from "../types";
 
 export const VIEW_STATE_KEY = "comedian-tracker:prefs:v1";
+export const MAX_SHARED_SAVED_IDS = 50;
 
 export type ViewState = {
   selectedIds: string[];
   cityFilter: string;
   trip: TripQuery | null;
+  savedShowIds?: string[];
 };
 
 export type ViewStateSource = "url" | "storage" | "default";
@@ -17,9 +19,11 @@ const MANAGED_PARAMS = [
   "tripCity",
   "tripFrom",
   "tripTo",
+  "saved",
 ] as const;
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SHOW_ID_RE = /^[a-z0-9][a-z0-9._-]{0,120}$/i;
 
 export function emptyViewState(): ViewState {
   return {
@@ -33,7 +37,8 @@ export function hasViewState(state: ViewState): boolean {
   return (
     state.selectedIds.length > 0 ||
     state.cityFilter.trim() !== "" ||
-    state.trip !== null
+    state.trip !== null ||
+    (state.savedShowIds?.length ?? 0) > 0
   );
 }
 
@@ -79,6 +84,25 @@ export function sanitizeSelectedIds(
   return result;
 }
 
+export function sanitizeSavedShowIds(
+  raw: unknown,
+  validShowIds?: ReadonlySet<string>,
+): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const id = item.trim();
+    if (!id || !SHOW_ID_RE.test(id) || seen.has(id)) continue;
+    if (validShowIds && !validShowIds.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+    if (result.length >= MAX_SHARED_SAVED_IDS) break;
+  }
+  return result;
+}
+
 export function sanitizeViewState(
   raw: Partial<ViewState> | null | undefined,
   validIds: ReadonlySet<string>,
@@ -94,13 +118,14 @@ export function sanitizeViewState(
 /**
  * Parses URL query parameters into a validated ViewState.
  * Supports `comedians` (comma-separated), legacy `comedian` (single ID),
- * `city`, `tripCity`, `tripFrom`, and `tripTo`.
+ * `city`, `tripCity`, `tripFrom`, `tripTo`, and `saved` (comma-separated show IDs).
  * Returns null if no valid view state fields are present in the URL.
  */
 export function parseViewStateFromSearch(
   search: string,
   validIds: ReadonlySet<string>,
   today: string,
+  validShowIds?: ReadonlySet<string>,
 ): ViewState | null {
   const params = new URLSearchParams(search);
   const comediansParam = params.get("comedians");
@@ -131,7 +156,16 @@ export function parseViewStateFromSearch(
         )
       : null;
 
+  const savedParam = params.get("saved");
+  const savedShowIds =
+    savedParam !== null
+      ? sanitizeSavedShowIds(savedParam.split(","), validShowIds)
+      : [];
+
   const state: ViewState = { selectedIds, cityFilter, trip };
+  if (savedShowIds.length > 0) {
+    state.savedShowIds = savedShowIds;
+  }
   return hasViewState(state) ? state : null;
 }
 
@@ -162,6 +196,10 @@ export function buildSearchFromViewState(
       params.set("tripFrom", state.trip.start);
       params.set("tripTo", state.trip.end);
     }
+  }
+  const savedShowIds = sanitizeSavedShowIds(state.savedShowIds);
+  if (savedShowIds.length > 0) {
+    params.set("saved", savedShowIds.join(","));
   }
 
   const next = params.toString();
@@ -235,9 +273,15 @@ export function loadInitialViewState(opts: {
   search: string;
   validIds: ReadonlySet<string>;
   today: string;
+  validShowIds?: ReadonlySet<string>;
   storage?: StorageReader | null;
 }): { state: ViewState; source: ViewStateSource } {
-  const fromUrl = parseViewStateFromSearch(opts.search, opts.validIds, opts.today);
+  const fromUrl = parseViewStateFromSearch(
+    opts.search,
+    opts.validIds,
+    opts.today,
+    opts.validShowIds,
+  );
   if (fromUrl) {
     return { state: fromUrl, source: "url" };
   }

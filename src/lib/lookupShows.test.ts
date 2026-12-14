@@ -56,7 +56,11 @@ describe("seedListedShows", () => {
       upcoming.map((show) => show.date),
     );
     assert.equal(rows.every((show) => show.date >= today), true);
-    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
+    // Columbus 11-12 Dec 2026 drop off once they pass, so count against today's upcoming rows.
+    assert.equal(
+      rows.filter((show) => show.city === "Columbus").length,
+      upcoming.filter((show) => show.city === "Columbus").length,
+    );
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
   });
 });

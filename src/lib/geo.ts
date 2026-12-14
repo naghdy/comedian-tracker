@@ -216,6 +216,74 @@ export function coordsForShow(show: Show): { lat: number; lng: number } | null {
   return { lat: match.lat, lng: match.lng };
 }
 
+export type CanonicalCity = {
+  city: string;
+  slug: string;
+};
+
+function citySlugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+const canonicalCityList: CanonicalCity[] = (() => {
+  const ordered = [...table].sort((a, b) => a.city.localeCompare(b.city));
+  const used = new Set<string>();
+  return ordered.map((entry) => {
+    const base = citySlugify(entry.city) || "city";
+    let slug = base;
+    let suffix = 2;
+    while (used.has(slug)) {
+      slug = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    used.add(slug);
+    return { city: entry.city, slug };
+  });
+})();
+
+const canonicalCityByNorm = new Map<string, CanonicalCity>(
+  canonicalCityList.map((entry) => [norm(entry.city), entry]),
+);
+
+/** Every canonical city in data/cities.json with its deterministic URL slug. */
+export function canonicalCities(): CanonicalCity[] {
+  return canonicalCityList.slice();
+}
+
+/** Deterministic slug for a canonical city name, or undefined if not in data/cities.json. */
+export function canonicalCitySlug(cityName: string): string | undefined {
+  return canonicalCityByNorm.get(norm(cityName))?.slug;
+}
+
+/**
+ * Resolves a city filter or trip query to a canonical city in data/cities.json.
+ * Matches exact names/aliases (e.g. "LA", "NYC", "Birmingham, AL") and comma-qualified
+ * inputs (e.g. "London, England"), while returning null for empty strings, partial
+ * prefixes ("new", "hou"), or cities outside data/cities.json.
+ */
+export function resolveCanonicalCity(query: string): CanonicalCity | null {
+  const q = norm(query);
+  if (!q) return null;
+  const exact = findExact(q);
+  if (exact) {
+    return canonicalCityByNorm.get(norm(exact.city)) ?? null;
+  }
+  if (q.includes(",")) {
+    const head = q.split(",")[0]?.trim();
+    if (head) {
+      const headExact = findExact(head);
+      if (headExact) {
+        return canonicalCityByNorm.get(norm(headExact.city)) ?? null;
+      }
+    }
+  }
+  return null;
+}
+
 export function knownCities() {
   return table.map((c) => c.city).sort((a, b) => a.localeCompare(b));
 }

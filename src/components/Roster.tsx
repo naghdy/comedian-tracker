@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Comedian } from "../types";
 import { formatCheckedDate } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
+import type { CanonicalCity } from "../lib/geo";
 import { MicIcon } from "./MicIcon";
 import { SubscribeStrip } from "./SubscribeStrip";
 
@@ -13,6 +14,10 @@ type Props = {
   lastChecked?: string;
   selectedIds: string[];
   selectedComedian: Comedian | null;
+  selectedCity: CanonicalCity | null;
+  hasCustomFilter: boolean;
+  filteredShowCount: number;
+  onDownloadFiltered: () => void;
   onToggle: (id: string) => void;
   onClear: () => void;
   savedCount: number;
@@ -42,6 +47,10 @@ export function Roster({
   lastChecked,
   selectedIds,
   selectedComedian,
+  selectedCity,
+  hasCustomFilter,
+  filteredShowCount,
+  onDownloadFiltered,
   onToggle,
   onClear,
   savedCount,
@@ -110,6 +119,10 @@ export function Roster({
         <SubscribeStrip
           id="subscribe-panel"
           selectedComedian={selectedComedian}
+          selectedCity={selectedCity}
+          hasCustomFilter={hasCustomFilter}
+          filteredShowCount={filteredShowCount}
+          onDownloadFiltered={onDownloadFiltered}
           canInstall={canInstall}
           onInstall={onInstall}
           installHintVisible={installHintVisible}

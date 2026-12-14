@@ -18,7 +18,7 @@ import {
   type Theme,
 } from "./lib/theme";
 import { formatRange } from "./lib/display";
-import { findCity } from "./lib/geo";
+import { findCity, resolveCanonicalCity } from "./lib/geo";
 import {
   filterShows,
   slugify,
@@ -392,6 +392,42 @@ export default function App() {
     });
   }
 
+  const trimmedCity = cityFilter.trim();
+  const activeCityFilter = useMemo(
+    () => resolveCanonicalCity(trimmedCity),
+    [trimmedCity],
+  );
+  const activeTripCity = useMemo(
+    () => (trip ? resolveCanonicalCity(trip.city) : null),
+    [trip],
+  );
+  const activeCity = trimmedCity ? activeCityFilter : activeTripCity;
+  const hasCustomFilter =
+    selectedIds.length > 1 ||
+    (selectedIds.length > 0 && trimmedCity !== "") ||
+    (trimmedCity !== "" && activeCityFilter === null) ||
+    savedOnly ||
+    showingNewOnly;
+
+  function exportFiltered() {
+    if (visibleShows.length === 0) return;
+    const cityPart = activeCityFilter?.city ?? (trimmedCity || null);
+    const calName =
+      cityPart && selectedIds.length > 0
+        ? `${cityPart} Filtered Comedy Shows`
+        : selectedIds.length > 1
+          ? "Selected Comedians Tour Dates"
+          : cityPart
+            ? `${cityPart} Comedy Shows`
+            : "Comedian Tracker — Filtered Shows";
+    const fileSlug = activeCityFilter?.slug ?? (slugify(trimmedCity) || null);
+    const filename = fileSlug
+      ? `comedian-tracker-${fileSlug}-filtered.ics`
+      : "comedian-tracker-filtered.ics";
+    const ics = formatShowsIcs(visibleShows, comediansById, { calName });
+    downloadIcs(filename, ics);
+  }
+
   function exportSaved() {
     const target = savedOnly ? visibleShows : savedUpcoming;
     if (target.length === 0) return;
@@ -468,7 +504,6 @@ export default function App() {
     });
   }
 
-  const trimmedCity = cityFilter.trim();
   const tripCityName = trip ? (findCity(trip.city)?.city ?? trip.city) : "";
   const tripRange = trip ? formatRange(trip.start, trip.end) : "";
 
@@ -487,6 +522,10 @@ export default function App() {
             lastChecked={CATALOG_LAST_CHECKED}
             selectedIds={selectedIds}
             selectedComedian={selectedComedian}
+            selectedCity={activeCity}
+            hasCustomFilter={hasCustomFilter}
+            filteredShowCount={visibleShows.length}
+            onDownloadFiltered={exportFiltered}
             onToggle={toggleComedian}
             onClear={clearComedians}
             savedCount={savedUpcoming.length}
@@ -587,6 +626,10 @@ export default function App() {
               cityPool={cityPool}
               comedians={state.comedians}
               selectedComedian={selectedComedian}
+              selectedComedianCount={selectedIds.length}
+              selectedCity={activeCityFilter}
+              hasCustomFilter={hasCustomFilter}
+              onDownloadFiltered={exportFiltered}
               today={today}
               cityFilter={cityFilter}
               onCityFilter={handleCityFilter}
@@ -607,6 +650,8 @@ export default function App() {
             <TripChecker
               comedians={state.comedians}
               selectedComedian={selectedComedian}
+              selectedComedianCount={selectedIds.length}
+              selectedCity={activeTripCity}
               pool={tripPool}
               matches={tripHits}
               today={today}
@@ -684,6 +729,10 @@ export default function App() {
               <SubscribeStrip
                 id="footer-subscribe-panel"
                 selectedComedian={selectedComedian}
+                selectedCity={activeCity}
+                hasCustomFilter={hasCustomFilter}
+                filteredShowCount={visibleShows.length}
+                onDownloadFiltered={exportFiltered}
                 canInstall={installPrompt !== null}
                 onInstall={handleInstall}
                 installHintVisible={installHintVisible}

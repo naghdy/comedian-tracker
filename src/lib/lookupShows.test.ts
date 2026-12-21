@@ -37,31 +37,38 @@ describe("namesMatch", () => {
 
 describe("seedListedShows", () => {
   it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
-    const rows = seedListedShows({
+    const query = {
       comedianId: "andrew-schulz",
       name: "Andrew Schulz",
       aliases: ["Andrew Schultz", "Schulz", "Schultz"],
-    });
-    const today = todayISO();
-    const upcoming = comedianShows.shows.filter(
-      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+    };
+    const referenceDate = "2026-10-01";
+    const rows = seedListedShows(query, referenceDate);
+    const upcomingOnRefDate = comedianShows.shows.filter(
+      (show) => show.comedianId === "andrew-schulz" && show.date >= referenceDate,
     );
     assert.equal(
       comedianShows.shows.filter((show) => show.comedianId === "andrew-schulz").length,
       15,
     );
-    assert.equal(rows.length, upcoming.length);
+    assert.equal(rows.length, upcomingOnRefDate.length);
     assert.deepEqual(
       rows.map((show) => show.date),
-      upcoming.map((show) => show.date),
+      upcomingOnRefDate.map((show) => show.date),
     );
-    assert.equal(rows.every((show) => show.date >= today), true);
-    // Columbus 11-12 Dec 2026 drop off once they pass, so count against today's upcoming rows.
-    assert.equal(
-      rows.filter((show) => show.city === "Columbus").length,
-      upcoming.filter((show) => show.city === "Columbus").length,
-    );
+    assert.equal(rows.every((show) => show.date >= referenceDate), true);
+    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+
+    const today = todayISO();
+    const defaultRows = seedListedShows(query);
+    const upcomingToday = comedianShows.shows.filter(
+      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+    );
+    assert.deepEqual(
+      defaultRows.map((show) => show.date),
+      upcomingToday.map((show) => show.date),
+    );
   });
 });
 

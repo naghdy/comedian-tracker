@@ -130,6 +130,51 @@ It checks every comedian’s source of truth ([DATA.md](DATA.md)), diffs that li
 
 `npm run refresh-tours` is a local helper for Laylo and club HTML. It is not that Monday routine.
 
+## Link-health audit
+
+The link-health audit checks every unique upcoming `ticketUrl` across all 9 show seed bundles (`src/lib/seedData.ts`), every `tourUrl` in `data/comedians.json`, and every club scrape target in `data/venue-pages.json`. It also cross-references `data/venue-pages.json` against committed show dates to flag past-only targets.
+
+The audit is strictly read-only: it never edits seed JSON files, deletes past shows, or bumps `localStorage` keys.
+
+### Local CLI usage
+
+```bash
+npm run audit-links                                # Markdown summary for all scopes
+npm run audit-links -- --format json               # Full machine-readable JSON report
+npm run audit-links -- --scope tickets             # Only upcoming ticketUrl links
+npm run audit-links -- --scope tours               # Only data/comedians.json tourUrl links
+npm run audit-links -- --scope venues              # Only data/venue-pages.json targets + staleness
+npm run audit-links -- --scope tickets,venues      # Combine multiple scopes
+```
+
+Optional flags: `--today YYYY-MM-DD`, `--timeout-ms <ms>`, `--concurrency <n>`, `--per-domain-delay-ms <ms>`, `--json-out <path>`, `--markdown-out <path>`, `--fail-on-issues`.
+
+### Failure buckets
+
+- **`ok`**: HTTP `2xx`, or a bounded `3xx` redirect chain resolving to `2xx`. Requests start with `HEAD` and automatically fall back to `GET` on `405` or `501`.
+- **`bot_blocked`** *(informational only)*: HTTP `403`, `429`, or recognized bot-challenge responses (Cloudflare, DataDome, PerimeterX). Ticketing hosts frequently block automated probes; these are grouped by host for visibility and **never** fail CI or open an alert issue on their own.
+- **`hard_failure`** *(actionable)*: Malformed or non-HTTP(S) URLs rejected by `safeHttpUrl`, HTTP `404` / `410`, other `4xx`/`5xx` after retry, redirect loops or overflow, DNS/TLS errors, or request timeouts.
+- **`stale_target`** *(actionable)*: Entries in `data/venue-pages.json` that match zero upcoming shows on or after the audit date (highlighting hardcoded `/events/<id>` paths that expired after past runs).
+
+### Weekly workflow and rolling issue
+
+`.github/workflows/link-health.yml` runs weekly on Mondays at `08:17 UTC` and on manual `workflow_dispatch`. It runs independently from `ci.yml` and `pages.yml` with least-privilege permissions (`contents: read`, `issues: write`) and no extra API secrets, so third-party network blips never block PRs or GitHub Pages deploys.
+
+Each run publishes the Markdown report to the GitHub Actions Job Summary and manages one rolling issue labeled `link-health`:
+
+- When `hard_failure > 0` or `stale_target > 0`, the workflow opens or updates the single `link-health` issue with affected show IDs, comedian names, HTTP status/reason, source files, and stale venue targets.
+- When a later run reports zero `hard_failure` and zero `stale_target` items, the workflow updates and automatically closes the open `link-health` issue.
+
+### Triage steps
+
+1. **Confirm `hard_failure` ticket or tour URLs in a browser**: Open the reported URL and check the comedian's official source of truth ([DATA.md](DATA.md)).
+   - If the show was moved or has a new ticket URL, update `ticketUrl` in the listed `data/*-shows.json` file (or `tourUrl` in `data/comedians.json`).
+   - If the comedian's official source removed the night, remove the row from the seed file following the manual curation rules above.
+2. **Clean up `stale_target` entries in `data/venue-pages.json`**:
+   - If the club run has passed and no new shows are booked there, remove the expired `/events/<id>` entry from `data/venue-pages.json` so `npm run refresh-tours` stops fetching dead pages.
+   - If the comedian has a new run at the club, replace the URL with the current event or artist page.
+3. **Ship seed edits normally**: Run `npm run format-seed`, bump `KEY` and update `LEGACY_KEYS` in `src/lib/storage.ts` whenever show/comedian seed JSON changes, run `npm test` and `npm run build`, and open a PR.
+
 ## Troubleshooting
 
 ### Stale localStorage

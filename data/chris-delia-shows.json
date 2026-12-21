@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07",
-  "sourceNotes": "Chris D'Elia verified from official hub chrisdelia.com (seeded 2026-09-10; Stockholm 27 Oct added 2026-09-28; Uncasville Comix Roadhouse 29 Apr–1 May 2027 added 2026-10-05; St. Louis Helium 4–5 Dec, Hollywood Dolby 31 Dec, Timonium 11–13 Mar, Calgary 18–20 Mar, San Antonio Laugh Out Loud 8–10 Apr, Bloomington MN 6–9 May, Oklahoma City 10–11 Sep 2027 added and San Diego 28 Nov venue moved to The Legacy Performance Institute on 2026-11-12; New Cumberland PA HBG Comedy Zone 21–23 May 2027 added 2026-11-19, with a time only on 22 May (18:00) because the hub and the club's own page print different times for 21 and 23 May). One row per calendar night (multiple club showtimes collapsed; 1 May uses the earliest 18:00). Per-night ticket URLs from official Buy Tickets links. Hamburg time corroborated by Elbphilharmonie/Laeiszhalle. San Antonio Laugh Out Loud 8–10 Apr 2027 is on the hub. No invented Sample dates. New Cumberland Harrisburg Comedy Zone 21 May 7:00pm and 23 May 5:00pm added 2026-11-23 from the venue page (chrisdelia.com prints 6:30pm and 6:00pm; the venue is used). 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md). Dolby Theatre, Hollywood, 31 Dec 2026 removed 2026-12-07: no longer on chrisdelia.com or Live Nation.",
+  "generatedAt": "2026-12-21",
+  "sourceNotes": "Chris D'Elia verified from official hub chrisdelia.com (seeded 2026-09-10; Stockholm 27 Oct added 2026-09-28; Uncasville Comix Roadhouse 29 Apr–1 May 2027 added 2026-10-05; St. Louis Helium 4–5 Dec, Hollywood Dolby 31 Dec, Timonium 11–13 Mar, Calgary 18–20 Mar, San Antonio Laugh Out Loud 8–10 Apr, Bloomington MN 6–9 May, Oklahoma City 10–11 Sep 2027 added and San Diego 28 Nov venue moved to The Legacy Performance Institute on 2026-11-12; New Cumberland PA HBG Comedy Zone 21–23 May 2027 added 2026-11-19, with a time only on 22 May (18:00) because the hub and the club's own page print different times for 21 and 23 May). One row per calendar night (multiple club showtimes collapsed; 1 May uses the earliest 18:00). Per-night ticket URLs from official Buy Tickets links. Hamburg time corroborated by Elbphilharmonie/Laeiszhalle. San Antonio Laugh Out Loud 8–10 Apr 2027 is on the hub. No invented Sample dates. New Cumberland Harrisburg Comedy Zone 21 May 7:00pm and 23 May 5:00pm added 2026-11-23 from the venue page (chrisdelia.com prints 6:30pm and 6:00pm; the venue is used). 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md). Dolby Theatre, Hollywood, 31 Dec 2026 removed 2026-12-07: no longer on chrisdelia.com or Live Nation. 2026-12-21 weekly refresh: The Upstairs Comedy Club, Los Angeles, 27 Dec 2026 19:00 (on chrisdelia.com; time from the club's tixr page, billed as Chris D'Elia and Friends) and Yuk Yuk's Niagara Falls 5-6 Mar 2027 20:00 (on chrisdelia.com; the club's page gives 2027 and 8:00 and 10:30 pm shows, earliest used) added. The hub says Niagara Falls, NY, but Yuk Yuk's Niagara Falls is at 6455 Fallsview Blvd, Niagara Falls, Ontario, so it is pinned in Canada.",
   "shows": [
     {
       "id": "cd-2026-09-11-phoenix",
@@ -524,6 +524,22 @@
       "updatedAt": "2026-12-07"
     },
     {
+      "id": "cd-2026-12-27-los-angeles",
+      "comedianId": "chris-delia",
+      "title": "Chris D'Elia",
+      "venue": "The Upstairs Comedy Club",
+      "city": "Los Angeles",
+      "region": "CA",
+      "country": "US",
+      "date": "2026-12-27",
+      "time": "19:00",
+      "ticketUrl": "https://www.tixr.com/groups/theupstairsla/events/chris-d-elia-and-friends--218548",
+      "notes": "Billed as Chris D'Elia and Friends.",
+      "source": "listed",
+      "firstSeenAt": "2026-12-21",
+      "updatedAt": "2026-12-21"
+    },
+    {
       "id": "cd-2027-01-08-houston",
       "comedianId": "chris-delia",
       "title": "Chris D'Elia",
@@ -762,6 +778,36 @@
       "source": "listed",
       "firstSeenAt": "2026-12-07",
       "updatedAt": "2026-12-07"
+    },
+    {
+      "id": "cd-2027-03-05-niagara-falls",
+      "comedianId": "chris-delia",
+      "title": "Chris D'Elia",
+      "venue": "Yuk Yuk's",
+      "city": "Niagara Falls",
+      "region": "ON",
+      "country": "Canada",
+      "date": "2027-03-05",
+      "time": "20:00",
+      "ticketUrl": "https://www.yukyuks.com/niagarafalls/show/chris-delia-45103",
+      "source": "listed",
+      "firstSeenAt": "2026-12-21",
+      "updatedAt": "2026-12-21"
+    },
+    {
+      "id": "cd-2027-03-06-niagara-falls",
+      "comedianId": "chris-delia",
+      "title": "Chris D'Elia",
+      "venue": "Yuk Yuk's",
+      "city": "Niagara Falls",
+      "region": "ON",
+      "country": "Canada",
+      "date": "2027-03-06",
+      "time": "20:00",
+      "ticketUrl": "https://www.yukyuks.com/niagarafalls/show/chris-delia-45103",
+      "source": "listed",
+      "firstSeenAt": "2026-12-21",
+      "updatedAt": "2026-12-21"
     },
     {
       "id": "cd-2027-03-11-timonium",

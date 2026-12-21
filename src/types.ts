@@ -44,4 +44,5 @@ export type StoredState = {
   savedShowIds: string[];
   seenShowIds?: string[];
   lastVisitDate?: string;
+  seedHash?: string;
 };

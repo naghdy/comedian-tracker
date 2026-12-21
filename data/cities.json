@@ -84,6 +84,7 @@
   {"city":"New York","lat":40.7128,"lng":-74.006,"aliases":["nyc","new york city","new york, ny","manhattan"]},
   {"city":"Newcastle upon Tyne","lat":54.9783,"lng":-1.6178,"aliases":["newcastle","newcastle, uk"]},
   {"city":"Newcastle, NSW","lat":-32.9283,"lng":151.7817,"aliases":["newcastle nsw","newcastle, australia"]},
+  {"city":"Niagara Falls","lat":43.0896,"lng":-79.0849,"aliases":["niagara falls, on","niagara falls, ontario"]},
   {"city":"Nottingham","lat":52.9548,"lng":-1.1581},
   {"city":"Oklahoma City","lat":35.4676,"lng":-97.5164,"aliases":["oklahoma city, ok","okc"]},
   {"city":"Orlando","lat":28.5383,"lng":-81.3792,"aliases":["orlando, fl"]},

@@ -1,0 +1,67 @@
+name: Weekly Link Health Audit
+
+on:
+  # Weekly audit of all tourUrl values and unique upcoming ticketUrl values.
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Audit external tour and ticket links
+        run: npm run audit-links -- --report-file audit-report.json
+      - name: Upload failure report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: audit-report.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  notify-failure:
+    needs: audit
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Download failure report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: audit-report
+      - name: Open or update monitoring issue
+        run: npx tsx scripts/report-monitoring-issue.ts --report-file audit-report.json --workflow "Weekly Link Health Audit"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

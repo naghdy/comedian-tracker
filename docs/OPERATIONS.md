@@ -59,6 +59,16 @@ Recommended owner setup: under **Settings → Branches** (or **Settings → Rule
 
 If the live URL 404s: **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the workflow.
 
+### Dependency and Actions updates
+
+GitHub-native Dependabot (`.github/dependabot.yml`) checks both `npm` packages and `github-actions` workflows weekly on **Mondays at 09:00 Europe/Zurich**, capped at 5 open pull requests per ecosystem.
+
+- **Routine minor and patch updates** are grouped per ecosystem (`npm-minor-and-patch` and `github-actions-minor-and-patch`) into consolidated pull requests. Once **CI / test** passes, review the summary diff and merge manually.
+- **Major version upgrades** (for example `react`, `vite`, `motion`, or `typescript`) are intentionally excluded from groups and open as separate pull requests so breaking changes and release notes can be reviewed deliberately before merging.
+- **Security advisories** open targeted Dependabot security update pull requests as soon as a patched version is available.
+
+Auto-merge is not enabled; every Dependabot pull request is validated by **CI / test** (`npm ci`, `npm test`, `npm run build`) and merged manually.
+
 ### Custom domain
 
 The site is served at `comediantracker.com` as a GitHub Pages custom domain on this repo. Because the workflow publishes with GitHub Actions, the domain lives only in **Settings → Pages → Custom domain**; there is no `CNAME` file (Pages ignores one in this mode). Keep **Enforce HTTPS** on.

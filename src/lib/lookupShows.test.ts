@@ -63,6 +63,19 @@ describe("seedListedShows", () => {
     );
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
   });
+
+  it("filters out past nights relative to a given date", () => {
+    const rows = seedListedShows({
+      comedianId: "andrew-schulz",
+      name: "Andrew Schulz",
+      aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+      today: "2026-10-05",
+    });
+    assert.equal(rows.every((show) => show.date >= "2026-10-05"), true);
+    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
+    assert.equal(rows.filter((show) => show.city === "Raleigh").length, 2);
+    assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+  });
 });
 
 describe("mergeShows", () => {

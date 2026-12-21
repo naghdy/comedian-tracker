@@ -9,7 +9,12 @@ import type { Comedian, Show } from "../types";
 import { coordsForShow } from "../lib/geo";
 import { cityAndRegion } from "../lib/display";
 import { formatShowDate } from "../lib/filters";
-import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
+import {
+  downloadIcs,
+  formatShowIcs,
+  googleCalendarUrl,
+  showIcsFilename,
+} from "../lib/calendar";
 import { DARK_MAP_STYLES, LIGHT_MAP_STYLES } from "../lib/mapStyles";
 import { safeHttpUrl } from "../lib/safeUrl";
 import { setSessionTag, trackEvent } from "../lib/telemetry";
@@ -248,6 +253,14 @@ function GoogleMapCanvas({
               >
                 {savedIds.has(active.show.id) ? "Saved" : "Save"}
               </button>
+              <a
+                className="popup-action popup-gcal"
+                href={googleCalendarUrl(active.show, byId[active.show.comedianId])}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Google Calendar
+              </a>
               <button
                 type="button"
                 className="popup-action"
@@ -258,8 +271,9 @@ function GoogleMapCanvas({
                     formatShowIcs(active.show, comedian),
                   );
                 }}
+                aria-label={`Download .ics calendar file for ${byId[active.show.comedianId]?.name ?? "Unknown"} at ${active.show.venue}, ${formatShowDate(active.show.date)}`}
               >
-                Calendar
+                .ics
               </button>
               {activeTicketHref ? (
                 <a

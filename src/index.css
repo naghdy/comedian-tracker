@@ -646,6 +646,18 @@ code {
   font-weight: 600;
 }
 
+.popup a.popup-resale {
+  color: #69728f;
+  font-size: 0.76rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.popup a.popup-resale:hover {
+  color: #47506f;
+}
+
 /* ---------- Sections ---------- */
 
 .section {
@@ -676,6 +688,13 @@ code {
   font-size: 0.86rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+}
+
+.affiliate-disclosure {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  line-height: 1.4;
 }
 
 .section-lede {
@@ -923,6 +942,23 @@ code {
 .tickets:hover {
   text-decoration-color: var(--ink);
   text-decoration-thickness: 2px;
+}
+
+.resale {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 24px;
+  min-height: 24px;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.resale:hover {
+  color: var(--ink-2);
 }
 
 .no-tickets {
@@ -1276,6 +1312,11 @@ code {
 
 .foot-note {
   max-width: 44em;
+}
+
+.foot-disclosure {
+  font-size: 0.82rem;
+  color: var(--ink-3);
 }
 
 .foot-links h2 {

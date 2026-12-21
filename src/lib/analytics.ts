@@ -35,3 +35,31 @@ export function initGoogleAnalytics(raw: string | undefined, enabled: boolean): 
   w.gtag("config", id);
   return true;
 }
+
+export type TicketClickLinkType = "primary" | "resale";
+
+export type TicketClickEvent = {
+  comedianId: string;
+  showDate: string;
+  destinationDomain: string;
+  linkType: TicketClickLinkType;
+};
+
+/** Emits a GA4 outbound ticket click event if gtag is loaded. Never throws or blocks navigation. */
+export function trackTicketClick(event: TicketClickEvent): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window as GtagWindow;
+  if (typeof w.gtag !== "function") return false;
+  try {
+    w.gtag("event", "outbound_ticket_click", {
+      comedian_id: event.comedianId,
+      show_date: event.showDate,
+      destination_domain: event.destinationDomain,
+      link_type: event.linkType,
+      transport_type: "beacon",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

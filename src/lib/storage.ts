@@ -10,6 +10,7 @@ export const DELTA_KEY = "comedian-tracker:user-shows";
 export const SAVED_SHOWS_KEY = "comedian-tracker:saved-shows";
 export const VISIT_KEY = "comedian-tracker:visit";
 export const LEGACY_KEYS = [
+  "comedian-tracker:v26",
   "comedian-tracker:v25",
   "comedian-tracker:v24",
   "comedian-tracker:v23",

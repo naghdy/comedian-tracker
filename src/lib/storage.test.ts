@@ -410,9 +410,10 @@ describe("Chris D'Elia seed", () => {
 
   it("has one listed night per official calendar day", () => {
     const dates = chrisDeliaShows.shows.map((show) => show.date);
-    // 87 on 2026-11-30; Dolby Theatre 31 Dec removed 2026-12-07.
-    assert.equal(chrisDeliaShows.shows.length, 86);
-    assert.equal(new Set(dates).size, 86);
+    // 87 on 2026-11-30; Dolby Theatre 31 Dec removed 2026-12-07;
+    // The Upstairs LA 27 Dec and Yuk Yuk's Niagara Falls 5-6 Mar added 2026-12-21.
+    assert.equal(chrisDeliaShows.shows.length, 89);
+    assert.equal(new Set(dates).size, 89);
     const uncasville = chrisDeliaShows.shows.filter((show) => show.city === "Uncasville");
     assert.deepEqual(
       uncasville.map((show) => `${show.date} ${show.time}`),
@@ -612,7 +613,7 @@ describe("2026-11-13 Mo Amer", () => {
 describe("2026-11-13 Aaron Chen and Jimmy O. Yang", () => {
   const cases = [
     { id: "aaron-chen", prefix: "ac", file: aaronChenShows, count: 25, first: "2026-11-26", last: "2027-04-17" },
-    { id: "jimmy-o-yang", prefix: "jy", file: jimmyOYangShows, count: 40, first: "2027-01-15", last: "2027-05-30" },
+    { id: "jimmy-o-yang", prefix: "jy", file: jimmyOYangShows, count: 41, first: "2027-01-15", last: "2027-05-30" },
   ];
 
   it("adds both to the roster, Aaron Chen first", () => {
@@ -781,10 +782,11 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
 
   it("seeds 15 listed Santino nights, one per date, all pinned", () => {
     // 15 club nights at seeding; 8 Stepdads co-headline nights added 2026-12-07;
-    // Columbus 12-13 Mar and Denver 18-21 Mar removed 2026-12-14.
-    assert.equal(andrewSantinoShows.shows.length, 17);
-    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 17);
-    assert.equal(andrewSantinoShows.shows[0]?.date, "2027-02-05");
+    // Columbus 12-13 Mar and Denver 18-21 Mar removed 2026-12-14;
+    // Milwaukee 5-6 Feb removed 2026-12-21.
+    assert.equal(andrewSantinoShows.shows.length, 15);
+    assert.equal(new Set(andrewSantinoShows.shows.map((show) => show.date)).size, 15);
+    assert.equal(andrewSantinoShows.shows[0]?.date, "2027-02-19");
     assert.equal(andrewSantinoShows.shows.at(-1)?.date, "2027-06-19");
     const dates = andrewSantinoShows.shows.map((show) => show.date);
     assert.deepEqual(dates, [...dates].sort());
@@ -802,13 +804,11 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
       .filter((show) => !(show as { time?: string }).time)
       .map((show) => show.id);
     // Madison 5-6 Mar got its 19:00 early show on 2026-11-23 (venue's etix page).
-    // Of the Stepdads nights added 2026-12-07, only Sugar Land has a published time.
+    // Of the Stepdads nights added 2026-12-07, Sugar Land had a published time;
+    // Washington, Grand Prairie and Denver times added 2026-12-21.
     assert.deepEqual(untimed, [
       "sa-2027-04-02-boston",
-      "sa-2027-04-03-washington",
-      "sa-2027-05-21-grand-prairie",
       "sa-2027-06-04-atlanta",
-      "sa-2027-06-05-denver",
       "sa-2027-06-18-bend",
       "sa-2027-06-19-seattle",
     ]);
@@ -824,7 +824,7 @@ describe("2026-11-17 Bobby Lee, Andrew Santino and Theo Von", () => {
     for (const id of ["bobby-lee", "andrew-santino", "theo-von"]) {
       assert.ok(next.comedians.some((comedian) => comedian.id === id), id);
     }
-    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 17);
+    assert.equal(next.shows.filter((show) => show.comedianId === "andrew-santino").length, 15);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "bobby-lee"), false);
     assert.equal(SEED_SHOWS.some((show) => show.comedianId === "theo-von"), false);
   });
@@ -1466,7 +1466,7 @@ describe("delta persistence and overlay", () => {
 });
 
 describe("one-time legacy migration and eviction", () => {
-  it("migrates user and lookup shows from v25..v4, deletes all legacy keys, and preserves theme", () => {
+  it("migrates user and lookup shows from v26..v4, deletes all legacy keys, and preserves theme", () => {
     withMockStorage((storage) => {
       storage.setItem("comedian-tracker:theme", "light");
       for (const key of LEGACY_KEYS) {
@@ -1490,7 +1490,7 @@ describe("one-time legacy migration and eviction", () => {
       }
 
       storage.setItem(
-        "comedian-tracker:v25",
+        "comedian-tracker:v26",
         JSON.stringify({
           comedians: [{ id: "old-jeff", name: "Jeff Arcuri", color: "#fff" }],
           shows: [

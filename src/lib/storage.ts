@@ -6,8 +6,9 @@ import { namesMatch } from "./names";
 import { safeHttpUrl } from "./safeUrl";
 import { SEED_COMEDIANS, SEED_SHOWS } from "./seedData";
 
-export const KEY = "comedian-tracker:v25";
+export const KEY = "comedian-tracker:v26";
 export const LEGACY_KEYS = [
+  "comedian-tracker:v25",
   "comedian-tracker:v24",
   "comedian-tracker:v23",
   "comedian-tracker:v22",

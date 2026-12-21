@@ -10,6 +10,7 @@
     "test": "tsx --test src/lib/*.test.ts",
     "test:a11y": "tsx scripts/check-row-actions.ts",
     "refresh-tours": "tsx scripts/refresh-tours.ts",
+    "bump-seed-key": "tsx scripts/bump-seed-key.ts",
     "format-seed": "tsx scripts/format-seed.ts"
   },
   "dependencies": {

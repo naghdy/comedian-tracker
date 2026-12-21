@@ -90,6 +90,15 @@ describe("RFC 5545 helpers", () => {
   it("formats stable UIDs from show id", () => {
     assert.equal(showUid("rg-2026-12-03-sheffield"), "rg-2026-12-03-sheffield@comediantracker.com");
     assert.equal(showUid(" id with spaces "), "id-with-spaces@comediantracker.com");
+    assert.equal(
+      showUid("id\r\nX-INJECTED-UID:canary\x00"),
+      "idX-INJECTED-UID:canary@comediantracker.com",
+    );
+  });
+
+  it("strips embedded CR and LF characters in foldIcsLine", () => {
+    const folded = foldIcsLine("SUMMARY:Hello\r\nX-INJECTED:canary");
+    assert.equal(folded, "SUMMARY:HelloX-INJECTED:canary");
   });
 });
 
@@ -147,6 +156,36 @@ describe("calendarIcs", () => {
     assert.match(ics, /X-WR-CALNAME:Theo Von Tour Dates\r\n/);
     assert.match(ics, /END:VCALENDAR\r\n$/);
     assert.doesNotMatch(ics, /BEGIN:VEVENT/);
+  });
+
+  it("skips shows with malformed dates and prevents CR/LF property injection", () => {
+    const ics = calendarIcs({
+      shows: [
+        show({
+          id: "valid-id\r\nX-INJECTED-UID:canary",
+          date: "2099-01-10",
+          time: "20:00",
+        }),
+        show({
+          id: "bad-allday",
+          date: "2099-01-11\r\nX-INJECTED-DATE:canary",
+        }),
+        show({
+          id: "bad-timed",
+          date: "2099-02-30",
+          time: "19:00",
+        }),
+      ],
+      roster,
+      today: "2026-11-26",
+      updated: "2026-11-26",
+      comedian: ricky,
+    });
+    const unfolded = ics.replace(/\r\n /g, "");
+    const lines = unfolded.split("\r\n");
+    assert.equal(lines.some((line) => line.startsWith("X-INJECTED-")), false);
+    assert.equal(unfolded.match(/BEGIN:VEVENT/g)?.length, 1);
+    assert.equal(ics.includes("NaN"), false);
   });
 });
 

@@ -2,6 +2,7 @@ import type { Comedian, Show } from "../types";
 import { addDays, placeLabel, tourTitle } from "./display";
 import { slugify } from "./filters";
 import { safeHttpUrl } from "./safeUrl";
+import { isValidIsoDate } from "./viewState";
 
 const SITE_URL = "https://comediantracker.com";
 const DEFAULT_DURATION_HOURS = 2;
@@ -28,15 +29,24 @@ export function escapeIcsText(value: string): string {
     .replace(/,/g, "\\,");
 }
 
+/** Strips CR, LF, and ASCII control characters from non-TEXT iCalendar tokens. */
+function sanitizeIcsToken(value: string): string {
+  return value
+    .replace(/[\x00-\x1f\x7f]+/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+}
+
 /** RFC 5545 §3.1 content line folding at 75 UTF-8 octets using CRLF + space. */
 export function foldIcsLine(line: string): string {
-  if (encoder.encode(line).length <= 75) return line;
+  const clean = line.replace(/[\r\n]+/g, "");
+  if (encoder.encode(clean).length <= 75) return clean;
   const parts: string[] = [];
   let current = "";
   let bytes = 0;
   let limit = 75;
 
-  for (const ch of line) {
+  for (const ch of clean) {
     const chBytes = encoder.encode(ch).length;
     if (bytes + chBytes > limit && current) {
       parts.push(current);
@@ -50,6 +60,12 @@ export function foldIcsLine(line: string): string {
   }
   if (current) parts.push(current);
   return parts.join("\r\n ");
+}
+
+function sanitizeDtstamp(value?: string): string {
+  if (!value) return formatUtcStamp();
+  const clean = value.replace(/[\x00-\x1f\x7f\s]+/g, "");
+  return /^\d{8}T\d{6}Z$/.test(clean) ? clean : formatUtcStamp();
 }
 
 function formatUtcStamp(date: Date = new Date()): string {
@@ -75,7 +91,7 @@ function parseTime(time?: string): { hour: number; minute: number } | null {
 }
 
 function compactDate(isoDate: string): string {
-  return isoDate.replace(/-/g, "");
+  return isoDate.replace(/\D/g, "").slice(0, 8);
 }
 
 function formatLocalDateTime(isoDate: string, hour: number, minute: number): string {
@@ -125,12 +141,15 @@ function formatEventLines(
   comedian: Comedian | undefined,
   dtstamp: string,
 ): string[] {
+  if (!isValidIsoDate(show.date)) return [];
   const parsedTime = parseTime(show.time);
   const backlink = comedianBacklink(show.comedianId);
+  const uid = sanitizeIcsToken(show.id) || "show";
+  const safeDtstamp = sanitizeDtstamp(dtstamp);
   const lines = [
     "BEGIN:VEVENT",
-    `UID:${show.id}@comediantracker.com`,
-    `DTSTAMP:${dtstamp}`,
+    `UID:${uid}@comediantracker.com`,
+    `DTSTAMP:${safeDtstamp}`,
   ];
 
   if (parsedTime) {
@@ -162,7 +181,7 @@ export function formatShowsIcs(
   comediansById: Record<string, Comedian | undefined>,
   opts: IcsOptions = {},
 ): string {
-  const dtstamp = opts.dtstamp ?? formatUtcStamp();
+  const dtstamp = sanitizeDtstamp(opts.dtstamp);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -195,17 +214,18 @@ export function formatShowIcs(
 /** Builds a Google Calendar "Add event" URL for a single show. */
 export function googleCalendarUrl(show: Show, comedian?: Comedian): string {
   const parsedTime = parseTime(show.time);
-  const dates = parsedTime
-    ? `${formatLocalDateTime(show.date, parsedTime.hour, parsedTime.minute)}/${addHoursLocal(show.date, parsedTime.hour, parsedTime.minute, DEFAULT_DURATION_HOURS)}`
-    : `${compactDate(show.date)}/${compactDate(addDays(show.date, 1))}`;
-
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: eventSummary(show, comedian),
-    dates,
-    location: eventLocation(show),
-    details: eventDescription(show, comedian),
   });
+  if (isValidIsoDate(show.date)) {
+    const dates = parsedTime
+      ? `${formatLocalDateTime(show.date, parsedTime.hour, parsedTime.minute)}/${addHoursLocal(show.date, parsedTime.hour, parsedTime.minute, DEFAULT_DURATION_HOURS)}`
+      : `${compactDate(show.date)}/${compactDate(addDays(show.date, 1))}`;
+    params.set("dates", dates);
+  }
+  params.set("location", eventLocation(show));
+  params.set("details", eventDescription(show, comedian));
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -214,7 +234,8 @@ export function googleCalendarUrl(show: Show, comedian?: Comedian): string {
 export function showIcsFilename(show: Show, comedian?: Comedian): string {
   const who = slugify(comedian?.name ?? show.comedianId) || "show";
   const where = slugify(show.city) || "event";
-  return `${who}-${show.date}-${where}.ics`;
+  const datePart = isValidIsoDate(show.date) ? show.date : slugify(show.date) || "date";
+  return `${who}-${datePart}-${where}.ics`;
 }
 
 /** Triggers a browser download of an .ics file. */

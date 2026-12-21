@@ -37,14 +37,15 @@ describe("namesMatch", () => {
 
 describe("seedListedShows", () => {
   it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
-    const rows = seedListedShows({
+    const query = {
       comedianId: "andrew-schulz",
       name: "Andrew Schulz",
       aliases: ["Andrew Schultz", "Schulz", "Schultz"],
-    });
-    const today = todayISO();
+    };
+    const referenceToday = "2026-12-01";
+    const rows = seedListedShows(query, referenceToday);
     const upcoming = comedianShows.shows.filter(
-      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+      (show) => show.comedianId === "andrew-schulz" && show.date >= referenceToday,
     );
     assert.equal(
       comedianShows.shows.filter((show) => show.comedianId === "andrew-schulz").length,
@@ -55,13 +56,19 @@ describe("seedListedShows", () => {
       rows.map((show) => show.date),
       upcoming.map((show) => show.date),
     );
-    assert.equal(rows.every((show) => show.date >= today), true);
-    // Columbus 11-12 Dec 2026 drop off once they pass, so count against today's upcoming rows.
-    assert.equal(
-      rows.filter((show) => show.city === "Columbus").length,
-      upcoming.filter((show) => show.city === "Columbus").length,
-    );
+    assert.equal(rows.every((show) => show.date >= referenceToday), true);
+    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+
+    const today = todayISO();
+    const defaultRows = seedListedShows(query);
+    const defaultUpcoming = comedianShows.shows.filter(
+      (show) => show.comedianId === "andrew-schulz" && show.date >= today,
+    );
+    assert.deepEqual(
+      defaultRows.map((show) => show.date),
+      defaultUpcoming.map((show) => show.date),
+    );
   });
 });
 
@@ -245,5 +252,58 @@ describe("external lookup URL allowlist", () => {
       assert.ok(show, `expected show for ${url}`);
       assert.equal(show.ticketUrl, expected, `seatgeekEventToShow url=${url}`);
     }
+  });
+});
+
+describe("Ticketmaster date validation and lookupShowId sanitization", () => {
+  const query = { comedianId: "test-comic", name: "Test Comic" };
+
+  function tmEvent(localDate: string) {
+    return {
+      name: "Test Comic Live",
+      dates: {
+        start: { localDate, localTime: "20:00:00" },
+        status: { code: "onsale" },
+      },
+      _embedded: {
+        attractions: [{ name: "Test Comic" }],
+        venues: [
+          {
+            name: "Test Comedy Club",
+            city: { name: "Seattle" },
+            state: { stateCode: "WA" },
+            country: { countryCode: "US" },
+          },
+        ],
+      },
+    };
+  }
+
+  it("rejects non-ISO and CR/LF-injected localDate values in tmEventToShow", () => {
+    const invalidDates = [
+      "2099-01-01\r\nX-INJECTED-MARKER:canary",
+      "2099-01-01\nX-INJECTED-MARKER:canary",
+      "2099-01-01T20:00:00",
+      "2099-1-1",
+      "2099-02-30",
+      "not-a-date",
+    ];
+    for (const localDate of invalidDates) {
+      assert.equal(
+        tmEventToShow(query, tmEvent(localDate)),
+        null,
+        `expected null for localDate=${JSON.stringify(localDate)}`,
+      );
+    }
+  });
+
+  it("strips whitespace and control characters from comedianId in lookupShowId", () => {
+    const show = tmEventToShow(
+      { comedianId: "test-comic\r\nX-INJECTED:1\x00 ", name: "Test Comic" },
+      tmEvent("2099-01-15"),
+    );
+    assert.ok(show);
+    assert.equal(/[\s\x00-\x1f\x7f]/.test(show.id), false);
+    assert.equal(show.id, "lookup-test-comicX-INJECTED:1-2099-01-15-seattle-test-comedy-club");
   });
 });

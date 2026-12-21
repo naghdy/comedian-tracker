@@ -4,6 +4,7 @@ import { namesMatch, normalizePersonName } from "./names";
 import { seedListedShows } from "./listedCalendar";
 import { parseLayloDrop } from "./parseLaylo";
 import { safeHttpUrl } from "./safeUrl";
+import { isValidIsoDate } from "./viewState";
 import layloDrops from "../../data/laylo-drops.json";
 
 export type LookupStatus = "ok" | "no-key" | "empty" | "error";
@@ -149,11 +150,15 @@ function hhmm(localTime: string) {
   return match?.[1];
 }
 
+function sanitizeIdPart(value: string) {
+  return value.replace(/[\s\x00-\x1f\x7f]+/g, "");
+}
+
 function lookupShowId(show: Omit<Show, "id">) {
   return [
     "lookup",
-    show.comedianId,
-    show.date,
+    sanitizeIdPart(show.comedianId) || "comedian",
+    sanitizeIdPart(show.date) || "date",
     slugify(show.city) || "city",
     slugify(show.venue) || "venue",
   ].join("-");
@@ -233,7 +238,7 @@ export function tmEventToShow(query: LookupQuery, event: Json): Show | null {
   if (status.toLowerCase() === "cancelled") return null;
   if (start?.dateTBA === true) return null;
   const date = str(start?.localDate);
-  if (!date || date < todayISO()) return null;
+  if (!isValidIsoDate(date) || date < todayISO()) return null;
 
   const attractions = asArray(asRecord(event._embedded)?.attractions);
   const attractionNames = attractions.map((item) => nestedName(item)).filter(Boolean);

@@ -7,7 +7,7 @@ import { TripChecker } from "./components/TripChecker";
 import { MapFallback, ShowMap } from "./components/ShowMap";
 import { Agenda } from "./components/Agenda";
 import { ShowForm } from "./components/ShowForm";
-import { formatCheckedDate } from "./lib/display";
+import { AlertSignup } from "./components/AlertSignup";
 import { restoreFocus } from "./lib/focus";
 import { loadMotionFeaturesWithFallback } from "./lib/resilience";
 import { advanceSeenShows, newSeedShowIds, useTrackerState } from "./lib/storage";
@@ -17,7 +17,7 @@ import {
   readTheme,
   type Theme,
 } from "./lib/theme";
-import { formatRange } from "./lib/display";
+import { formatCheckedDate, formatRange } from "./lib/display";
 import { findCity } from "./lib/geo";
 import {
   filterShows,
@@ -620,13 +620,20 @@ export default function App() {
             />
           </main>
           <footer className="foot">
-            <p className="foot-note">
-              Dates come from each comedian’s own tour page or the venue’s listing
-              {CATALOG_LAST_CHECKED
-                ? `, last checked ${formatCheckedDate(CATALOG_LAST_CHECKED)}`
-                : " and are checked every week"}
-              . If a time here disagrees with the venue, trust the venue.
-            </p>
+            <div className="foot-top">
+              <p className="foot-note">
+                Dates come from each comedian’s own tour page or the venue’s listing
+                {CATALOG_LAST_CHECKED
+                  ? `, last checked ${formatCheckedDate(CATALOG_LAST_CHECKED)}`
+                  : " and are checked every week"}
+                . If a time here disagrees with the venue, trust the venue.
+              </p>
+              <AlertSignup
+                variant="compact"
+                label="Email for weekly tour drops"
+                source="footer"
+              />
+            </div>
             <nav className="foot-links" aria-label="Tour dates by comedian">
               <h2>Tour dates by comedian</h2>
               <ul>

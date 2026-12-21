@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_SEATGEEK_CLIENT_ID?: string;
   readonly VITE_GA_MEASUREMENT_ID?: string;
   readonly VITE_CLARITY_PROJECT_ID?: string;
+  readonly VITE_ALERT_FORM_ACTION?: string;
 }
 
 interface ImportMeta {

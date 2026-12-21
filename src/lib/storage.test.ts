@@ -328,12 +328,12 @@ describe("load() and resetSeed()", () => {
     }
   });
 
-  it("covers comedian-tracker:v25 down to comedian-tracker:v4 in LEGACY_KEYS", () => {
+  it("covers comedian-tracker:v26 down to comedian-tracker:v4 in LEGACY_KEYS", () => {
     assert.equal(STORAGE_KEY, "comedian-tracker:state");
-    assert.equal(LEGACY_KEYS[0], "comedian-tracker:v25");
+    assert.equal(LEGACY_KEYS[0], "comedian-tracker:v26");
     assert.equal(LEGACY_KEYS[LEGACY_KEYS.length - 1], "comedian-tracker:v4");
-    assert.equal(LEGACY_KEYS.length, 22);
-    for (let version = 25; version >= 4; version -= 1) {
+    assert.equal(LEGACY_KEYS.length, 23);
+    for (let version = 26; version >= 4; version -= 1) {
       assert.equal(
         LEGACY_KEYS.includes(`comedian-tracker:v${version}` as (typeof LEGACY_KEYS)[number]),
         true,
@@ -454,8 +454,9 @@ describe("load() and resetSeed()", () => {
     assert.equal(loaded.shows.length, SEED_SHOWS.length);
   });
 
-  it("migrates legacy snapshots from v25, v24, v23, v22, and v4 to the stable key preserving user and lookup rows", () => {
+  it("migrates legacy snapshots from v26, v25, v24, v23, v22, and v4 to the stable key preserving user and lookup rows", () => {
     for (const legacyKey of [
+      "comedian-tracker:v26",
       "comedian-tracker:v25",
       "comedian-tracker:v24",
       "comedian-tracker:v23",
@@ -1012,6 +1013,7 @@ describe("localStorage legacy key pruning", () => {
 
   it("prunes leftover legacy keys during resetSeed while keeping theme", () => {
     const mock = createMockStorage({
+      "comedian-tracker:v26": "old-v26",
       "comedian-tracker:v25": "old-v25",
       "comedian-tracker:v24": "old-v24",
       "comedian-tracker:v23": "old-v23",

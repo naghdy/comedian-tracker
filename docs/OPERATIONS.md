@@ -35,7 +35,7 @@ npm run format-seed -- --check # exits non-zero if any file is malformed or unfo
 
 `npm run refresh-tours` runs the modular Node adapter registry driven by `data/tour-sources.json` across Laylo, Seated, Ticketmaster, SeatGeek, static HTML tour pages, and club venue pages. It preserves stable IDs, existing start times, and curator notes, validates all seed files structurally (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`), and prints a per-comedian status report. Use `--dry-run` to preview without writing files. Run `npm run bump-seed-key` after seed JSON changes.
 
-`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v25` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
+`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v26` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
 ## CI and deploy
 
@@ -90,7 +90,7 @@ After the workflow is green, confirm the new ids and the new seed key are in the
 
 1. Open [https://comediantracker.com/](https://comediantracker.com/).
 2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v25`, or the version you just bumped to).
+3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v26`, or the version you just bumped to).
 
 Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
 

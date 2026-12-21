@@ -1,33 +1,7 @@
 {
-  "generatedAt": "2026-12-14",
-  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page. 8 Stepdads nights co-headlined with Adam Ray added 2026-12-07 on Nabil's word to include co-headline shows, from andrewsantino.com's tour list (listed as Step Dads with Adam Ray; ticket links are the ones the site uses, with the urldefense wrapper removed). Live Nation's Adam Ray page gives 2027 for Boston, Washington, Sugar Land, Bend and Seattle; Grand Prairie 21 May, Atlanta 4 Jun and Denver 5 Jun print no year, but every listed night is after today and sits between April and June 2027 dates in the site's list. The site says Houston for Smart Financial Centre, which is in Sugar Land; the ATG Tickets page gives Sat 22 May 2027 8pm. Other start times are not published yet. 2026-12-14 weekly refresh: Denver Comedy Works 18-21 Mar and Columbus Funny Bone 12-13 Mar removed (gone from andrewsantino.com; Comedy Works shows no events for him and the Funny Bone calendar does not list him). Madison 5-6 Mar is also gone from his site but the club page could not be read, so it stays for now.",
+  "generatedAt": "2026-12-21",
+  "sourceNotes": "Andrew Santino seeded 2026-11-17 from his official site andrewsantino.com (homepage tour list, titled The Red Rocket Tour in the page description). The site prints month and day only: 7 listings, 15 nights, 5 Feb to 27 Mar 2027. Years and start times come from the venue pages the site links to: Palm Beach Improv, Miami Improv and Comedy Works Downtown print 2027, and FOX5 Las Vegas (22 Sep 2026) gives Sat 27 Mar 2027 8pm at The Chelsea, The Cosmopolitan. Milwaukee Improv prints Fri 5 / Sat 6 Feb without a year; those weekdays fall in 2027. The Comedy on State (Madison) Etix page did not load, so those two nights have no time; Columbus Funny Bone 12–13 Mar times are from the club's own Andrew Santino page (2026-11-19); every listed night is after today, so Feb and Mar are 2027. One row per calendar night with the earliest show time. Palm Beach Improv is in West Palm Beach. Ticket links are the ones the official site uses. No Sample placeholders. Madison Comedy on State 5-6 Mar 2027 times (7:00pm early show; 9:30pm late shows too) added 2026-11-23 from the venue's etix page. 8 Stepdads nights co-headlined with Adam Ray added 2026-12-07 on Nabil's word to include co-headline shows, from andrewsantino.com's tour list (listed as Step Dads with Adam Ray; ticket links are the ones the site uses, with the urldefense wrapper removed). Live Nation's Adam Ray page gives 2027 for Boston, Washington, Sugar Land, Bend and Seattle; Grand Prairie 21 May, Atlanta 4 Jun and Denver 5 Jun print no year, but every listed night is after today and sits between April and June 2027 dates in the site's list. The site says Houston for Smart Financial Centre, which is in Sugar Land; the ATG Tickets page gives Sat 22 May 2027 8pm. Other start times are not published yet. 2026-12-14 weekly refresh: Denver Comedy Works 18-21 Mar and Columbus Funny Bone 12-13 Mar removed (gone from andrewsantino.com; Comedy Works shows no events for him and the Funny Bone calendar does not list him). Madison 5-6 Mar is also gone from his site but the club page could not be read, so it stays for now. 2026-12-21 weekly refresh: Milwaukee Improv 5-6 Feb 2027 removed (gone from andrewsantino.com; the club's calendar lists Ralph Barbosa those nights). Stepdads start times added from the venue and AXS pages: The Anthem, Washington, 3 Apr 7:00 PM; Texas Trust CU Theatre, Grand Prairie, 21 May 8:00 PM; Bellco Theatre, Denver, 5 Jun 7:00 PM. Palm Beach, Miami and Madison are gone from his site but still on sale at the clubs, so they stay.",
   "shows": [
-    {
-      "id": "sa-2027-02-05-milwaukee",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Milwaukee Improv",
-      "city": "Milwaukee",
-      "region": "WI",
-      "country": "US",
-      "date": "2027-02-05",
-      "time": "19:00",
-      "ticketUrl": "https://improv.com/milwaukee/comic/Andrew+santino/",
-      "source": "listed"
-    },
-    {
-      "id": "sa-2027-02-06-milwaukee",
-      "comedianId": "andrew-santino",
-      "title": "Andrew Santino",
-      "venue": "Milwaukee Improv",
-      "city": "Milwaukee",
-      "region": "WI",
-      "country": "US",
-      "date": "2027-02-06",
-      "time": "18:30",
-      "ticketUrl": "https://improv.com/milwaukee/comic/Andrew+santino/",
-      "source": "listed"
-    },
     {
       "id": "sa-2027-02-19-west-palm-beach",
       "comedianId": "andrew-santino",
@@ -143,7 +117,8 @@
       "date": "2027-04-03",
       "ticketUrl": "https://www.ticketmaster.com/event/1500657794DB3D2D",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "time": "19:00"
     },
     {
       "id": "sa-2027-05-21-grand-prairie",
@@ -156,7 +131,8 @@
       "date": "2027-05-21",
       "ticketUrl": "https://www.axs.com/events/1705134/adam-ray-and-andrew-santino-stepdads-tickets",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "time": "20:00"
     },
     {
       "id": "sa-2027-05-22-sugar-land",
@@ -196,7 +172,8 @@
       "date": "2027-06-05",
       "ticketUrl": "https://www.axs.com/events/1718823/adam-ray-and-andrew-santino-stepdads-tickets",
       "notes": "Co-headline with Adam Ray (Adam Ray and Andrew Santino: STEPDADS).",
-      "source": "listed"
+      "source": "listed",
+      "time": "19:00"
     },
     {
       "id": "sa-2027-06-18-bend",

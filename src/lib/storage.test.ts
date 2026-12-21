@@ -1490,7 +1490,7 @@ describe("localStorage legacy key pruning", () => {
     assert.equal(next.shows.length, SEED_SHOWS.length);
     assert.deepEqual(mock.keys(), [
       "comedian-tracker:theme",
-      "comedian-tracker:v25",
+      "comedian-tracker:v26",
     ]);
     assert.equal(mock.getItem("comedian-tracker:theme"), "light");
   });

@@ -18,7 +18,7 @@ The curator names the person. The agent finds official dates, then:
    npm run onboard-comedian                # geocode unmapped cities, sync manifest, format seed JSON
    ```
    (`npm run onboard-comedian` is an alias for `npm run format-seed -- --geocode`.) This regenerates `src/lib/seedManifest.generated.ts`, geocodes every unmapped city via rate-limited OpenStreetMap Nominatim into `data/cities.json`, and formats all seed files. Review the git diff and verify coordinates before proceeding.
-4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v25`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
+4. Bump the seed key in `src/lib/storage.ts`. Today that is `comedian-tracker:v26`. Set `KEY` to the next version and append the old key to `LEGACY_KEYS`. A browser that already has the current key will not re-read the JSON until the key changes.
 5. Update tests that assert counts and migration: `src/lib/storage.test.ts`, and `src/lib/lookupShows.test.ts` if the new or changed comedian is covered there.
 6. Run `npm test`, `npm run format-seed -- --check`, and `npm run build` (all strictly offline).
 7. Open a PR, merge to `main`, and let Pages deploy. Tell Nabil what was added.
@@ -42,7 +42,7 @@ npm run onboard-comedian                    # geocode unmapped cities, sync mani
 
 `npm run refresh-tours` merges Schulz from Laylo (preserving verified `time`, `notes`, and custom `id` values), merges Jeff club pages, and validates all `data/*shows.json` files against the roster (including a configurable non-empty sanity bound on active feeds via `REFRESH_MIN_NIGHTS`, default `1`, and request timeout via `REFRESH_TIMEOUT_MS`, default `15000`). It does not bump localStorage, commit, or deploy. Review the diff before treating it as verified.
 
-`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v25` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
+`hydrateSeedShows` replaces `listed` rows for each seed comedian and keeps `user` and `lookup` rows. People who already stored `v26` need the key bump; clearing the site's data in the browser is the manual escape hatch (the old **Reset seed** button was taken off the public page on 2026-11-26).
 
 ## CI and deploy
 
@@ -97,7 +97,7 @@ After the workflow is green, confirm the new ids and the new seed key are in the
 
 1. Open [https://comediantracker.com/](https://comediantracker.com/).
 2. In the HTML, follow the module script under `./assets/`.
-3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v25`, or the version you just bumped to).
+3. Search that bundle for a new show id (for example `dc-2026-10-27-austin`) and for the seed key (`comedian-tracker:v26`, or the version you just bumped to).
 
 Vite inlines the JSON seed and the storage key, so both strings are in the JS. A stale Pages deploy will still show the previous ids and key.
 

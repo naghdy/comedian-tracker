@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseUrlState, serializeUrlState, type UrlFilterState } from "./urlState";
+import {
+  MAX_CITY_LENGTH,
+  parseUrlState,
+  serializeUrlState,
+  type UrlFilterState,
+} from "./urlState";
 
 const VALID_IDS = ["mo-amer", "jeff-arcuri", "zarna-garg", "ricky-gervais"];
 
@@ -75,6 +80,24 @@ describe("parseUrlState", () => {
       parseUrlState("?from=2026-12-15&to=2026-12-20", VALID_IDS).trip,
       null,
     );
+  });
+
+  it("caps oversized city and tripCity parameters to MAX_CITY_LENGTH", () => {
+    const payload = "la".repeat(15000);
+    const state = parseUrlState(
+      `?city=${payload}&tripCity=${payload}&from=2026-12-15&to=2026-12-22`,
+      VALID_IDS,
+    );
+    assert.equal(state.cityFilter.length, MAX_CITY_LENGTH);
+    assert.equal(state.trip?.city.length, MAX_CITY_LENGTH);
+
+    const exactCap = "x".repeat(MAX_CITY_LENGTH);
+    const atCap = parseUrlState(
+      `?city=${exactCap}&tripCity=${exactCap}&from=2026-12-15&to=2026-12-22`,
+      VALID_IDS,
+    );
+    assert.equal(atCap.cityFilter, exactCap);
+    assert.equal(atCap.trip?.city, exactCap);
   });
 });
 

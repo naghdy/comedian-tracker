@@ -1,31 +1,14 @@
-import type { Comedian, Show } from "../types";
+import type { Comedian } from "../types";
 import comedianSeed from "../../data/comedians.json";
-import showSeed from "../../data/shows.json";
-import jeffArcuriShows from "../../data/jeff-arcuri-shows.json";
-import chrisDeliaShows from "../../data/chris-delia-shows.json";
-import moAmerShows from "../../data/mo-amer-shows.json";
-import aaronChenShows from "../../data/aaron-chen-shows.json";
-import jimmyOYangShows from "../../data/jimmy-o-yang-shows.json";
-import zarnaGargShows from "../../data/zarna-garg-shows.json";
-import andrewSantinoShows from "../../data/andrew-santino-shows.json";
-import morganJayShows from "../../data/morgan-jay-shows.json";
+import {
+  SEED_SHOW_BUNDLES,
+  SEED_SHOW_FILES,
+  type ShowSeedBundle,
+} from "./seedManifest.generated";
 
-type ShowSeedBundle = {
-  generatedAt?: string;
-  shows: Show[];
-};
+export { SEED_SHOW_FILES, type ShowSeedBundle };
 
-const SHOW_BUNDLES: ShowSeedBundle[] = [
-  showSeed as ShowSeedBundle,
-  jeffArcuriShows as ShowSeedBundle,
-  chrisDeliaShows as ShowSeedBundle,
-  moAmerShows as ShowSeedBundle,
-  aaronChenShows as ShowSeedBundle,
-  jimmyOYangShows as ShowSeedBundle,
-  zarnaGargShows as ShowSeedBundle,
-  andrewSantinoShows as ShowSeedBundle,
-  morganJayShows as ShowSeedBundle,
-];
+const SHOW_BUNDLES: ShowSeedBundle[] = SEED_SHOW_BUNDLES;
 
 export function extractFreshness(bundles: ShowSeedBundle[]) {
   let latest = "";

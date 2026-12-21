@@ -136,10 +136,16 @@ describe("citySuggestions", () => {
     }
   });
 
-  it("every seed show is offered under the place the map pins it to", () => {
+  it("every seed show resolves to map coordinates and is offered under that place", () => {
     const seed = SEED_SHOWS;
     const labels = new Set(citySuggestions(seed, "", 500).map((s) => s.label));
     for (const s of seed) {
+      const placeLabel = [s.city, s.region].filter(Boolean).join(", ");
+      const coords = coordsForShow(s);
+      assert.ok(
+        coords !== null,
+        `Seed show ${s.id} (${placeLabel}) has no map coordinates in data/cities.json`,
+      );
       const place = placeForShow(s);
       if (place) assert.ok(labels.has(place.city), `${s.id} (${s.city})`);
     }

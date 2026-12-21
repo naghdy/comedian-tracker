@@ -108,7 +108,7 @@ Lookup rows from Ticketmaster or SeatGeek can carry venue lat/lng, so those pins
 
 `cityMatches` uses the same rules for free text. Text that names a place exactly keeps only the nights the map pins there ("Birmingham" is Birmingham, England; "Birmingham, AL" is Alabama). Anything else is read as the start of a word, so "hou" finds Houston but "la" is never found inside Atlanta or Portland, and "ston" finds nothing.
 
-`data/cities.json` is edited directly and does not geocode; `npm run format-seed` (`scripts/format-seed.ts`) validates and sorts city rows alphabetically.
+There is no runtime Geocoding API in the browser; `data/cities.json` is bundled statically. For maintenance, `npm run onboard-comedian` (alias for `npm run format-seed -- --geocode`, supporting `--dry-run`) detects unmapped seed shows via `coordsForShow`, geocodes missing cities through a rate-limited OpenStreetMap Nominatim client (`src/lib/geocode.ts`), disambiguates duplicate city names, formats `data/cities.json` alphabetically, and regenerates `src/lib/seedManifest.generated.ts`. `npm run format-seed -- --check` and `npm test` verify formatting, manifest sync, and city coordinate coverage strictly offline.
 
 ## lookupShows and auto-lookup
 

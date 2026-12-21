@@ -191,6 +191,8 @@ export type FeedOptions = {
   today: string;
   /** Last modified timestamp (YYYY-MM-DD or ISO 8601). */
   updated: string;
+  /** Optional per-comedian fallback timestamps (YYYY-MM-DD or ISO 8601). */
+  updatedByComedian?: Record<string, string>;
   /** When set, scopes the feed to a single comedian. */
   comedian?: Comedian;
 };
@@ -263,7 +265,7 @@ export function calendarIcs(opts: FeedOptions): string {
 export function atomFeedXml(opts: FeedOptions): string {
   const byId = new Map(opts.roster.map((c) => [c.id, c]));
   const items = verifiedUpcoming(opts.shows, opts.today, opts.comedian?.id);
-  const updated = toAtomTimestamp(opts.updated);
+  const fallbackUpdated = toAtomTimestamp(opts.updated);
 
   const selfUrl = `${SITE_URL}${feedPath(opts.comedian?.id)}`;
   const altUrl = opts.comedian
@@ -275,6 +277,8 @@ export function atomFeedXml(opts: FeedOptions): string {
   const subtitle = opts.comedian
     ? `Upcoming stand-up tour dates for ${opts.comedian.name}, checked every week.`
     : `${SITE_TAGLINE}, checked every week.`;
+
+  let newestEntryUpdated = "";
 
   const entries = items
     .map((show) => {
@@ -295,15 +299,32 @@ export function atomFeedXml(opts: FeedOptions): string {
         .filter(Boolean)
         .join(" · ");
 
+      const rawUpdated =
+        show.updatedAt?.trim() ||
+        show.firstSeenAt?.trim() ||
+        opts.updatedByComedian?.[show.comedianId]?.trim() ||
+        opts.updated;
+      const entryUpdated = toAtomTimestamp(rawUpdated);
+      if (entryUpdated > newestEntryUpdated) {
+        newestEntryUpdated = entryUpdated;
+      }
+
+      const rawPublished = show.firstSeenAt?.trim();
+      const publishedLine = rawPublished
+        ? `\n    <published>${escapeXml(toAtomTimestamp(rawPublished))}</published>`
+        : "";
+
       return `  <entry>
     <id>${escapeXml(entryId)}</id>
     <title>${escapeXml(entryTitle)}</title>
-    <link href="${escapeXml(linkHref)}" rel="alternate" />
-    <updated>${escapeXml(updated)}</updated>
+    <link href="${escapeXml(linkHref)}" rel="alternate" />${publishedLine}
+    <updated>${escapeXml(entryUpdated)}</updated>
     <summary>${escapeXml(summary)}</summary>
   </entry>`;
     })
     .join("\n");
+
+  const feedUpdated = newestEntryUpdated || fallbackUpdated;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -312,7 +333,7 @@ export function atomFeedXml(opts: FeedOptions): string {
   <subtitle>${escapeXml(subtitle)}</subtitle>
   <link href="${escapeXml(selfUrl)}" rel="self" type="application/atom+xml" />
   <link href="${escapeXml(altUrl)}" rel="alternate" type="text/html" />
-  <updated>${escapeXml(updated)}</updated>
+  <updated>${escapeXml(feedUpdated)}</updated>
   <author>
     <name>${escapeXml(SITE_NAME)}</name>
   </author>${entries ? `\n${entries}` : ""}

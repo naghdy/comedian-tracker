@@ -36,12 +36,14 @@ describe("namesMatch", () => {
 });
 
 describe("seedListedShows", () => {
+  const schulzQuery = {
+    comedianId: "andrew-schulz",
+    name: "Andrew Schulz",
+    aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+  };
+
   it("returns upcoming Andrew Schulz nights from the 15-night Laylo calendar", () => {
-    const rows = seedListedShows({
-      comedianId: "andrew-schulz",
-      name: "Andrew Schulz",
-      aliases: ["Andrew Schultz", "Schulz", "Schultz"],
-    });
+    const rows = seedListedShows(schulzQuery);
     const today = todayISO();
     const upcoming = comedianShows.shows.filter(
       (show) => show.comedianId === "andrew-schulz" && show.date >= today,
@@ -61,6 +63,13 @@ describe("seedListedShows", () => {
       rows.filter((show) => show.city === "Columbus").length,
       upcoming.filter((show) => show.city === "Columbus").length,
     );
+    assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+  });
+
+  it("filters past and upcoming Andrew Schulz nights deterministically for a given date", () => {
+    const rows = seedListedShows(schulzQuery, "2026-10-01");
+    assert.equal(rows.every((show) => show.date >= "2026-10-01"), true);
+    assert.equal(rows.filter((show) => show.city === "Columbus").length, 2);
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
   });
 });

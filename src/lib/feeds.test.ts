@@ -185,8 +185,92 @@ describe("atomFeedXml", () => {
     });
     assert.match(xml, /<id>https:\/\/comediantracker\.com\/comedians\/theo-von\/feed\.xml<\/id>/);
     assert.match(xml, /<title>Theo Von Tour Dates — Comedian Tracker<\/title>/);
+    assert.match(xml, /<updated>2026-11-26T00:00:00Z<\/updated>/);
     assert.doesNotMatch(xml, /<entry>/);
     assert.match(xml, /<\/feed>\n$/);
+  });
+
+  it("emits per-entry <updated> and <published> and derives feed-level <updated> from newest entry", () => {
+    const stampedShows: Show[] = [
+      show({
+        id: "rg-2026-12-03-sheffield",
+        date: "2026-12-03",
+        firstSeenAt: "2026-11-10",
+        updatedAt: "2026-11-20",
+      }),
+      show({
+        id: "rg-2027-01-05-guildford",
+        date: "2027-01-05",
+        firstSeenAt: "2026-11-12",
+      }),
+      show({
+        id: "tv-2027-01-10-austin",
+        comedianId: "theo-von",
+        title: "Theo Von",
+        city: "Austin",
+        date: "2027-01-10",
+      }),
+    ];
+
+    const xml = atomFeedXml({
+      shows: stampedShows,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-12-07",
+      updatedByComedian: {
+        "ricky-gervais": "2026-12-01",
+        "theo-von": "2026-11-19",
+      },
+    });
+
+    // Feed-level <updated> is the newest entry <updated> (2026-11-20), not opts.updated (2026-12-07).
+    assert.match(
+      xml,
+      /<link href="https:\/\/comediantracker\.com\/" rel="alternate" type="text\/html" \/>\n  <updated>2026-11-20T00:00:00Z<\/updated>/,
+    );
+
+    // Entry 1 uses explicit updatedAt and emits published from firstSeenAt.
+    assert.match(
+      xml,
+      /<id>https:\/\/comediantracker\.com\/comedians\/ricky-gervais\/#show-rg-2026-12-03-sheffield<\/id>[\s\S]*?<published>2026-11-10T00:00:00Z<\/published>\n    <updated>2026-11-20T00:00:00Z<\/updated>/,
+    );
+
+    // Entry 2 falls back to firstSeenAt for <updated> and emits <published>.
+    assert.match(
+      xml,
+      /<id>https:\/\/comediantracker\.com\/comedians\/ricky-gervais\/#show-rg-2027-01-05-guildford<\/id>[\s\S]*?<published>2026-11-12T00:00:00Z<\/published>\n    <updated>2026-11-12T00:00:00Z<\/updated>/,
+    );
+
+    // Entry 3 omits <published> and falls back to updatedByComedian["theo-von"].
+    const entry3 = xml.match(
+      /<entry>\s*<id>https:\/\/comediantracker\.com\/comedians\/theo-von\/#show-tv-2027-01-10-austin<\/id>[\s\S]*?<\/entry>/,
+    )?.[0];
+    assert.ok(entry3);
+    assert.doesNotMatch(entry3, /<published>/);
+    assert.match(entry3, /<updated>2026-11-19T00:00:00Z<\/updated>/);
+  });
+
+  it("falls back to opts.updated when show timestamps and updatedByComedian are absent", () => {
+    const unstamped: Show[] = [
+      show({
+        id: "tv-2027-02-01-dallas",
+        comedianId: "theo-von",
+        title: "Theo Von",
+        city: "Dallas",
+        date: "2027-02-01",
+      }),
+    ];
+
+    const xml = atomFeedXml({
+      shows: unstamped,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-12-05T14:30:00Z",
+      updatedByComedian: { "ricky-gervais": "2026-11-10" },
+    });
+
+    assert.doesNotMatch(xml, /<published>/);
+    assert.equal(xml.match(/<updated>2026-12-05T14:30:00Z<\/updated>/g)?.length, 2);
   });
 });
 

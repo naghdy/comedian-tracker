@@ -62,6 +62,15 @@ describe("seedListedShows", () => {
       upcoming.filter((show) => show.city === "Columbus").length,
     );
     assert.equal(rows.filter((show) => show.city === "New Brunswick").length, 0);
+
+    const pinnedRows = seedListedShows({
+      comedianId: "andrew-schulz",
+      name: "Andrew Schulz",
+      aliases: ["Andrew Schultz", "Schulz", "Schultz"],
+      today: "2026-10-05",
+    });
+    assert.equal(pinnedRows.filter((show) => show.city === "Columbus").length, 2);
+    assert.equal(pinnedRows.filter((show) => show.city === "New Brunswick").length, 0);
   });
 });
 

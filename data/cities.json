@@ -176,5 +176,6 @@
   {"city":"Surrey","lat":49.1913,"lng":-122.849,"aliases":["surrey, bc"]},
   {"city":"Olympia","lat":47.0379,"lng":-122.9007,"aliases":["olympia, wa"]},
   {"city":"Burlington","lat":44.4759,"lng":-73.2121,"aliases":["burlington, vt"]},
-  {"city":"Winnipeg","lat":49.8951,"lng":-97.1384,"aliases":["winnipeg, mb","winnipeg, manitoba"]}
+  {"city":"Winnipeg","lat":49.8951,"lng":-97.1384,"aliases":["winnipeg, mb","winnipeg, manitoba"]},
+  {"city":"Santa Ana Pueblo","lat":35.3288,"lng":-106.5656,"aliases":["santa ana pueblo, nm","albuquerque","albuquerque, nm"]}
 ]

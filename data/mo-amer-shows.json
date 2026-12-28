@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-14",
-  "sourceNotes": "Mo Amer seeded 2026-11-13 from the official tour page moamer.com/shows (upcoming nights only, 13 Nov 2026–13 Feb 2027). The page prints month and day only; years and earliest start times were confirmed on each venue's own ticket page (San Jose Improv, Comedy Works, Blue Note Hawaii via TicketWeb, Emerald City, Stand Up Live Phoenix, Cap City, American Comedy Co.). One row per calendar night, earliest show time; analytics query strings stripped from TicketWeb links. Honolulu 12 Dec start time 18:30 and ticketUrl set to that early show from Blue Note Hawaii's own page (2026-11-19). San Diego 13 Feb is on moamer.com but not yet on American Comedy Co.'s own pages, so it has no time. No Sample placeholders. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md). Raleigh Goodnights Comedy Club 25-27 Mar 2027 added 2026-12-07 from moamer.com/shows (which wrongly prints San Diego for 26-27 Mar); years and earliest times from the Goodnights show pages. Albuquerque Quezada's 16-17 Apr is on his page with no year, so it is left out. 2026-12-14 weekly refresh: Austin Cap City Comedy Club moved from 29-31 Jan to 1-3 Jan 2027 (moamer.com lists 1-3 Jan; the club's show pages 392021, 392023 and 392024 give 1, 2 and 3 Jan 2027 at 7:00 PM). New: Mo Amer Live at RIS, John W. Bassett Theatre, Toronto, 25 Dec 2026 20:30, from moamer.com and the Ticket Tailor page it links to. Pittsburgh Improv 23-24 Apr is gone from his page but still on sale, so it stays.",
+  "generatedAt": "2026-12-28",
+  "sourceNotes": "Mo Amer seeded 2026-11-13 from the official tour page moamer.com/shows (upcoming nights only, 13 Nov 2026–13 Feb 2027). The page prints month and day only; years and earliest start times were confirmed on each venue's own ticket page (San Jose Improv, Comedy Works, Blue Note Hawaii via TicketWeb, Emerald City, Stand Up Live Phoenix, Cap City, American Comedy Co.). One row per calendar night, earliest show time; analytics query strings stripped from TicketWeb links. Honolulu 12 Dec start time 18:30 and ticketUrl set to that early show from Blue Note Hawaii's own page (2026-11-19). San Diego 13 Feb is on moamer.com but not yet on American Comedy Co.'s own pages, so it has no time. No Sample placeholders. 2026-11-30 weekly refresh: new nights, times and per-night links re-checked on official and venue pages (see docs/DECISIONS.md). Raleigh Goodnights Comedy Club 25-27 Mar 2027 added 2026-12-07 from moamer.com/shows (which wrongly prints San Diego for 26-27 Mar); years and earliest times from the Goodnights show pages. Albuquerque Quezada's 16-17 Apr is on his page with no year, so it is left out. 2026-12-14 weekly refresh: Austin Cap City Comedy Club moved from 29-31 Jan to 1-3 Jan 2027 (moamer.com lists 1-3 Jan; the club's show pages 392021, 392023 and 392024 give 1, 2 and 3 Jan 2027 at 7:00 PM). New: Mo Amer Live at RIS, John W. Bassett Theatre, Toronto, 25 Dec 2026 20:30, from moamer.com and the Ticket Tailor page it links to. Pittsburgh Improv 23-24 Apr is gone from his page but still on sale, so it stays. 2026-12-28 weekly refresh: Quezada's Comedy Club 16-17 Apr 2027 added at 19:00 (second shows 21:30); the club's ticket pages now print the year. moamer.com calls it Albuquerque, the club's address is Santa Ana Pueblo, NM. San Diego 13 Feb now has its 19:00 start and its own link from American Comedy Co. Pittsburgh 23-24 Apr is back on his page.",
   "shows": [
     {
       "id": "ma-2026-11-13-san-jose",
@@ -246,7 +246,8 @@
       "region": "CA",
       "country": "US",
       "date": "2027-02-13",
-      "ticketUrl": "https://americancomedyco.com/products/mo-amer-live-fri-1",
+      "time": "19:00",
+      "ticketUrl": "https://americancomedyco.com/products/mo-amer-live-sat-1",
       "source": "listed"
     },
     {
@@ -338,6 +339,32 @@
       "date": "2027-04-04",
       "time": "18:00",
       "ticketUrl": "https://www.ticketweb.com/event/mo-amer-irvine-improv-tickets/14280264",
+      "source": "listed"
+    },
+    {
+      "id": "ma-2027-04-16-santa-ana-pueblo",
+      "comedianId": "mo-amer",
+      "title": "Mo Amer",
+      "venue": "Quezada's Comedy Club & Cantina",
+      "city": "Santa Ana Pueblo",
+      "region": "NM",
+      "country": "US",
+      "date": "2027-04-16",
+      "time": "19:00",
+      "ticketUrl": "https://quezadas.holdmyticket.com/tickets/469283",
+      "source": "listed"
+    },
+    {
+      "id": "ma-2027-04-17-santa-ana-pueblo",
+      "comedianId": "mo-amer",
+      "title": "Mo Amer",
+      "venue": "Quezada's Comedy Club & Cantina",
+      "city": "Santa Ana Pueblo",
+      "region": "NM",
+      "country": "US",
+      "date": "2027-04-17",
+      "time": "19:00",
+      "ticketUrl": "https://quezadas.holdmyticket.com/tickets/469284",
       "source": "listed"
     },
     {

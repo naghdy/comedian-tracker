@@ -231,12 +231,13 @@ describe("Dave Chappelle seed", () => {
     ["2026-11-07", "New York", "Madison Square Garden"],
   ] as const;
 
-  it("has the DC benefit, Fastball Mesa, and the 10-night Karmageddon arena run", () => {
+  it("has the DC benefit, Fastball Mesa, the 10-night Karmageddon arena run, and Milwaukee", () => {
     const chappelle = comedianShows.shows.filter(
       (show) => show.comedianId === "dave-chappelle",
     );
-    assert.equal(chappelle.length, 12);
-    assert.equal(new Set(chappelle.map((show) => show.date)).size, 12);
+    // 12 through MSG 7 Nov; Pabst Theater, Milwaukee 12-14 Jan added 2026-12-28.
+    assert.equal(chappelle.length, 15);
+    assert.equal(new Set(chappelle.map((show) => show.date)).size, 15);
     assert.equal(
       chappelle.some(
         (show) =>
@@ -363,7 +364,7 @@ describe("Dave Chappelle seed", () => {
       chappelle.some((show) => show.id === "user-chappelle-club"),
       true,
     );
-    assert.equal(chappelle.filter((show) => show.source === "listed").length, 12);
+    assert.equal(chappelle.filter((show) => show.source === "listed").length, 15);
     assert.equal(
       chappelle.some(
         (show) =>
@@ -579,9 +580,10 @@ describe("2026-11-13 Mo Amer", () => {
     const roster = comedians.comedians.map((comedian) => comedian.id);
     assert.ok(roster.includes("mo-amer"));
     // 18 at seeding; Irvine and Pittsburgh Improv (6 nights) added 2026-11-30; Raleigh (3) 2026-12-07;
-    // Toronto RIS 25 Dec added 2026-12-14 (Austin moved to 1-3 Jan the same day).
-    assert.equal(moAmerShows.shows.length, 28);
-    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 28);
+    // Toronto RIS 25 Dec added 2026-12-14 (Austin moved to 1-3 Jan the same day);
+    // Quezada's 16-17 Apr added 2026-12-28.
+    assert.equal(moAmerShows.shows.length, 30);
+    assert.equal(new Set(moAmerShows.shows.map((show) => show.date)).size, 30);
     for (const show of moAmerShows.shows) {
       assert.equal(show.comedianId, "mo-amer");
       assert.equal(show.source, "listed");
@@ -599,7 +601,7 @@ describe("2026-11-13 Mo Amer", () => {
     assert.ok(next.comedians.some((comedian) => comedian.id === "mo-amer"));
     assert.equal(
       next.shows.filter((show) => show.comedianId === "mo-amer").length,
-      28,
+      30,
     );
   });
 });
@@ -1066,7 +1068,6 @@ describe("2026-12-07 weekly refresh", () => {
     assert.equal(at("ma-2027-03-26-raleigh")?.time, "19:00");
     assert.equal(at("ma-2027-03-27-raleigh")?.time, "19:00");
     assert.ok(at("ma-2027-04-23-homestead"));
-    assert.equal(moAmerShows.shows.some((show) => show.city === "Albuquerque"), false);
   });
 
   it("removes D'Elia's Dolby Theatre night and times Aaron Chen's Brisbane 11 Dec", () => {
@@ -1084,6 +1085,33 @@ describe("2026-12-07 weekly refresh", () => {
     assert.equal(at("sa-2027-05-22-sugar-land")?.time, "20:00");
     assert.equal(findCity("Grand Prairie, TX")?.city, "Grand Prairie");
     assert.equal(findCity("Bend, OR")?.city, "Bend");
+  });
+});
+
+describe("2026-12-28 weekly refresh", () => {
+  it("adds Chappelle's three Milwaukee nights at the Pabst Theater", () => {
+    const rows = comedianShows.shows.filter((show) => show.id.startsWith("dc-2027-01-"));
+    assert.deepEqual(
+      rows.map((show) => `${show.date} ${show.time}`),
+      ["2027-01-12 19:00", "2027-01-13 19:00", "2027-01-14 19:00"],
+    );
+    for (const show of rows) {
+      assert.equal(show.venue, "Pabst Theater");
+      assert.equal(coordsForShow(show)?.lat, findCity("Milwaukee")?.lat);
+    }
+  });
+
+  it("adds Mo Amer at Quezada's, found under Albuquerque too, and times San Diego 13 Feb", () => {
+    const rows = moAmerShows.shows.filter((show) => show.city === "Santa Ana Pueblo");
+    assert.deepEqual(
+      rows.map((show) => `${show.date} ${show.time}`),
+      ["2027-04-16 19:00", "2027-04-17 19:00"],
+    );
+    for (const show of rows) assert.ok(coordsForShow(show), show.id);
+    assert.equal(findCity("Albuquerque, NM")?.city, "Santa Ana Pueblo");
+    const sanDiego = moAmerShows.shows.find((show) => show.id === "ma-2027-02-13-san-diego");
+    assert.equal(sanDiego?.time, "19:00");
+    assert.equal(sanDiego?.ticketUrl, "https://americancomedyco.com/products/mo-amer-live-sat-1");
   });
 });
 
@@ -1511,7 +1539,7 @@ describe("localStorage legacy key pruning", () => {
     assert.equal(next.shows.length, SEED_SHOWS.length);
     assert.deepEqual(mock.keys(), [
       "comedian-tracker:theme",
-      "comedian-tracker:v26",
+      "comedian-tracker:v27",
     ]);
     assert.equal(mock.getItem("comedian-tracker:theme"), "light");
   });

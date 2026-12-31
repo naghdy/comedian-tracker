@@ -4,6 +4,7 @@ import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
 import { dayParts, foldIndex, groupByDay, groupByMonth } from "../lib/display";
 import { subscriptionLinks } from "../lib/feeds";
+import type { CanonicalCity } from "../lib/geo";
 import {
   createDebouncedTask,
   normalizeCity,
@@ -19,6 +20,10 @@ type Props = {
   cityPool: Show[];
   comedians: Comedian[];
   selectedComedian: Comedian | null;
+  selectedComedianCount: number;
+  selectedCity: CanonicalCity | null;
+  hasCustomFilter: boolean;
+  onDownloadFiltered: () => void;
   today: string;
   cityFilter: string;
   onCityFilter: (value: string) => void;
@@ -48,6 +53,10 @@ export function Agenda({
   cityPool,
   comedians,
   selectedComedian,
+  selectedComedianCount,
+  selectedCity,
+  hasCustomFilter,
+  onDownloadFiltered,
   today,
   cityFilter,
   onCityFilter,
@@ -66,7 +75,16 @@ export function Agenda({
   filterKey,
 }: Props) {
   const byId = Object.fromEntries(comedians.map((c) => [c.id, c]));
-  const subLinks = subscriptionLinks(selectedComedian);
+  const subLinks = subscriptionLinks({
+    comedian: selectedComedian,
+    city: selectedCity,
+  });
+  const emptyFeedScopeLabel =
+    subLinks.scope === "city"
+      ? `Weekly updates for ${subLinks.label}${selectedComedianCount > 0 ? " (all comedians)" : ""}:`
+      : subLinks.scope === "comedian"
+        ? `Weekly updates for ${subLinks.label}${cityFilter.trim() ? " (all cities)" : ""}:`
+        : "Weekly updates for all comedians:";
   const [expanded, setExpanded] = useState(false);
   const cut = filtered || expanded ? shows.length : foldIndex(shows, FIRST_FOLD);
   const listed = shows.slice(0, cut);
@@ -155,6 +173,15 @@ export function Agenda({
             </button>
           </>
         ) : null}
+        {hasCustomFilter && !savedOnly && shows.length > 0 ? (
+          <>
+            {" "}
+            ·{" "}
+            <button type="button" className="text-btn accent-btn" onClick={onDownloadFiltered}>
+              Download filtered .ics
+            </button>
+          </>
+        ) : null}
         {filtered ? (
           <>
             {" "}
@@ -190,6 +217,7 @@ export function Agenda({
               {savedOnly ? "Show all" : "Clear filters"}
             </button>
             {" · "}
+            {emptyFeedScopeLabel}{" "}
             <a className="subscribe-link" href={subLinks.webcalUrl}>
               Subscribe to calendar
             </a>

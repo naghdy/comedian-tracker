@@ -374,8 +374,15 @@ describe("cityPageHtml and citiesIndexHtml", () => {
 
     assert.match(html, /<title>New York Comedy Shows 2027 \| Comedian Tracker<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/comediantracker.com\/cities\/new-york\/" \/>/);
+    assert.match(
+      html,
+      /<link rel="alternate" type="application\/atom\+xml" title="New York Comedy Shows — Comedian Tracker" href="\/cities\/new-york\/feed\.xml" \/>/,
+    );
     assert.match(html, /<h1>New York comedy shows<\/h1>/);
     assert.match(html, /href="\/\?city=New%20York"/);
+    assert.match(html, /href="webcal:\/\/comediantracker\.com\/cities\/new-york\/calendar\.ics">Subscribe to calendar<\/a>/);
+    assert.match(html, /href="\/cities\/new-york\/calendar\.ics" download="new-york-comedy-shows\.ics">Download \.ics<\/a>/);
+    assert.match(html, /href="\/cities\/new-york\/feed\.xml">Atom feed<\/a>/);
     assert.match(html, /Radio City &lt;Music&gt; Hall/);
     assert.match(html, /href="\/comedians\/ricky-gervais\/"/);
     assert.match(html, /href="\/comedians\/jeff-arcuri\/"/);

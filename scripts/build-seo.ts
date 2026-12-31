@@ -22,6 +22,7 @@ import {
   type SeoOptions,
 } from "../src/lib/seo";
 import { atomFeedXml, calendarIcs } from "../src/lib/feeds";
+import { canonicalCities } from "../src/lib/geo";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -73,8 +74,41 @@ for (const comedian of roster) {
 write("feed.xml", atomFeedXml({ shows, roster, today, updated }));
 write("calendar.ics", calendarIcs({ shows, roster, today, updated }));
 write("comedians/index.html", comediansIndexHtml(roster, shows, opts));
+const indexedCitySlugs = new Set(indexedCities.map((city) => city.slug));
 for (const city of indexedCities) {
   write(`cities/${city.slug}/index.html`, cityPageHtml(city, cities, roster, opts));
+}
+const writtenCityFeeds = new Set<string>();
+for (const canonical of canonicalCities()) {
+  writtenCityFeeds.add(canonical.slug);
+  write(
+    `cities/${canonical.slug}/feed.xml`,
+    atomFeedXml({
+      shows,
+      roster,
+      today,
+      updated,
+      city: canonical,
+      cityIndexed: indexedCitySlugs.has(canonical.slug),
+    }),
+  );
+  write(
+    `cities/${canonical.slug}/calendar.ics`,
+    calendarIcs({ shows, roster, today, updated, city: canonical }),
+  );
+}
+for (const city of indexedCities) {
+  if (writtenCityFeeds.has(city.slug)) continue;
+  writtenCityFeeds.add(city.slug);
+  const target = { city: city.city, slug: city.slug };
+  write(
+    `cities/${city.slug}/feed.xml`,
+    atomFeedXml({ shows, roster, today, updated, city: target, cityIndexed: true }),
+  );
+  write(
+    `cities/${city.slug}/calendar.ics`,
+    calendarIcs({ shows, roster, today, updated, city: target }),
+  );
 }
 write("cities/index.html", citiesIndexHtml(cities, roster, opts));
 
@@ -94,5 +128,5 @@ index = index.replace('<div id="root"></div>', `${home.noscript}\n    <div id="r
 writeFileSync(indexFile, index);
 
 console.log(
-  `SEO pages, Atom feeds & iCal: ${roster.length} comedians, ${indexedCities.length} cities (${cities.length} active), sitemap, 404 (dates from ${today})`,
+  `SEO pages, Atom feeds & iCal: ${roster.length} comedians, ${indexedCities.length} city pages (${cities.length} active, ${writtenCityFeeds.size} city feeds), sitemap, 404 (dates from ${today})`,
 );

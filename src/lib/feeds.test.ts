@@ -4,11 +4,14 @@ import type { Comedian, Show } from "../types";
 import {
   atomFeedXml,
   calendarIcs,
+  calendarPath,
   escapeIcsText,
   escapeXml,
+  feedPath,
   foldIcsLine,
   showUid,
   subscriptionLinks,
+  webcalUrl,
 } from "./feeds";
 
 const ricky: Comedian = {
@@ -148,6 +151,36 @@ describe("calendarIcs", () => {
     assert.match(ics, /END:VCALENDAR\r\n$/);
     assert.doesNotMatch(ics, /BEGIN:VEVENT/);
   });
+
+  it("generates city-scoped VCALENDAR feeds including canonical alias matches and empty cities", () => {
+    const sheffield = { city: "Sheffield", slug: "sheffield" };
+    const ics = calendarIcs({
+      shows,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-11-26",
+      city: sheffield,
+    });
+    assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+    assert.match(ics, /X-WR-CALNAME:Sheffield Comedy Shows\r\n/);
+    const unfolded = ics.replace(/\r\n /g, "");
+    assert.match(unfolded, /UID:rg-2026-12-03-sheffield@comediantracker\.com/);
+    assert.doesNotMatch(unfolded, /rg-2027-01-05-guildford/);
+    assert.doesNotMatch(unfolded, /past-1@comediantracker\.com/);
+
+    const emptyCity = { city: "Aberdeen", slug: "aberdeen" };
+    const emptyIcs = calendarIcs({
+      shows,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-11-26",
+      city: emptyCity,
+    });
+    assert.match(emptyIcs, /^BEGIN:VCALENDAR\r\n/);
+    assert.match(emptyIcs, /X-WR-CALNAME:Aberdeen Comedy Shows\r\n/);
+    assert.match(emptyIcs, /END:VCALENDAR\r\n$/);
+    assert.doesNotMatch(emptyIcs, /BEGIN:VEVENT/);
+  });
 });
 
 describe("atomFeedXml", () => {
@@ -188,20 +221,87 @@ describe("atomFeedXml", () => {
     assert.doesNotMatch(xml, /<entry>/);
     assert.match(xml, /<\/feed>\n$/);
   });
+
+  it("generates city-scoped Atom 1.0 feeds for populated and empty cities", () => {
+    const sheffield = { city: "Sheffield", slug: "sheffield" };
+    const xml = atomFeedXml({
+      shows,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-11-26",
+      city: sheffield,
+      cityIndexed: true,
+    });
+    assert.match(xml, /<id>https:\/\/comediantracker\.com\/cities\/sheffield\/feed\.xml<\/id>/);
+    assert.match(xml, /<title>Sheffield Comedy Shows — Comedian Tracker<\/title>/);
+    assert.match(xml, /<link href="https:\/\/comediantracker\.com\/cities\/sheffield\/feed\.xml" rel="self" type="application\/atom\+xml" \/>/);
+    assert.match(xml, /<link href="https:\/\/comediantracker\.com\/cities\/sheffield\/" rel="alternate" type="text\/html" \/>/);
+    assert.equal(xml.match(/<entry>/g)?.length, 1);
+
+    const aberdeen = { city: "Aberdeen", slug: "aberdeen" };
+    const emptyXml = atomFeedXml({
+      shows,
+      roster,
+      today: "2026-11-26",
+      updated: "2026-11-26",
+      city: aberdeen,
+      cityIndexed: false,
+    });
+    assert.match(emptyXml, /<id>https:\/\/comediantracker\.com\/cities\/aberdeen\/feed\.xml<\/id>/);
+    assert.match(emptyXml, /<title>Aberdeen Comedy Shows — Comedian Tracker<\/title>/);
+    assert.match(emptyXml, /<link href="https:\/\/comediantracker\.com\/\?city=Aberdeen" rel="alternate" type="text\/html" \/>/);
+    assert.doesNotMatch(emptyXml, /<entry>/);
+    assert.match(emptyXml, /<\/feed>\n$/);
+  });
 });
 
-describe("subscriptionLinks", () => {
-  it("scopes links to the selected comedian or falls back to all comics", () => {
+describe("subscriptionLinks and path helpers", () => {
+  it("builds comedian, city, and global paths and webcal URLs", () => {
+    assert.equal(feedPath(), "/feed.xml");
+    assert.equal(feedPath("ricky-gervais"), "/comedians/ricky-gervais/feed.xml");
+    assert.equal(feedPath({ citySlug: "new-york" }), "/cities/new-york/feed.xml");
+    assert.equal(calendarPath({ citySlug: "new-york" }), "/cities/new-york/calendar.ics");
+    assert.equal(webcalUrl({ citySlug: "new-york" }), "webcal://comediantracker.com/cities/new-york/calendar.ics");
+  });
+
+  it("scopes links to city, single comedian, or falls back to all comics", () => {
     const all = subscriptionLinks(null);
+    assert.equal(all.scope, "all");
     assert.equal(all.label, null);
     assert.equal(all.webcalUrl, "webcal://comediantracker.com/calendar.ics");
     assert.equal(all.icsHref, "calendar.ics");
     assert.equal(all.atomHref, "feed.xml");
 
     const one = subscriptionLinks(ricky);
+    assert.equal(one.scope, "comedian");
     assert.equal(one.label, "Ricky Gervais");
     assert.equal(one.webcalUrl, "webcal://comediantracker.com/comedians/ricky-gervais/calendar.ics");
     assert.equal(one.icsHref, "comedians/ricky-gervais/calendar.ics");
     assert.equal(one.atomHref, "comedians/ricky-gervais/feed.xml");
+
+    const london = { city: "London", slug: "london" };
+    const cityOnly = subscriptionLinks({ comedian: null, city: london });
+    assert.equal(cityOnly.scope, "city");
+    assert.equal(cityOnly.label, "London");
+    assert.equal(cityOnly.webcalUrl, "webcal://comediantracker.com/cities/london/calendar.ics");
+    assert.equal(cityOnly.icsHref, "cities/london/calendar.ics");
+    assert.equal(cityOnly.icsDownloadName, "london-comedy-shows.ics");
+    assert.equal(cityOnly.atomHref, "cities/london/feed.xml");
+
+    // When both a comedian and a canonical city are active, city feed is the closest live feed.
+    const both = subscriptionLinks({ comedian: ricky, city: london });
+    assert.equal(both.scope, "city");
+    assert.equal(both.label, "London");
+    assert.equal(both.webcalUrl, "webcal://comediantracker.com/cities/london/calendar.ics");
+
+    // When city is unresolved (null) and comedian is single, falls back to comedian feed.
+    const comedianFallback = subscriptionLinks({ comedian: ricky, city: null });
+    assert.equal(comedianFallback.scope, "comedian");
+    assert.equal(comedianFallback.label, "Ricky Gervais");
+
+    // When neither single comedian nor canonical city is resolved, falls back to global.
+    const globalFallback = subscriptionLinks({ comedian: null, city: null });
+    assert.equal(globalFallback.scope, "all");
+    assert.equal(globalFallback.label, null);
   });
 });

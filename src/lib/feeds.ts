@@ -5,6 +5,7 @@
 import type { Comedian, Show } from "../types";
 import { addDays, formatTime, placeLabel, tourTitle } from "./display";
 import { sortChronological, upcomingShows } from "./filters";
+import { placeForShow, type CanonicalCity } from "./geo";
 import { safeHttpUrl } from "./safeUrl";
 
 export const CANONICAL_HOST = "comediantracker.com";
@@ -12,8 +13,30 @@ export const SITE_URL = `https://${CANONICAL_HOST}`;
 export const SITE_NAME = "Comedian Tracker";
 export const SITE_TAGLINE = "Upcoming global tour dates for the comedians you love";
 
+export type FeedTarget =
+  | string
+  | {
+      comedianId?: string | null;
+      citySlug?: string | null;
+    }
+  | null
+  | undefined;
+
+export type SubscriptionScopeKind = "comedian" | "city" | "all";
+
+export type SubscriptionScope =
+  | Comedian
+  | {
+      comedian?: Comedian | null;
+      city?: CanonicalCity | null;
+    }
+  | null
+  | undefined;
+
 export type SubscriptionLinks = {
-  /** Comedian name when scoped to one comedian, or null for all comics. */
+  /** Which static feed backs these links: one comedian, one city, or all comedians. */
+  scope: SubscriptionScopeKind;
+  /** Comedian or city name when scoped, or null for all comics. */
   label: string | null;
   /** Absolute webcal:// URL for one-click calendar app subscription. */
   webcalUrl: string;
@@ -25,34 +48,68 @@ export type SubscriptionLinks = {
   atomHref: string;
 };
 
-export function feedPath(comedianId?: string): string {
-  return comedianId ? `/comedians/${comedianId}/feed.xml` : "/feed.xml";
+export function feedPath(target?: FeedTarget): string {
+  if (typeof target === "string" && target) {
+    return `/comedians/${encodeURIComponent(target)}/feed.xml`;
+  }
+  if (target && typeof target === "object") {
+    if (target.comedianId) return `/comedians/${encodeURIComponent(target.comedianId)}/feed.xml`;
+    if (target.citySlug) return `/cities/${encodeURIComponent(target.citySlug)}/feed.xml`;
+  }
+  return "/feed.xml";
 }
 
-export function calendarPath(comedianId?: string): string {
-  return comedianId ? `/comedians/${comedianId}/calendar.ics` : "/calendar.ics";
+export function calendarPath(target?: FeedTarget): string {
+  if (typeof target === "string" && target) {
+    return `/comedians/${encodeURIComponent(target)}/calendar.ics`;
+  }
+  if (target && typeof target === "object") {
+    if (target.comedianId) return `/comedians/${encodeURIComponent(target.comedianId)}/calendar.ics`;
+    if (target.citySlug) return `/cities/${encodeURIComponent(target.citySlug)}/calendar.ics`;
+  }
+  return "/calendar.ics";
 }
 
-export function webcalUrl(comedianId?: string): string {
-  return `webcal://${CANONICAL_HOST}${calendarPath(comedianId)}`;
+export function webcalUrl(target?: FeedTarget): string {
+  return `webcal://${CANONICAL_HOST}${calendarPath(target)}`;
+}
+
+function isComedian(value: SubscriptionScope): value is Comedian {
+  return Boolean(value && typeof value === "object" && "id" in value && typeof value.id === "string");
 }
 
 /**
  * Subscription links for the client app, using relative asset paths so the
  * build works at both comediantracker.com/ and a sub-path (Vite base "./").
  */
-export function subscriptionLinks(selectedComedian?: Comedian | null): SubscriptionLinks {
-  if (selectedComedian) {
-    const id = encodeURIComponent(selectedComedian.id);
+export function subscriptionLinks(scope?: SubscriptionScope): SubscriptionLinks {
+  const comedian = isComedian(scope) ? scope : scope?.comedian ?? null;
+  const city = isComedian(scope) ? null : scope?.city ?? null;
+
+  if (city) {
+    const slug = encodeURIComponent(city.slug);
     return {
-      label: selectedComedian.name,
-      webcalUrl: webcalUrl(selectedComedian.id),
+      scope: "city",
+      label: city.city,
+      webcalUrl: webcalUrl({ citySlug: city.slug }),
+      icsHref: `cities/${slug}/calendar.ics`,
+      icsDownloadName: `${city.slug}-comedy-shows.ics`,
+      atomHref: `cities/${slug}/feed.xml`,
+    };
+  }
+  if (comedian) {
+    const id = encodeURIComponent(comedian.id);
+    return {
+      scope: "comedian",
+      label: comedian.name,
+      webcalUrl: webcalUrl(comedian.id),
       icsHref: `comedians/${id}/calendar.ics`,
-      icsDownloadName: `${selectedComedian.id}-tour-dates.ics`,
+      icsDownloadName: `${comedian.id}-tour-dates.ics`,
       atomHref: `comedians/${id}/feed.xml`,
     };
   }
   return {
+    scope: "all",
     label: null,
     webcalUrl: webcalUrl(),
     icsHref: "calendar.ics",
@@ -166,14 +223,23 @@ function eventDateProps(show: Show): [string, string] {
   return [`DTSTART:${start}`, `DTEND:${end}`];
 }
 
+function canonicalCityName(show: Pick<Show, "city" | "region">): string {
+  return placeForShow(show)?.city ?? show.city.trim();
+}
+
 function verifiedUpcoming(
   shows: Show[],
   today: string,
   comedianId?: string,
+  city?: CanonicalCity,
 ): Show[] {
+  const cityKey = city?.city.toLowerCase();
   return sortChronological(
     upcomingShows(shows, today).filter(
-      (s) => !s.sample && (!comedianId || s.comedianId === comedianId),
+      (s) =>
+        !s.sample &&
+        (!comedianId || s.comedianId === comedianId) &&
+        (!cityKey || canonicalCityName(s).toLowerCase() === cityKey),
     ),
   );
 }
@@ -193,20 +259,28 @@ export type FeedOptions = {
   updated: string;
   /** When set, scopes the feed to a single comedian. */
   comedian?: Comedian;
+  /** When set, scopes the feed to a single canonical city. */
+  city?: CanonicalCity;
+  /** For city feeds: whether /cities/<slug>/index.html exists. Defaults to true. */
+  cityIndexed?: boolean;
 };
 
-/** Generates a valid RFC 5545 iCalendar (.ics) string for all or one comedian. */
+/** Generates a valid RFC 5545 iCalendar (.ics) string for all, one comedian, or one city. */
 export function calendarIcs(opts: FeedOptions): string {
   const byId = new Map(opts.roster.map((c) => [c.id, c]));
-  const items = verifiedUpcoming(opts.shows, opts.today, opts.comedian?.id);
+  const items = verifiedUpcoming(opts.shows, opts.today, opts.comedian?.id, opts.city);
   const dtstamp = toIcsDtstamp(opts.updated);
 
   const calName = opts.comedian
     ? `${opts.comedian.name} Tour Dates`
-    : `${SITE_NAME} — Tour Dates`;
+    : opts.city
+      ? `${opts.city.city} Comedy Shows`
+      : `${SITE_NAME} — Tour Dates`;
   const calDesc = opts.comedian
     ? `Upcoming stand-up tour dates for ${opts.comedian.name}, checked weekly on ${SITE_NAME}.`
-    : `${SITE_TAGLINE}, checked weekly on ${SITE_NAME}.`;
+    : opts.city
+      ? `Upcoming stand-up comedy shows in ${opts.city.city}, checked weekly on ${SITE_NAME}.`
+      : `${SITE_TAGLINE}, checked weekly on ${SITE_NAME}.`;
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
@@ -259,22 +333,35 @@ export function calendarIcs(opts: FeedOptions): string {
   return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
 }
 
-/** Generates a valid Atom 1.0 XML feed for all or one comedian. */
+/** Generates a valid Atom 1.0 XML feed for all, one comedian, or one city. */
 export function atomFeedXml(opts: FeedOptions): string {
   const byId = new Map(opts.roster.map((c) => [c.id, c]));
-  const items = verifiedUpcoming(opts.shows, opts.today, opts.comedian?.id);
+  const items = verifiedUpcoming(opts.shows, opts.today, opts.comedian?.id, opts.city);
   const updated = toAtomTimestamp(opts.updated);
 
-  const selfUrl = `${SITE_URL}${feedPath(opts.comedian?.id)}`;
+  const target: FeedTarget = opts.comedian
+    ? opts.comedian.id
+    : opts.city
+      ? { citySlug: opts.city.slug }
+      : undefined;
+  const selfUrl = `${SITE_URL}${feedPath(target)}`;
   const altUrl = opts.comedian
     ? `${SITE_URL}/comedians/${encodeURIComponent(opts.comedian.id)}/`
-    : `${SITE_URL}/`;
+    : opts.city
+      ? opts.cityIndexed === false
+        ? `${SITE_URL}/?city=${encodeURIComponent(opts.city.city)}`
+        : `${SITE_URL}/cities/${encodeURIComponent(opts.city.slug)}/`
+      : `${SITE_URL}/`;
   const title = opts.comedian
     ? `${opts.comedian.name} Tour Dates — ${SITE_NAME}`
-    : `${SITE_NAME} — Upcoming Tour Dates`;
+    : opts.city
+      ? `${opts.city.city} Comedy Shows — ${SITE_NAME}`
+      : `${SITE_NAME} — Upcoming Tour Dates`;
   const subtitle = opts.comedian
     ? `Upcoming stand-up tour dates for ${opts.comedian.name}, checked every week.`
-    : `${SITE_TAGLINE}, checked every week.`;
+    : opts.city
+      ? `Upcoming stand-up comedy shows in ${opts.city.city}, checked every week.`
+      : `${SITE_TAGLINE}, checked every week.`;
 
   const entries = items
     .map((show) => {

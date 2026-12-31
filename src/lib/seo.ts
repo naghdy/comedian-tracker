@@ -4,6 +4,12 @@
 // so they can be tested without a browser.
 
 import type { Comedian, Show } from "../types";
+import {
+  AFFILIATE_DISCLOSURE,
+  buildResaleSearchUrl,
+  resolvePrimaryTicketLink,
+  type AffiliateConfig,
+} from "./affiliate";
 import { clarityTagUrl } from "./clarity";
 import { gaMeasurementId } from "./analytics";
 import { bareCity, dayParts, formatCheckedDate, formatTime, groupByMonth, placeLabel, tourTitle } from "./display";
@@ -25,6 +31,7 @@ export type SeoOptions = {
   lastChecked?: string;
   gaId?: string;
   clarityId?: string;
+  affiliate?: AffiliateConfig;
 };
 
 export function comedianPath(id: string) {
@@ -178,7 +185,7 @@ function analyticsTags(opts: SeoOptions) {
   if (ga) {
     tags.push(
       `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>`,
-      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${ga}");</script>`,
+      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${ga}");document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("a.tickets,a.resale");if(!t)return;var box=t.closest(".row-links");if(!box)return;var isResale=t.classList.contains("resale");gtag("event","outbound_ticket_click",{comedian_id:box.dataset.comedianId||"",show_date:box.dataset.showDate||"",destination_domain:(isResale?box.dataset.resaleDomain:box.dataset.primaryDomain)||"",link_type:isResale?"resale":"primary",transport_type:"beacon"});});</script>`,
     );
   }
   const clarity = clarityTagUrl(opts.clarityId);
@@ -238,11 +245,15 @@ li.row{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:bas
 .calendar{font-size:14px;color:var(--ink-2);text-decoration:none}
 .calendar:hover{color:var(--ink);text-decoration:underline}
 .tickets{font-weight:600;font-size:14px;white-space:nowrap;color:var(--accent);text-decoration:underline}
+.row-links{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.resale{font-size:12px;white-space:nowrap;color:var(--ink-3);text-decoration:underline}
+.resale:hover{color:var(--ink-2)}
 .empty{color:var(--ink-2)}
 .others{margin-top:48px}
 .others h2{position:static}
 .others ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
 .foot{margin-top:48px;color:var(--ink-3);font-size:13px}
+.foot p{margin:0 0 6px}
 `.trim();
 
 const THEME_SCRIPT = `<script>try{var t=localStorage.getItem("comedian-tracker:theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}</script>`;
@@ -314,6 +325,7 @@ ${parts.main}
       </main>${parts.afterMain ? `\n${parts.afterMain}` : ""}
       <footer class="foot">
         <p>Dates come from official tour pages and venue listings, ${opts.lastChecked ? `last checked ${escapeHtml(formatCheckedDate(opts.lastChecked))}` : "checked weekly"}.</p>
+        <p>${escapeHtml(AFFILIATE_DISCLOSURE)}</p>
       </footer>
     </div>
   </body>
@@ -355,7 +367,12 @@ function othersBlock(all: Comedian[], currentId: string | null) {
       </nav>`;
 }
 
-function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, CitySummary>) {
+function rowsHtml(
+  comedian: Comedian,
+  shows: Show[],
+  indexedCities: Map<string, CitySummary>,
+  affiliate?: AffiliateConfig,
+) {
   return groupByMonth(shows)
     .map((group) => {
       const rows = group.shows
@@ -370,16 +387,35 @@ function rowsHtml(comedian: Comedian, shows: Show[], indexedCities: Map<string, 
             ? `<a href="${cityPath(cityMatch.slug)}">${placeText}</a>`
             : placeText;
           const ticketHref = safeHttpUrl(show.ticketUrl);
-          const tickets = ticketHref
-            ? `<a class="tickets" href="${escapeHtml(ticketHref)}" target="_blank" rel="noopener noreferrer" data-track="ticket_click" data-comedian="${escapeHtml(comedian.id)}" data-city="${escapeHtml(normalizeCity(show.city))}">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+          const primary = ticketHref
+            ? resolvePrimaryTicketLink(ticketHref, affiliate)
+            : null;
+          const resale = buildResaleSearchUrl(
+            {
+              comedianName: comedian.name,
+              city: bareCity(show),
+              date: show.date,
+              venue: show.venue,
+            },
+            affiliate,
+          );
+          const tickets = primary
+            ? `<a class="tickets" href="${escapeHtml(primary.href)}" target="_blank" rel="${primary.isAffiliate ? "noopener sponsored" : "noopener noreferrer"}" data-track="ticket_click" data-comedian="${escapeHtml(comedian.id)}" data-city="${escapeHtml(normalizeCity(show.city))}">Tickets<span class="visually-hidden"> for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
             : "";
+          const resaleLink = resale
+            ? `<a class="resale" href="${escapeHtml(resale.href)}" target="_blank" rel="noopener sponsored">Resale<span class="visually-hidden"> tickets for ${escapeHtml(comedian.name)} at ${escapeHtml(show.venue)}, ${escapeHtml(formatShowDate(show.date))} (opens in a new tab)</span></a>`
+            : "";
+          const links =
+            tickets || resaleLink
+              ? `<div class="row-links" data-comedian-id="${escapeHtml(comedian.id)}" data-show-date="${escapeHtml(show.date)}"${primary ? ` data-primary-domain="${escapeHtml(primary.domain)}"` : ""}${resale ? ` data-resale-domain="${escapeHtml(resale.domain)}"` : ""}>${tickets}${resaleLink}</div>`
+              : "";
           return `          <li class="row">
             <p class="date"><small>${weekday}</small><strong>${day}</strong></p>
             <div class="where">
               <p class="venue">${escapeHtml(show.venue)}</p>
               <p class="place">${place}${time ? ` · ${time}` : ""}${tour ? ` · ${escapeHtml(tour)}` : ""}</p>
             </div>
-            <div class="row-actions">${calendar}${tickets ? ` ${tickets}` : ""}</div>
+            <div class="row-actions">${calendar}${links ? ` ${links}` : ""}</div>
           </li>`;
         })
         .join("\n");
@@ -436,7 +472,7 @@ export function comedianPageHtml(
         <div class="actions">
         ${actions}
         </div>
-${shows.length ? rowsHtml(comedian, shows, indexedCities) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}`;
+${shows.length ? rowsHtml(comedian, shows, indexedCities, opts.affiliate) : `      <p class="empty">No dates announced right now. Subscribe to the calendar or Atom feed above to get new dates automatically when they’re added.</p>`}`;
 
   const jsonLd = {
     "@context": "https://schema.org",

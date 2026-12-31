@@ -1,7 +1,9 @@
 import * as m from "motion/react-m";
 import type { Comedian, Show } from "../types";
+import { buildResaleSearchUrl, resolvePrimaryTicketLink } from "../lib/affiliate";
+import { trackTicketClick } from "../lib/analytics";
 import { formatShowDate } from "../lib/filters";
-import { formatTime, placeLabel, tourTitle } from "../lib/display";
+import { bareCity, formatTime, placeLabel, tourTitle } from "../lib/display";
 import { downloadIcs, formatShowIcs, showIcsFilename } from "../lib/calendar";
 import { safeHttpUrl } from "../lib/safeUrl";
 import { trackEvent } from "../lib/telemetry";
@@ -34,6 +36,13 @@ export function ShowRow({
   const ticketHref = safeHttpUrl(show.ticketUrl);
   // Only nights this visitor added can be taken off; the published ones stay put.
   const removable = onRemove && show.source === "user";
+  const primary = ticketHref ? resolvePrimaryTicketLink(ticketHref) : null;
+  const resale = buildResaleSearchUrl({
+    comedianName: name,
+    city: bareCity(show),
+    date: show.date,
+    venue: show.venue,
+  });
 
   function handleCalendar() {
     downloadIcs(showIcsFilename(show, comedian), formatShowIcs(show, comedian));
@@ -78,19 +87,25 @@ export function ShowRow({
           >
             Calendar
           </button>
-          {ticketHref ? (
+          {primary ? (
             <a
               className="tickets"
-              href={ticketHref}
+              href={primary.href}
               target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
+              rel={primary.isAffiliate ? "noopener sponsored" : "noopener noreferrer"}
+              onClick={() => {
                 trackEvent("ticket_click", {
                   surface,
                   comedian_id: show.comedianId,
                   city: show.city,
-                })
-              }
+                });
+                trackTicketClick({
+                  comedianId: show.comedianId,
+                  showDate: show.date,
+                  destinationDomain: primary.domain,
+                  linkType: "primary",
+                });
+              }}
             >
               Tickets
               <span className="visually-hidden">
@@ -102,6 +117,28 @@ export function ShowRow({
             <span className="no-tickets">No link yet</span>
           )}
         </span>
+        {resale ? (
+          <a
+            className="resale"
+            href={resale.href}
+            target="_blank"
+            rel="noopener sponsored"
+            onClick={() =>
+              trackTicketClick({
+                comedianId: show.comedianId,
+                showDate: show.date,
+                destinationDomain: resale.domain,
+                linkType: "resale",
+              })
+            }
+          >
+            Resale
+            <span className="visually-hidden">
+              {" "}
+              tickets for {name} at {show.venue}, {formatShowDate(show.date)} (opens in a new tab)
+            </span>
+          </a>
+        ) : null}
         {removable ? (
           <button
             type="button"
